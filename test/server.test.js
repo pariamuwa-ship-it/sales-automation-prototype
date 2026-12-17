@@ -1,0 +1,40 @@
+// Checks the two functions with outside services replaced by stubs. Run: npm test
+const assert = require("assert");
+process.env.DEMO_PASSWORD = "pw"; process.env.PANEL_SEND_WEBHOOK_URL = "https://panel.example/send"; process.env.PANEL_WELCOME_WEBHOOK_URL = "https://panel.example/welcome";
+process.env.BOLIFY_API_KEY = "bk"; process.env.BOLIFY_ASSISTANT_ID = "usual"; process.env.BOLIFY_DIALER_ID = "dial"; process.env.BOLIFY_EARLY_CALL_ASSISTANT_ID = "early";
+process.env.RESEND_API_KEY = "rk"; process.env.EMAIL_FROM_ADDRESS = "hello@example.com"; process.env.TEST_NUMBERS = "9876543210";
+const calls = []; let reply = () => ({ status: 200, body: { message_id: "w1" } });
+global.fetch = async (url, o) => { calls.push({ url: String(url), headers: o.headers, body: JSON.parse(o.body) }); const r = reply(String(url)); return new Response(JSON.stringify(r.body), { status: r.status }); };
+const send = require("../api/send"), status = require("../api/status");
+const run = async (h, { method = "POST", pw = "pw", body = {} } = {}) => { const out = {}; await h({ method, headers: { "x-demo-password": pw, host: "app.example" }, body }, { setHeader() {}, status(n) { out.code = n; return this; }, json(o) { out.body = o; return this; } }); return out; };
+const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao Bakery", email: "asha@example.com" };
+(async () => {
+  assert.equal((await run(status, { pw: "bad" })).code, 401);
+  const st = await run(status); assert.deepEqual([st.body.whatsapp, st.body.ai_call, st.body.email, st.body.test_only], [true, true, true, 1]);
+  assert.equal((await run(send, { pw: "bad", body: { channel: "whatsapp", lead } })).code, 401, "wrong password refused");
+  assert.equal((await run(send, { body: { channel: "whatsapp", lead: { ...lead, phone: "9000000000" }, parts: ["a", "b", "c"] } })).code, 403, "number not on the test list");
+  assert.equal(calls.length, 0, "nothing sent for refused calls");
+
+  let r = await run(send, { body: { channel: "whatsapp", lead, key: "k1", stage: "awareness", day: 1, parts: ["one", "two", "three"] } });
+  assert.equal(r.body.ok, true); const wa = calls.pop().body;
+  assert.equal(wa.template_name, "booking_service"); assert.equal(wa.phone, "919876543210"); assert.equal(wa.var_1, "Asha Rao"); assert.deepEqual([wa.var_2, wa.var_3, wa.var_4], ["one", "two", "three"]);
+  assert.equal(wa.image_url, "https://app.example/header.png"); assert.equal(wa.contract_version, 1); assert.equal(wa.idempotency_key, "k1");
+  r = await run(send, { body: { channel: "whatsapp", lead, parts: ["one", "", "three"] } }); assert.equal(r.body.ok, false, "needs all 3 parts"); assert.equal(calls.length, 0);
+
+  r = await run(send, { body: { channel: "welcome", lead } }); assert.equal(r.body.ok, true); assert.equal(calls.pop().body.phone, "919876543210");
+
+  r = await run(send, { body: { channel: "ai_call", lead, stage: "awareness", day: 2 } }); assert.equal(r.body.ok, true);
+  let c = calls.pop(); assert.equal(c.body.assistant_id, "early"); assert.deepEqual(c.body.phone_number, ["+919876543210"]); assert.equal(c.headers["x-api-key"], "bk"); assert.equal(c.body.last_name, "Rao");
+  await run(send, { body: { channel: "ai_call", lead, stage: "awareness", day: 10 } }); assert.equal(calls.pop().body.assistant_id, "usual", "Day 10 uses the usual script");
+  await run(send, { body: { channel: "ai_call", lead, stage: "conversation", day: 3 } }); assert.equal(calls.pop().body.assistant_id, "usual");
+  reply = () => ({ status: 400, body: { message: "All 1 channel on this SIP number are busy" } });
+  r = await run(send, { body: { channel: "ai_call", lead, stage: "awareness", day: 2 } }); assert.equal(r.body.busy, true); calls.length = 0;
+
+  reply = () => ({ status: 200, body: { id: "em1" } });
+  r = await run(send, { body: { channel: "email", lead, key: "k2", subject: "Hi Asha", body: "Words", stage: "awareness", day: 4 } }); assert.equal(r.body.ok, true);
+  c = calls.pop(); assert.equal(c.headers.authorization, "Bearer rk"); assert.deepEqual(c.body.to, ["asha@example.com"]); assert.ok(c.body.html.includes("lead=L1") && c.body.html.includes("header.png") && /STOP/.test(c.body.html));
+  reply = () => ({ status: 200, body: { status: "error", message: "template not approved https://x.example/secret" } });
+  r = await run(send, { body: { channel: "whatsapp", lead, parts: ["a", "b", "c"] } }); assert.equal(r.body.ok, false); assert.ok(!/https?:/.test(r.body.error), "no addresses in errors");
+  delete process.env.DEMO_PASSWORD; assert.equal((await run(send, { body: { channel: "whatsapp", lead } })).code, 403, "no password set = nothing real");
+  console.log("server checks passed");
+})().catch((e) => { console.error(e); process.exit(1); });

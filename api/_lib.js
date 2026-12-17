@@ -1,0 +1,53 @@
+// Shared helpers for the two functions. No secrets are ever written to the answer.
+const crypto = require("crypto");
+
+const clean = (s) => String(s == null ? "" : s).replace(/https?:\/\/\S+/g, "[link]").replace(/\s+/g, " ").trim().slice(0, 240);
+const env = (k) => (process.env[k] || "").trim();
+
+function authorised(req) {
+  const want = env("DEMO_PASSWORD");
+  if (!want) return false;
+  const got = String(req.headers["x-demo-password"] || "");
+  const a = Buffer.from(got), b = Buffer.from(want);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function status() {
+  return {
+    configured: true,
+    whatsapp: !!env("PANEL_SEND_WEBHOOK_URL"),
+    welcome: !!env("PANEL_WELCOME_WEBHOOK_URL"),
+    ai_call: !!(env("BOLIFY_API_KEY") || env("Bolify_API_KEY")),
+    email: !!(env("RESEND_API_KEY") && env("EMAIL_FROM_ADDRESS")),
+    early_script: !!env("BOLIFY_EARLY_CALL_ASSISTANT_ID"),
+    test_only: env("TEST_NUMBERS") ? env("TEST_NUMBERS").split(",").filter((x) => x.trim()).length : 0,
+  };
+}
+
+const tenDigits = (p) => String(p || "").replace(/\D/g, "").slice(-10);
+const allowedNumber = (p) => {
+  const list = env("TEST_NUMBERS").split(",").map(tenDigits).filter((x) => x.length === 10);
+  return !list.length || list.includes(tenDigits(p));
+};
+const cleanVar = (s, fallback = "") => String(s == null ? "" : s).replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").trim().slice(0, 60) || fallback;
+
+// Same reading of the panel's answer as the main app: any 2xx is accepted unless the body says error / ok false / success false.
+function readPanelAnswer(status, text) {
+  let body = null;
+  try { body = text ? JSON.parse(text) : null; } catch { body = null; }
+  const o = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+  const said = String(o.status == null ? "" : o.status).toLowerCase();
+  const refused = said === "error" || said === "failed" || said === "fail" || o.ok === false || o.success === false;
+  const message = [o.message, o.error, o.detail].find((v) => typeof v === "string" && v.trim()) || "";
+  const detail = clean(message || (text && !body ? text : ""));
+  if (status < 200 || status >= 300) return { accepted: false, detail: detail || `The panel answered ${status}` };
+  if (refused) return { accepted: false, detail: detail || "The panel said it could not send it" };
+  const id = [o.message_id, o.messageId, o.wamid, o.id].find((v) => typeof v === "string" && v.trim());
+  return { accepted: true, id: id || null, detail };
+}
+
+const originOf = (req) => `https://${req.headers["x-forwarded-host"] || req.headers.host}`;
+const imageUrl = (req) => env("IMAGE_URL") || `${originOf(req)}/header.png`;
+const webAppLink = (id) => `${env("WEB_APP_URL") || "https://customer-qualification.pages.dev/"}${(env("WEB_APP_URL") || "https://customer-qualification.pages.dev/").includes("?") ? "&" : "?"}lead=${encodeURIComponent(id)}`;
+
+module.exports = { clean, env, authorised, status, tenDigits, allowedNumber, cleanVar, readPanelAnswer, imageUrl, webAppLink };

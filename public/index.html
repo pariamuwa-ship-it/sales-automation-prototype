@@ -1,0 +1,746 @@
+<title>Sales automation prototype</title>
+<meta name="claude:search" content="A clickable prototype of a sales automation dashboard with demo leads only. Add a lead and watch WhatsApp, an AI call and an email go out two minutes apart, then the rest of the flow. It has leads by stage, a content plan, campaign plan, an editable 21-day timeline, analytics, services and integrations, in warm brown and cream colours. Also called a CRM demo or sales pipeline simulator.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{color-scheme:light;
+--bg:#F7F3EC;--sf:#FFFFFF;--sf2:#F3EEE6;--line:#E8E1D6;--line2:#D6CCBD;--ink:#241A12;--ink2:#4A3D31;--mut:#75685B;
+--brand:#5B3A29;--brand2:#8A5A3F;--bsoft:#F2E7DD;--onb:#FFFFFF;--acc:#C7782E;--asoft:#FBEBD9;
+--good:#2F7A4F;--gsoft:#E2F2E8;--warn:#A86412;--wsoft:#FCEFD9;--bad:#B23B2E;--rsoft:#FBE3DF;--info:#2F6690;--isoft:#E1ECF5;
+--side:#2B1D14;--sink:#F5EDE3;--smut:#BFAE9C;--pop:0 12px 32px rgba(43,29,20,.18)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+--bg:#15110D;--sf:#1F1915;--sf2:#2A221C;--line:#382E26;--line2:#52463B;--ink:#F5EDE3;--ink2:#D8CCBC;--mut:#A8998A;
+--brand:#E0B48F;--brand2:#F0CFAF;--bsoft:#3A2A1F;--onb:#1A120C;--acc:#E8A15C;--asoft:#3B2A18;
+--good:#7CCB98;--gsoft:#1C3326;--warn:#E9B566;--wsoft:#3A2C17;--bad:#F08A7E;--rsoft:#3D211D;--info:#8DBBE3;--isoft:#1C2C3B;
+--side:#0F0B08;--sink:#F5EDE3;--smut:#A8998A;--pop:0 14px 36px rgba(0,0,0,.65)}}
+:root[data-theme=dark]{color-scheme:dark;
+--bg:#15110D;--sf:#1F1915;--sf2:#2A221C;--line:#382E26;--line2:#52463B;--ink:#F5EDE3;--ink2:#D8CCBC;--mut:#A8998A;
+--brand:#E0B48F;--brand2:#F0CFAF;--bsoft:#3A2A1F;--onb:#1A120C;--acc:#E8A15C;--asoft:#3B2A18;
+--good:#7CCB98;--gsoft:#1C3326;--warn:#E9B566;--wsoft:#3A2C17;--bad:#F08A7E;--rsoft:#3D211D;--info:#8DBBE3;--isoft:#1C2C3B;
+--side:#0F0B08;--sink:#F5EDE3;--smut:#A8998A;--pop:0 14px 36px rgba(0,0,0,.65)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+aside{background:var(--side);color:var(--sink);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto;padding-left:max(12px,env(safe-area-inset-left,0px))}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px}
+.brand img{width:36px;height:36px;border-radius:8px;background:#fff}
+.brand b{display:block;font-size:15px;line-height:1.2}.brand small{color:var(--smut);font-size:12px}
+.grp{color:var(--smut);font-size:12px;padding:14px 10px 4px}
+nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;color:var(--sink);text-decoration:none;font-size:14px;min-height:40px}
+nav a:hover{background:rgba(255,255,255,.07)}
+nav a.on{background:var(--sink);color:var(--side);font-weight:600}
+nav a .n{margin-left:auto;background:var(--acc);color:#fff;border-radius:10px;font-size:12px;padding:0 7px}
+nav svg{width:18px;height:18px;flex:none}
+.side-foot{margin-top:18px;padding:12px 10px;border-top:1px solid rgba(255,255,255,.1);font-size:12px;color:var(--smut)}
+.side-foot button{margin-top:8px;width:100%;background:transparent;border:1px solid rgba(255,255,255,.2);color:var(--sink);border-radius:6px;padding:8px}
+main{min-width:0;display:flex;flex-direction:column}
+.demo-band{background:var(--acc);color:#fff;font-size:13px;padding:6px max(4vw,16px);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.demo-band b{font-weight:700}
+.top{display:flex;gap:10px;align-items:center;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--sf);position:sticky;top:0;z-index:5}
+.top h1{font-size:20px;margin:0;flex:1;line-height:1.2}
+.srch{position:relative;width:min(280px,40vw)}
+.srch input{width:100%;padding:9px 12px;border:1px solid var(--line2);border-radius:6px;background:var(--sf2);font-size:16px;min-height:40px}
+.srch .res{position:absolute;top:44px;left:0;right:0;background:var(--sf);border:1px solid var(--line2);border-radius:6px;box-shadow:var(--pop);z-index:20;max-height:320px;overflow:auto}
+.srch .res button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 10px}
+.srch .res button:hover{background:var(--sf2)}
+.srch small{color:var(--mut)}
+.bell{position:relative;background:var(--sf2);border:1px solid var(--line2);border-radius:6px;width:42px;height:40px;display:grid;place-items:center}
+.bell svg{width:20px;height:20px}
+.bell .n{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;font-size:11px;border-radius:9px;padding:0 6px}
+.drop{position:absolute;right:max(4vw,16px);top:62px;width:min(380px,92vw);background:var(--sf);border:1px solid var(--line2);border-radius:8px;box-shadow:var(--pop);z-index:30;max-height:70vh;overflow:auto}
+.drop header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.drop .it{padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+.drop .it.new{background:var(--asoft)}
+.wrap{padding:18px max(4vw,16px) 40px;display:grid;gap:16px}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:14px}
+.card h2{font-size:16px;margin:0 0 8px}
+.card h3{font-size:14px;margin:12px 0 6px}
+.mut{color:var(--mut)}.sm{font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.btn{background:var(--sf);border:1px solid var(--line2);border-radius:6px;padding:8px 12px;min-height:40px;font-size:14px}
+.btn:hover{background:var(--sf2)}
+.btn.p{background:var(--brand);border-color:var(--brand);color:var(--onb)}
+.btn.p:hover{background:var(--brand2)}
+.btn.a{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.d{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.btn.g{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,transparent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.s{min-height:34px;padding:5px 10px;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:4px;padding:1px 7px;font-size:12px;background:var(--sf2);color:var(--ink2);white-space:nowrap}
+.chip.g{background:var(--gsoft);color:var(--good)}.chip.w{background:var(--wsoft);color:var(--warn)}.chip.r{background:var(--rsoft);color:var(--bad)}.chip.i{background:var(--isoft);color:var(--info)}.chip.b{background:var(--bsoft);color:var(--brand)}
+.sources{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.src{background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:10px 12px;text-align:left;min-height:76px}
+.src.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--asoft)}
+.src b{font-size:22px;display:block;line-height:1.2}
+.src span{font-size:13px;color:var(--ink2)}
+.src small{display:flex;gap:5px;align-items:center;color:var(--mut);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block}
+.dot.off{background:var(--line2)}
+.stagebar{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px}
+.stagebar button{flex:1 0 auto;background:var(--sf);border:1px solid var(--line);border-radius:6px;padding:8px 12px;text-align:left;min-height:52px}
+.stagebar button b{display:block;font-size:18px}
+.stagebar button span{font-size:12px;color:var(--mut)}
+.stagebar button.on{background:var(--brand);color:var(--onb);border-color:var(--brand)}
+.stagebar button.on span{color:var(--onb);opacity:.8}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;padding:8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--sf2)}
+td small{display:block;color:var(--mut);font-size:12px}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+select.in,input.in,textarea.in{border:1px solid var(--line2);border-radius:6px;background:var(--sf);padding:8px 10px;min-height:40px;font-size:16px}
+textarea.in{width:100%;min-height:70px;resize:vertical}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--ink2)}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+dialog{border:0;border-radius:10px;padding:0;width:min(560px,94vw);background:var(--sf);color:var(--ink);box-shadow:var(--pop)}
+dialog::backdrop{background:rgba(20,12,6,.45)}
+dialog form,dialog .dlg{padding:18px;display:grid;gap:12px}
+dialog h2{margin:0;font-size:18px}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--sf);border-left:1px solid var(--line2);box-shadow:var(--pop);z-index:40;display:flex;flex-direction:column;padding-right:env(safe-area-inset-right,0px)}
+.panel header{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.panel header h2{margin:0;font-size:18px}
+.panel .body{overflow:auto;padding:14px 16px;display:grid;gap:14px}
+.x{background:none;border:0;font-size:22px;line-height:1;width:40px;height:40px;border-radius:6px}
+.x:hover{background:var(--sf2)}
+.steps{display:grid;gap:0}
+.step{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px;align-items:start}
+.step i{width:12px;height:12px;border-radius:50%;margin-top:4px;border:2px solid var(--line2)}
+.step.sent i{background:var(--good);border-color:var(--good)}
+.step.waiting i{border-color:var(--acc)}
+.step.next i{background:var(--acc);border-color:var(--acc);box-shadow:0 0 0 4px var(--asoft)}
+.step.held i{background:var(--warn);border-color:var(--warn)}
+.step.failed i{background:var(--bad);border-color:var(--bad)}.step.sending i{background:var(--info);border-color:var(--info)}
+.step.cancelled,.step.skipped{color:var(--mut)}
+.step.cancelled i,.step.skipped i{border-style:dashed}
+.chat{background:var(--sf2);border-radius:8px;padding:10px;display:grid;gap:8px;max-height:340px;overflow:auto}
+.bub{max-width:88%;background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;white-space:pre-wrap}
+.bub.me{justify-self:end;background:var(--gsoft);border-color:transparent}
+.bub small{display:block;color:var(--mut);font-size:11px;margin-top:4px}
+.bub .btns{display:flex;gap:6px;margin-top:6px}
+.bub .btns span{flex:1;text-align:center;border:1px solid var(--line2);border-radius:4px;font-size:12px;padding:2px;color:var(--info)}
+.hist{font-size:13px;display:grid;gap:6px}
+.hist div{border-left:2px solid var(--line2);padding-left:8px}
+.hist small{color:var(--mut)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line2);overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;min-height:42px;white-space:nowrap;color:var(--ink2)}
+.tabs button.on{border-bottom-color:var(--acc);color:var(--ink);font-weight:600}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.cc{background:var(--sf);border:1px solid var(--line);border-left:4px solid var(--line2);border-radius:6px;padding:10px;text-align:left;display:grid;gap:4px;min-height:110px}
+.cc.approved{border-left-color:var(--good)}.cc.draft{border-left-color:var(--info)}.cc.review{border-left-color:var(--acc)}.cc.missing{border-left-style:dashed}
+.cc p{margin:0;font-size:13px;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.wz{display:grid;gap:10px}.wq{margin:0;font-size:16px;font-weight:600}
+.wzbar{height:4px;background:var(--sf2);border-radius:2px;overflow:hidden}.wzbar i{display:block;height:100%;width:33%;background:var(--acc);transition:width .2s}
+.opts{display:grid;gap:6px}.opts label{display:flex;gap:10px;align-items:center;border:1px solid var(--line2);border-radius:6px;padding:10px 12px;min-height:44px;cursor:pointer;font-size:14px}
+.opts label:has(input:checked){border-color:var(--acc);background:var(--asoft)}.opts input{accent-color:var(--acc);width:18px;height:18px;flex:none}
+.tl{display:grid;gap:4px}
+.tlr{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.tlr b{font-size:13px}
+.chs{display:flex;gap:4px;flex-wrap:wrap}
+.chs button{border:1px solid var(--line2);background:var(--sf);border-radius:14px;padding:4px 10px;font-size:12px;min-height:32px;color:var(--mut)}
+.chs button.on{color:#fff;border-color:transparent}
+.chs button:disabled{cursor:not-allowed}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:130px minmax(0,1fr) 48px;gap:8px;align-items:center;font-size:13px}
+.bar div{background:var(--sf2);border-radius:4px;height:16px;overflow:hidden}
+.bar div i{display:block;height:100%;background:var(--brand2)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:12px}
+.kpi b{font-size:28px;display:block;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mut)}
+.toasts{position:fixed;bottom:max(16px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:grid;gap:6px;z-index:60;width:min(420px,92vw)}
+.toast{background:var(--side);color:var(--sink);border-radius:8px;padding:10px 14px;font-size:14px;box-shadow:var(--pop);display:flex;gap:8px;align-items:center}
+.toast i{width:10px;height:10px;border-radius:50%;flex:none}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:center}
+.flowpic{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.flowpic .nd{background:var(--sf);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:13px;display:grid;gap:2px}
+.flowpic .nd b{font-size:14px}
+.flowpic .ar{color:var(--mut)}
+.att{display:grid;gap:6px}
+.att div{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:8px;border-radius:6px;background:var(--sf2)}
+.att div.u{background:var(--wsoft)}
+.log{font-size:13px;display:grid;gap:4px;max-height:420px;overflow:auto}
+.log div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.log span{color:var(--mut)}
+.ch-whatsapp{background:#2F7A4F}.ch-ai_call{background:#2F6690}.ch-email{background:#C7782E}.ch-rcs{background:#7A5AA6}.ch-meta{background:#3B5998}.ch-crocodial{background:#8C8178}.ch-reply{background:#5B3A29}.ch-close{background:#B23B2E}.ch-system{background:#75685B}
+@media (max-width:860px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ aside{position:static;height:auto;padding:10px max(4vw,16px)}
+ aside .grp,.side-foot{display:none}
+ .brand{padding:0 0 8px}
+ nav{display:flex;overflow-x:auto;gap:4px}
+ nav a{flex:none}
+ .hero{grid-template-columns:minmax(0,1fr)}
+ .top{position:static}
+ .top h1{font-size:18px}
+}
+@media (max-width:600px){
+ .bar{grid-template-columns:96px minmax(0,1fr) 40px}
+ table{font-size:13px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<div class="app">
+<aside>
+ <div class="brand"><img alt="Amuwa logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAi+0lEQVR42u19eXQV15nn77v3VtXbtItFIHaDDcIblncnBm+xje3EdlDStjPp7jhNZzKTPmdOn5nOclowSXeOO8np46TjNNlzkk4mojt2bPASbAtv2NjCGzvENjsSEtrek95Sde83f1RpASTQe3oSkqA4hQAtVN3vd3/f/l3gHLy4tlZwXZ3NzBLnr3NM+Mx00j/R+VU5R65ttbU2AKTXrbuM//DH37hb3r2vhxHOr85E3/lr1lgA0Lph48X6X39wnL/yvzjxyPfirXUbigCgrq7unFQH5wT9cV2dpJoa3fKr3y2MNR1twO49kTSQDhEcXLhgb/yi+cvK7777cM/XnUsAEOeAwaeopka3/+q31UX7979Gu3aF0kppsiwnScITRxrnFx9rfa5l06bpqKkx9bW16jwDTBRjb+1ai2pqMonfPH5Z6IP3ns3sPzQpY4VZEEswQETwMhldUFgoadHCnYk7b/tYUWXl8XOJCdSEFT4REZCJr/1jlfVew0uZgwcKM6ECLYklc+/XQTmO7EokvMJ331toJZNvtbS0XEbl5Z3nCghoIgqfiBhSIv6fTyylt95aZx1rjqak0kSQ6JH+CatAYM9zCy3Lci+p2tN50YKby5ctO3QugEBMMOELrFpFzGynN7/1SHTX7nocORpNSWkIPLDw/W8EKWW1u66H97cvKPnzvqcTO3ZUnAs2AU0w2gcBnGl4u9Z6oX5VfOtW18QKlDg1+DPwYggBL+PqAtuSpmrR3sZ77rxm5syZrROZCWhC0b5S6K5/6Rv441Pf9JqbNYcjgsAEzmJBhIB2Xa/IslT6mqs/TF95+VVFixYdr6urkzUTEARiQtB+TY1gZjv9zIZv8R+e+KbX3AwORwRxdsIHADYGQinVmXFd651350beff/V7q1bZ2yvqWGegMEiGu/CJyKDUAjddf/1mPPchi91dXYajkaJhkj7g68MwWRcNxaNWN7Hb9jqfPreG0HUjro6MZHUgRrvwt/GbF+woX49Nmy4pSuR0ByLCTKG8vAfQIYcKxGP69hLL1+ctp1nHeabiKhrItkEajwLv4W5sORPzz8hXt20LN7WrhGJSDImf/+P1hDhsOzq7PQKNmy4yhP0QjvzHUTU1ss+522As6DzAW5hLiypf+UJem7DsvYPP/KglIQZAXkYA4rGVGdHpyf/9PzVBS9sXM/MFaipoYlgE6hxl9Qh0q0ftBaV7X7rGfPqa9d2NDdrWVSkoEeQkY2BjMVURzzuFb9Qf20qHv9hqK7uMyDyxjsTqHFG+3oPsxP54/qn8Prr18abml0VjVmsR14dszGQ4bCKNzZ69qbX73VjsTUW8xeIyPS6oecyAHhNg4UjH9L2PD9g1dG5vK9iqySi1NF3351c/tvfb1BvbL6ks6s7I0KOzUOhfcrFJhxAnloDjqPSrW0cfeHFv0oTC2b+21VEGX76aXt7YjNXoWrkpLUIQNUkQ7TMO+fcQGYuN48/+Yx5cWN1dyrjCse2mIfIvNkyBBFAYmAQMMBETK7LodISYT5x66+cm278AhHpczIOwLW1glavNs3fe+77VmuqsiudYj8RlxflC4AEC6Udd8e84pYPLm1vOuapaEyxMWd+emZAKshJk/0/D2XXkwRnuoF0AiA5MAgAP76YTLFdWSnouoWviumRZnhMIB4hVUBsW4K80jnvqwU3fDNfgBu+CthRRQCQ2Xb4/tj+1LRMJgmRF/lz4KQwwnI/TPIjNHfFtQyFVPpYe4DdM6y1YVDIhpw8GUOLCPrPbTqPAZ2HAWkNDhwCgQSldhwwRUd23iCqHGBaAnBpZHiVJOAmYK740t3ADd8FkBhTNoDpTre2NLdM7nZTBjRc95LBIBCAiPgInmgGhCRhRyR7BiCVJYiGHvyBEBBOBIYIOJ2KYQDsgYQQHcePa7xs2KpmUDED7ggoVxIQ6QSk56XGphcgSJISCiwMEYnhid9HUER8BFu2gtkOlG8P7XPuhtwIaFCylYQhuO8CdrWBKGZwJs9MQAKkXL+MaWIHgggERkR8BEscQxD3GeMWKgDBIGa4DQTTRoDiQH3k+8bEjQQyBBhAROyDJY6Nr0AlAwhsRvdtAncH/MrnQ8FZPIyLqPjz+BP+ySAwgNkjgQz1guI8AM5o9AlISkFSKljFcXoFdqduYeidAkhTjzNzHgCn1/sGHseQNLPBvS7eOC5XsADvKEM3AmSdZ4Ahbx+PY+jWC+BxEQiZ8QkCAuACYhIgJjPYHbuvMQaTQQYuF0FrB1HpQlF3wAjjS/hUClhVDDhBQPM8A2SjDjwYOEjoKrimeGyv4EA7vwSwFhnA4TH/6GKsriRBAyB0mwvgmVIAeuwL3wOoGLCu9IAIj/lHHnUAZBfKoF7voMvMg2fKxi4TkI9PihLUhX48Y8RyAuMVAAw/OJa9W2z6gaAENBZBoAGKENQiAyo0I5MLGM8A4MDabLQE2qSAzZwVE1AvCC6Ay6VjhwnIfxRf+AwqYsAbX46LGHmbHrAANFsCG6MhvBJ1kBACKisxUrDzBbr13LFhE1DfzrcWGVCRyU34dNJC0AQCgAEQYkZCEF6KOGgXhCNK4IWYgy5BsDgXm0D66oDPok0QGHwiDKhFBsh15xOApIScmYRaHAcMjXr8S4yk8B1mNCmJJwvCaJECEoDFwEFL4sWYgy5JsLJSB302QbeeB8+UguCdHZ0fJciqYdK+JohZ3VBXtkNeFPdBwKMLAjFSOt9mICEFNhSEcFwKWHzi5w4piRejDrqE8DOnWaoDA4luMw9JM2v0Au351PkGkBVJWNe0BfEDglzYCVUVgMCMUwD0N/ieLgihgwhh5hPeh/sxwQsBEyhkCwINhkDaTAtsAh5ZIORL5wcMIqenoK7oAEQQLyCfEXpBgNFhAjESwm9SAi9HHbQI0ZMdHZQlDloSL0ZD6BKUNRP0CD1h5iOlZ6GvFZhG1NXDcHd+ZRrq8k7AMacKeZRBIPKp8xUDTZYv/OOBpT8UVXFQiUAd5GITAASDNE9F0swKvAUeIdo3w9b5cloK6vJ2IKQHfkw+CQQmUAc0hgFQt6JOOkTUZAu8HAnhuBCwhigGBmADOKh8wzAhfSYwOUAwbSoCm8Dkl/bDBGvR8A0+WZmEWtIBhMzgXiydBILF8b6FojEIgLWLIGvW1uijMct7JRpCS9Y+fj8QWBIvxkK+d5DTPvZBkOplgtzawnFSz4GYxEDU9OnqXKz98gzUta2APYSfQyerg8SIeQfDAsCaNQ1WzeqazNe+/PMlv2txyw5rbSxwTk1yp3oHuakDwCBlKpA0s4Gens2hFikHpeBstP/nDCBnAWrhMBjFEGRlCta1rX3SoyyZY2EnZFUc3AOCsw0AZqa6ujq5cmW1+4Ofv7ekvHL2s8ozFUYPr2y5v3fwYk/EkJGbTWCmIqlnAcYDp1OAEEPb/VKBHAdIM8QMhpxtwOnh6Pwk1GXtPu2bHBdFE9TCOKzFcYAkAzDM+RlwrXKbnkIMQL/99od/v2nDB/8nFU+VZ3RaK0EyXzGEQ4FNcFMijSgz3KzRapDWUyFkCE6EwPFuUCR6+j5BIQDjwbR3Ql5oIGfL3CPOBr7Ov7zDt/ZzVR+9NgEgFsZB0QNhdCJMRau789GanjWK6uvrFTPbbzZ88NUtr+z7TmtTe7nrJo2UUuarK46D/EGvTUDZho17wrUevMI5iPzl58GOA04kACkHp3/PBaQDdf1CyJkK0DmurSbI6Wlf+D07fzi6m3x2MmwZKt4gEP3lG5zYUeG3pg9vSEVWAKir22YvW7bM27Rp5/07Nh/554MftWgmY0gIwXnuiTzBRYyFcrAJghXXHuSSJYh88WGguBjc1QUIeeqkUK1h4p2w77oDobtu6/PBs5WcIcjpyT5XL48uHEEInUwZ0J8uQPjt57mrpRKoGRYIRFYGX83izP/79UtLdrzV8sihfc2ulExDt7ByBAGAg5bAiwV9LiJngQFmhmED64rLEFn5MGhSGbg70WcTBMLnzk7Yt94K5/abAEFg5uznChiCmBa4eo7xffg8X1LaEt0dGnhqESLPPAtwGVGNzhUEYmjCX2OtXFnt/tN3nlvcdJRfaD56fEbGuJKEEKNRS9DnHYR6w8Ym215/Y6AWXYTwQw+Bw2FwKglI5X8+mYR9260Ife6BvqhW1uqGIMrTsK8LXD0zUnMSDKBCAQjWV8H72ZvMXERUo3OZWXRGATY0NFgrV650v/Poy4vQnNgcb24tznhprUaA9ofqHWSfSu7ZzQx16WJE/8eXISqmgZNdQHc3rGXLEPrcAyBb9Z9LMPQH9HyDz7qmza9gHukYPhtAhCQSHR7UhjnQv3qLu3ZPp5rsmeC0AKitrVfV1dXur3+98cqwR68CMuRxRhMJOVrCHzB3EHPQLQlqyDYB9XUVs4GqugihL3wBVFwCdcN1CD30WZClAO0Gq5JF4ZruF9vPs84/o5shbIV4pwc8Mx+Rhme5pWt6tjbBaQHwf7+5zNu8+cOvxJvcpzqPtZS4XpKJhDybXVc96uCFIJVs9YSNKRBy700n6fDgE0QAa6i5MxD+n3+H0EMPgOxgEESvOUM+CCi4Rb+bRHBTEORJ+wZfWANG4KSHGIH7pBVRjkKyXYOfXIyS/3wenVyajU0gBtv5zCzfavjoH7Zu3v9oy9GOKRk3Y4RUctCNwRh9dRBz0AHA1gacdgFXgzPB7XrgjNdvwgefqA7YQM2ZBgrZwdwB6lsO4wGpTiAd3Ml2INnh3+kEkI4DaQ+yogvq0lbAdgHPAOz53zsit/Y/nsy8bAAZlujq9CCevgjhn73FbW3FQwXBKYGguto6u2b1sszy5bv/Zuvmxm/v/7CJlRKGiAamfQLYMOzSKLggNGqVLGEAR4nwbCKJFZfMwOSiEFzXQPT33lwDNaMUEkGvPvXbSYFv7QNCnAAScmIQlZeAlB0EYZJ97KHCYI8givdCLewCQtFRon0CjPafaUCbwFbo6nQR3TAHBWozd++9hWj+QeY6STT4WFs61dpf6f77T7dUm/bEE62NLVM8aKKhtOsS4Sw14mDm4ko88ODViEgaxP4yg1DoQPxCgM6ANQeuYv8xMx6AEJCuB9T3AC1GueuXcfrhKwSYjIdQoYK4exuSD96KKDUB9XKw0XLU389fubLarf2X5y8p8KwNmY62ySk3ZaQUYiz3txMDbspF5YIp+PTnrkVpcQTGGAjivl1LNMRRMnR6aw8S8DYBmW8HjGKNvWYVEoBOacSKJXDrXuCvr/ZnGw/MBMLX+bVi5cpq99EfvbxIdqY2p1pbJmfcpFFSijE/nYUAK2pj/+5GPFm3BV1JF0IKMAV9+UNipv7swH3ziDhQHewLn723welH/b+TPTbb1dgAMiTR1eEBf5oP72cN3LmrfDCbgHpOwvjlY89dkUrKF1saOws94/kHLI2jSwhCKpnBBRfPxL2fvQJFBWHkEsw7RR30Tg7fAqS/C0JnEJ80Y79TlTMuIoUW+K5dSC+7DeHKQ0Cd6M8EIkjvTqZw4e/bmlOFns644034/jxnRihk489bD+KJ329Be0fSN/Y5287FnrtfaZl+CabrWyAeL8IP3kfYFro6PfC6i+BsfBrgSSczgVixYgUDSFx4ceVviyqLYDxY2SzbmAIBM8IRG7vf2Y8/rdsKV+ssQHCyvx349LoeuvtRCEoBwh4/req99Q2OQrJDQ6xbDPcnm5k5cBF9ehNEZIio+5rqGf/48ZvnP1RQEkmyl93eGTOkR4B2PYSiYUyqLIMSw3FQqPdwSSEVSFpjfuLXaW2CRIcHq342vJ++yV3/VQkwMfOJPsXihVP/47YVlz0cK4y0G4/MeJqDT0TQroFUEnetuBRLb5wLIjkMGPuqgNRNgP3fYRDBuGr7PSVO4CjEW1JQb86HVfJrX7bP2KJ/mdeaNQ3WpRfP/O3Se6q+VTalWKZTHjAOcE9E0J6BsiU+9eBVWHLlPN89GFZ4gnrLcUgtBdl/C0YM4679t9cgdDWioRD01R1A4Vf9krI7XNW/zIuZPWxpsK64Yvaj2tVlr7/mfLV5/2F2Qop5CIN6+CwJ33U1lCVwzwNXouqSmfA8AxLUb9YYQVAOadfetzKAWgqwgcn8OwgJEJ0te4ByiAu4BiEpYZanoGuuo1DhDmYQ0epTj1YjCoohALzZcPhbm+r3fL153xHjRG1ic/qj2MSoRgN9H88wI2xJ3HH/ZVi8ZO6Q3boTo4Ri6IX35jUg82PAdPjfRzz6dJ6VUZTWUKUC9n3N8G66lZzS95kbLKJqFxggF8DMYGZatWoVXVU9/RtvbPoQb6RTX2851m4sR2KwkV0MoDPtjXIUkEEZD3NuuxSqchp2N3X3S/36H7RhFIYlphfZ/WaQD7ajfDB4Ool4ugncW8nJ/QAyG+Rdh5hY6zMe06iO03RkdGij8v2QtjZ2KQm1ohV6yXJf+Gt6hX9aPmFm2vLjLeqaL1/tvv76B//02rM7v9bS3M52SILNid9HADxmvN3YPUrRPwIZDc8JoXnWNMhp5ZCCwIZPWBshCO0pD3fMK8J3b58NzyDwDHyBGv+U+b4YILsgsnA03oCGA98Hsz5psf28AENjSvgALig6CsNiFL06g4hdjgK74sxJXk5rhEskcE8C3mXXk3PR+8z16uScgDpd6Tcze18/8g11zTVzv/7qy3to/fodX3UTCdcO2Zbpf1YPAewy0oZHJR1MbGCkwsF5sxAvLgTiaZ+YToKzFITWpIembvfUvcS+yuIB2MA1CXS5h/ulFfkUVfKRG4M2ZVhQ3ATDFHDLSL4/wcCDMur0DEACMK6GLSXEbXGk77zG1/mnCv+MBSFExKtWrdJaG1x7/QVfu2N51Xemz6i0komkN1A5II3CLYhgaY2WmRXoKimE47pwpEBIEUJy4NuS/eP8OggRC+xLHPN7P9mgfwM7QUKSDUnWALcTfAQOJsqwt6MCknr04kgXhAicvgaKAO1qSCJYn2kCPv0xX/h19mDZQDGUJpDa2lpRV8fyuuvmfm3epdOemDl7pkol0y6dhRSwyrg4fMFsNM+ogMq4MOR3ARoe/GY+wbMHkcAbx/fgy1t+gZ98+CIECRD65734NL9MrxAEMQ7ES7G7vcLPPo6oQeiDLIXuQXY/AZzRcIhgr+hA9813E8XeY2ZFVJMZVmfQ6tWrDfMq2rhxo7zl1qWfVZb8PSR98tD+Q2k7ZDmjFTSUnofD82ejubICKpUBD9m34+B3A4LEGy178MiuJ5EwLn7+0cvo8lL40rxb4EgraxIXZHAgUQoQY0FRE8wIxwhowJ/fp/ONua1buDfeQNFpO5hZEpGXl74AIuKNGzeaVbTKBfZ9es6iyesqZ1Y6qWTaHdHqcALIGHi2jX0XL0TLtCmwMhlk69gbZthC4vWWXXhk55NodZNwhEJE2njy8Nv4xYf16NbJ3lFUWQGTDA7GS7GnfSok8ejGREgCnNKwSyTwqXbP3H01hWbv8K39M58sllVvoM8ETAGq7l6/ftt6Nrjz4L592o6GRySDSJrhOSEcmT8b8eICKNfzc/1ZDq8QRHj12G58b886tHop2KSge9wZEvjD4bdh2MNfz7sdFikY5qzapgQxDiRKAiZohGExChNeCNApbaxSEnLFMYjrb3ecsm39/fy89wYG3gGtWbPGuueTly6/8Irpj8+cM1umE0mPRH5fl4yB5zg4tGA2EsUFkK7OUvh+V1BYWdiT+ADf3vkkWjMpWCRhwCeEh1w2ePzIO/jt/jfQ7aVhkUS2pe+SGAfiZdjT4dsEI+0VwLgaoRIhrHvj0BctJ5r8jm/tD034ObeHExEfOXJEP/bDzdacm8QDMxaUPUlFZcpzjZc32meG5zg4vGA2uopikJ6XfZseM2Iqgrfb9uHr29ci7mVgC3kKxTMASf546v84+AYe3fMcPJOBENQLlOzUQQn2dkwNytLyqw64p4jVaIOwkMBtKbjXX0v2wgZf52d3rGzOynv16tXmyJGn9Byak15+T9WnLr6i4s1IJKyMYZMPe1d6Hporp6KzpBDS0zmdGUBsQdvHcCD0HNpSBrYUgwrUD/EQBDy80p7GutaQn07PQYA96mBvew8TIG9nHiiyfVfPgoBc0QJ1/1UUmrbTp/3sTxMdlvW2evVqU8csQOC5H1/4TPOMCgiAhlOLxUSwMi4OzZ+D49OnwMq4Wet8/wdJpFQT2qOvgoSBLQTMGSi9J3EUlQqbEiGsaw0HAaMcQADGga5S7A0MQwIPkwmC7KY2GkoQrM80A/d/gqggK52f9xlB24O1cbsyzrHpU3BsVqU/JCQX15AZVsbF4fmz0RL4+dkL3z+6K20dQ2fBKzAiDmlCQ6ZyDmg2Ihib4jbWtQ0HBL6LuLtjSl5sAmMM2zGbYN+fgPex24lib2er80fsyBgSYKE1miungIgwaf+hoetsAkgbuKEQDl00Ax3lxbDSuQpfIa2OobPgVRiZABkbuU0aAiLSBwHAWF6SgshhYpsIXESAsKCo0Z9BlZN3ICBEmgQ+yfA+fx05tH0ofv7oTgolgtAaLZWT0TyrMthOPARXz8AL+a5eR3lx4OphGMJ/BVrEIXXI3885HrTNTAETOFjfFobh3E6AE8RBnGAKiMyQcnmnvBlpbk6XYG/bzEbY2OnX+Q//BHExMr67QXMPCBCoAzrNSWGhMA7Pn4NEUSwHVw+9U8R7hO/TvhMMlvbDt5RD2ranNjgsGK/FbaxrC+WuDsj4uYP2qb2G4ZBpWhg0dhdjV1sFPH9DhU/X7jUmpoVLrXtBMJhNwESQroejcyoRL45BeCYHbmQQ29CyHR0FL8OIBIQJ9/X5gSA41+F1fUCICsbrcacPBMgNBPsTZdgT2ARDdSubuouws30qPCN6AqA85sfF+66cD4JjM6efEMNm8tOnynVxeP5cdAa0n5vwLXiyDW0F9WCRgDShAUq1OC9p6IgweD0Rxvq2aG+kMNuf3BM27osT8KATYyUZNCaLsbO1ApoJkjjvaRcx0oUbQhs0V07xQcB9ET7lZnDkgtloqZwKmUN412/fUkhZTWgteh5adkKaEHiE6vR8dUAIkcZrceW7iAAk5RgniJdgTz91wKfofA5ofyo0ixE7fXZUDo4U2qB5+hSACJP3HYJn2WicNxPHg8ROTn5+P4PPiDiUCY+Y8E8GQpgMNndFQES4qzTpewecrXfAOJgoBQh+7gB9SFLBzt8V0L4kHrHDM0ft5FBhNI5VToHyPHTHomibVJqj8P1TiNKyR/gJSB2GlhkQE4hH/sx2BiEsDDYlfBfxrtIUBHJ1EUtADMwvbvSjkcHO332C8DERjo71bYKmyqkAASon4TMINlKqqZ+1HwaTgTByVIvTNWtEiLAp7gAMHwQ5xQk4qCcALihsxNHuEuxunwKPR174Z+/sYM6lY6PH4Ovwgzw9wu+l/dGuTqI+FzHhAACWl6UgCdBZqgMixuGuYnSkQ+jyHGgjIEZB+GP46NhTaV+wDU+1o7VoA4zohDQRaMoE7h2dzR5cP1iUcLD+eMgPFmVpGFJQpNqRCQeVynyunx18qp/vyna0FjwPI+IQJgyGBkEEngWf7UbsXhD0ZBFFDn1Dkvj84dEDJXY8Gfd3vvSDPEakgnSvGDN9er0giDt4qtXJKZXM508PP1XnZ0QcHdFNMCIOYguAB2GcMQlV3yYweCMR8bOIyC1sfB4AgfC16EZ3pAHaagrCu2aIbVFn9ckR7mGC47nnDkbrUmNT+BKuakN7wUvwVAukjvpxuFHw8fMzqUQjIgivJxwQIec4wTnKAAJGuGiPvYy0fRjE9km9eRgX/fg9NsFrcQdPtYZOmDZ4HgBndPkUwun5kDqG3M9aGRs2QSTIIj5+PAw1Sr79OFcBfvVcLFkFYoWuyBYYkQ4MPx5vczl6+4nDgsckkMXYHQCZQTS1AJHuJSCjoEVqXDFBz5OmDWFZURrLS1Jw+bwNkB0TkIdo+kLEuq+CYAUtkxjazN+xIfyUIdxclMKtxWnoMcpfauzvJQ/R9HwIthCPbQZTxq/gZzGm9X/aEG4uSuPWkrQ/cpLHJmzzCQCjDXvagInyPTfFhZ2ag6hWaC+oB1GabIoG4+v5tJ20ufMF5TSwyhg23caYWwrTuLko7R8jkAcfhghsWBMI3pgEAIFjxaVlKpVKId/dwhxU6xeZS1BkleJYaAPibU1eyCpQnhmsVMLv13cNw2OBLDsKwewFy8NDnlXsuS4bW4nPzA6LW4oIhsJ53PkCLBwQi0n51IHDBsAqgFcDkEK+VRXTj2dsZkDTyIyES5PgGSalbihtvHDb0ncP7NYVTpk05uRiUgLDAwsPniEUOoShTq9hMKRwELWngIZ4ECqB4BlPRwujcmm0tGl5QddrWhvpGRgp8vXugtlkyHZircGwwrMxdG5sXEWWxBMt7/1h/fHt927Zt8tzlKVOpljqd3qXYZ8Jht6nIs5wMMOJC5gxWgtbiQfmXtf+cMX1txFRw3hZy7ypgDpmuXbt9hGfMj41ZtMLiXd5aVPVX4hJos54fM/r+3cZRyiiE6Y+9bMPiHJQAfqMhp4gQtJ1zZTCInn7pIu7l9vTryeinU/vedSZ3LndfBiqyPsGm1t1N1cPoxVsxABQ43epjMoJCrVcK4hqDNfyvZP/d8EXU52J72/varSlBvMJsh7ugb04Te6ekNGenlxYLFfMurp1qbXgxoqysp1rGtZYdy5YmR65t199NueOjqVJ6EzBKebY1Xng4e/++dkfbO846sRgscbI+ogEgms87URCtHLBTS3XODNvr4xNfqduW51ds3jwgUw4nwvI64xgZmaqra9Xiwpn/vQvK2/4yvRISaYLHhFGbso5EcFjo4Wj5H3Tr0hUpSfdWRmb/E4916vxJvxxEgg6Iwg06uvVsskX/+SV4zvolx+9/MMd8SalfBDkFeCCBFzPMxSS8r4pl6cejFx6bWF5+Y46ZrlsmF26ZztqOa4vZiZaRYTVMNuOf/jFH+2r/7f340dty4CRp2GGggiu9jTZSj4w9/rmz5cvudlxCrY2NDRY1dX5M8rOM0COTACAUQuxuGzuT3a07ePH9m/8wfvthxzFGDYTEICU9rR0LHpw/seaV8QW3+E4BVsbuMHKp0V+3gYYLhOsYq7nelVVMvunfzPj4393cUGF65IRzLkHTgQRMkbrSdEC+eCMq7tucad/ojhavKW+vl6Nd+FPGAY42Sb4x/p6dVnZvB+/f/wD/OijFx/b7bYqtzutlZRZnXouSSDpZkxZQYG8d8rlyTuji68pLy/fUcusxqvOn5A2wICHXhgmEPidtj1/9a9/fv4fjiG1INWR0FKpIYGAiOBprclR4qELrm/+TMnltxY4Be83MFvVRO5EWSsxEQHAfgaGV9StkJeXLPhFJRUsnR4u2moVRqTW2hsK6rXRmhxFD8y9ru2ToYXLC5yC99c0NEwo4U9YAPRca2vW6jUNDdY/V3/uaKQ5ceeVBTP2OJGw9IzRgwWHBRG0MZptKVdMq07eLCqXTiqe1FBfX69WVle7E22NCOfAtaKuTq6tqdGtH3xQ9G+pd/ZvbN1bZFxtpBCivzoQJJD2MlqGbLlienX8v5UvubagoGx7PderZVlO4DxvBI4pJqjRtcyilKhjX+fhv3cs+wfrj261oU0vCIgIGe3qgmiM7pt7VdPnii+/3XFi2+u21dnLaFlmoq7NOcEAPcEi37Yjc6Cz8eHfN7615tlj24WbdrUtlUxpV0+KFdJfzLm242qacdusSdMa6ieQtX9O2gADBYtquVbMKqz46Y3Fc6uvLpy1t7CoQMYz3elJsUJ539TLU5d6k6+fNWlaA4/j8O7560xXba0AgNbW1qJvvP+7D1bs+gmvOVh/vLG18WIAWNOwxjq/SBMdA1yvAOBLrzxW8hof+s3u1oOXAkDdtm32+dU5dy4awE44f51TFzNt4202M4tz8fX/PwXRxCZcpGbsAAAAAElFTkSuQmCC"><div><b>Amuwa</b><small>Sales automation prototype</small></div></div>
+ <nav id="nav"></nav>
+ <div class="side-foot">Leads you add send real messages when a channel is connected. The flow runs while this page is open. The 13 sample leads are never sent anything. Data is stored in this browser.<button id="resetDemo">Reset demo data</button></div>
+</aside>
+<main>
+ <div class="demo-band"><span id="realBand">Checking the connection…</span><span>· each step is <span id="ivText">2 minutes</span> apart</span><span id="modeBand"></span></div>
+ <div class="top">
+  <h1 id="title">Leads</h1>
+  <div class="srch"><input id="q" placeholder="Find a lead" autocomplete="off" aria-label="Find a lead"><div class="res" id="qres" hidden></div></div>
+  <button class="bell" id="bell" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="n" id="bellN" hidden></span></button>
+ </div>
+ <div class="drop" id="drop" hidden></div>
+ <div class="wrap" id="view"></div>
+</main>
+</div>
+<div class="panel" id="panel" hidden></div>
+<div class="toasts" id="toasts"></div>
+
+<dialog id="dlgAdd"><form id="fAdd" novalidate>
+ <div class="row"><h2 style="flex:1">Add lead</h2><span class="sm mut" id="wzN">Step 1 of 3</span></div>
+ <div class="wzbar"><i id="wzBar"></i></div>
+ <div class="wz" data-s="1"><p class="wq">Who is the lead?</p>
+  <label class="f">Name<input class="in" id="aName" autocomplete="off"></label>
+  <label class="f">Phone<input class="in" id="aPhone" inputmode="tel" placeholder="98000 12345" autocomplete="off"></label></div>
+ <div class="wz" data-s="2" hidden><p class="wq">Their business</p>
+  <label class="f">Business<input class="in" id="aBiz" autocomplete="off"></label>
+  <label class="f">City<input class="in" id="aCity" value="Pune"></label>
+  <label class="f">Email<input class="in" id="aEmail" type="email" autocomplete="off" placeholder="Needed for the email step"></label></div>
+ <div class="wz" data-s="3" hidden><p class="wq">Where did they come from?</p>
+  <label class="f">Source<select class="in" id="aSrc"></select></label>
+  <label class="f">Service they need<select class="in" id="aSvc"></select></label>
+  <p class="sm" id="realNote" style="margin:0"></p></div>
+ <p class="sm" id="wzErr" style="margin:0;color:var(--bad)" hidden></p>
+ <div class="row"><button type="button" class="btn" data-close>Cancel</button><span class="sp"></span><button type="button" class="btn" id="wzBack" hidden>Back</button><button type="button" class="btn p" id="wzNext">Next</button><button class="btn p" id="wzAdd" hidden>Add lead</button></div>
+</form></dialog>
+
+<dialog id="dlgCsv"><form id="fCsv">
+ <h2>Upload CSV</h2>
+ <label class="f">List name<input class="in" id="cName" value="Pune shops"></label>
+ <label class="f">Paste the CSV (name, phone, business, city) or choose a file<textarea class="in" id="cText" rows="6">name,phone,business,city
+Rohan Bhosale,9000011201,Bhosale Mobiles,Pune
+Kiran More,9000011202,More Opticals,Nashik
+Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></label>
+ <input type="file" id="cFile" accept=".csv,text/csv" aria-label="CSV file">
+ <label class="f">Start this list at<select class="in" id="cStage"><option value="awareness">Awareness</option><option value="conversation">Conversation</option><option value="conversion">Conversion</option></select></label>
+ <p class="sm mut" style="margin:0">The upload makes its own batch. Nothing is sent until you press Trigger in Campaign plan.</p>
+ <div class="row"><span class="sp"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn p">Upload</button></div>
+</form></dialog>
+
+<dialog id="dlgCard"><form id="fCard">
+ <h2 id="kTitle">Card</h2>
+ <div id="kBody" style="display:grid;gap:10px"></div>
+ <div class="row"><button type="button" class="btn" id="kAi">Write with AI (demo)</button><span class="sp"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn p">Save</button></div>
+</form></dialog>
+
+<dialog id="dlgPw"><form id="fPw" class="dlg" style="padding:18px;display:grid;gap:12px">
+ <h2>Password</h2><p class="sm mut" style="margin:0">Enter the password to let this page send real messages. Without it the page only simulates.</p>
+ <input class="in" id="pwIn" type="password" autocomplete="current-password" aria-label="Password"><p class="sm" id="pwErr" style="margin:0;color:var(--bad)" hidden>That password was not accepted.</p>
+ <div class="row"><button type="button" class="btn" id="pwSkip">Only simulate</button><span class="sp"></span><button class="btn p">Continue</button></div></form></dialog>
+<dialog id="dlgConfirm"><div class="dlg">
+ <h2 id="cfT">Are you sure?</h2><p id="cfB" style="margin:0"></p>
+ <div class="row"><span class="sp"></span><button class="btn" id="cfNo">Cancel</button><button class="btn p" id="cfYes">Yes</button></div>
+</div></dialog>
+
+<script>
+{
+const KEY='amuwa_sales_proto_v1';
+const STAGES=['awareness','conversation','conversion'];
+const SL={awareness:'Awareness',conversation:'Conversation',conversion:'Conversion'};
+const CH=['whatsapp','ai_call','email','rcs','meta','crocodial'];
+const CHL={whatsapp:'WhatsApp',ai_call:'AI call',email:'Email',rcs:'RCS',meta:'Meta Ads',crocodial:'Crocodial call',reply:'Reply',close:'Close check',system:'System'};
+const SENDS={whatsapp:1,ai_call:1,email:1};
+const SOURCES=[['meta_ads','Meta Ads'],['whatsapp','WhatsApp'],['rcs','RCS'],['telecaller','Crocodial'],['web_app','Web app'],['website','Company website'],['manual','Manual entry'],['csv','Manual upload']];
+const SRCL=Object.fromEntries(SOURCES);
+const DEF_SERVICES=['AI Website','Google Business Profile','WhatsApp Automation','Social Media Marketing','SEO','RCS Messages','Meta Ads','Bulk WhatsApp','Chatbot','Online Store','Branding'];
+const DEF_TL={
+ awareness:{1:['whatsapp'],2:['ai_call'],3:['whatsapp'],4:['email'],7:['whatsapp'],8:['email'],10:['ai_call'],11:['email'],15:['whatsapp'],18:['email'],21:['whatsapp']},
+ conversation:{1:['whatsapp'],3:['whatsapp'],7:['whatsapp'],15:['whatsapp'],21:['whatsapp']},
+ conversion:{1:['whatsapp'],3:['whatsapp'],7:['whatsapp'],15:['whatsapp'],21:['whatsapp']}};
+const WA={
+ awareness:{1:['Teaser','Market badal raha hai, {name} ji.','Aapke customers ab pehle phone pe dhoondte hain, phir dukaan aate hain.','Kal ek chhota sa hint bhejenge. Ready rehna.'],
+  3:['Hint','Socho agar {business} Google pe sabse upar dikhe.','Pune ke kai shops ne yeh kar liya hai, aur unke calls double ho gaye.','Kya aap jaanna chahoge kaise? Yes dabaiye.'],
+  7:['Video of the services','Yeh rahi woh cheez jo hum karte hain: website, Google profile, WhatsApp automation.','Ek chhota video, 40 second ka, sab samjha dega.','Dekhiye aur batayiye kaisa laga: amuwa.com/app'],
+  15:['How the services help','Ek customer ne 3 hafte mein 40 nayi enquiries paayi, bina ad ke.','Aapke business ke liye bhi same plan ban sakta hai.','Free check karein: amuwa.com/app'],
+  21:['Last message','Yeh hamara aakhri message hai, {name} ji.','Kabhi bhi zaroorat ho toh isi number pe Yes likh dijiye.','We Help The World To Find You.']},
+ conversation:{1:['Web app link','Shukriya {name} ji! Aapka personal link taiyaar hai.','2 minute mein dekhiye {business} online kaise dikh raha hai.','Link: amuwa.com/app?lead={id}'],
+  3:['What we do for businesses like theirs','Aapke jaise businesses ke liye hum 3 cheezein karte hain.','Google pe dikhna, WhatsApp pe jawab dena, aur website se order lena.','Kaunsi pehle chahiye? Reply kijiye.'],
+  7:['Video of real results','Ek real shop ka result dekhiye, pehle aur baad mein.','Sirf 30 din ka kaam tha.','Aapke liye bhi plan bana dein? Yes dabaiye.'],
+  15:['Push to decide','Is mahine ke slots bhar rahe hain, {name} ji.','Abhi shuru karein toh agle mahine se fayda dikhega.','Baat karni ho toh Yes dabaiye.'],
+  21:['Last reminder','Aakhri reminder: aapka personal plan abhi bhi ready hai.','Kabhi bhi wapas aaiye, hum yahin hain.','amuwa.com/app?lead={id}']},
+ conversion:{1:['Ready when you are','Bahut badhiya {name} ji, aap ready hain!','Agla step: ek chhota onboarding form aur payment link.','Koi sawaal ho toh yahin likhiye.'],
+  3:['Steps to get started','Shuru karne ke 3 aasaan steps.','Form bhariye, payment kijiye, aur hum 48 ghante mein kaam shuru karenge.','Link: amuwa.com/start'],
+  7:['What you get first','Pehle hafte mein aapko milega: Google profile setup aur WhatsApp greeting.','Sab kuch hum karte hain, aapko sirf approve karna hai.','Shuru karein? Yes dabaiye.'],
+  15:['Check-in','Kya koi sawaal reh gaya hai, {name} ji?','Hamari team call pe sab samjha degi.','Call chahiye toh Yes dabaiye.'],
+  21:['Last step','Aapka plan 7 din aur reserve hai.','Uske baad naya quote banana padega.','Link: amuwa.com/start']}};
+const EM={4:['Business insight','Why customers cannot find {business} online'],8:['How the services work','How the services work, in 3 pictures'],11:['After the call','Thanks for your time on the call, {name}'],18:['Final reminder','One last note for {business}']};
+const BIZ=['Sharma Sweets','Patil Hardware','Joshi Clinic','Shaikh Travels','Rao Bakery','Mehta Electronics','Kulkarni Classes','Khan Footwear','Desai Interiors','Singh Motors','Iyer Tiffins','Ali Opticals','Nair Spa','Gupta Traders'];
+
+let S=null, cur='leads', sel=null, filt={stage:'awareness',src:'',q:'',reply:'',batch:''}, ctab='whatsapp', tstage='awareness', tdraft=null, live=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const iv=()=>S.stepMs;
+const now=()=>Date.now();
+const tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const ago=t=>{const m=Math.round((now()-t)/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
+const cd=t=>{const s=Math.max(0,Math.round((t-now())/1000));return s<=0?'now':`in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+const digits=p=>String(p).replace(/\D/g,'').slice(-10);
+const fmtPhone=p=>{const d=digits(p);return d.length===10?`+91 ${d.slice(0,5)} ${d.slice(5)}`:p};
+const ivLabel=()=>{const s=iv()/1000;return s>=60?(s/60)+' minute'+(s===60?'':'s'):s+' seconds'};
+
+function cardKey(ch,stage,day){return `${ch}_${stage}_${day}`}
+function defaultCard(ch,stage,day){
+ if(ch==='whatsapp'){const w=WA[stage]?.[day];return w?{ch,stage,day,title:w[0],parts:w.slice(1),status:'approved'}:{ch,stage,day,title:`${SL[stage]} · Day ${day}`,parts:['','',''],status:'missing'}}
+ if(ch==='email'){const e=stage==='awareness'&&EM[day];return e?{ch,stage,day,title:e[0],subject:e[1],body:'One clickable picture for the service this lead needs. A click opens the web app with the lead\'s own link.',status:'approved'}:{ch,stage,day,title:`${SL[stage]} email · Day ${day}`,subject:'',body:'',status:'missing'}}
+ return {ch,stage,day,title:`${CHL[ch]} · ${SL[stage]} Day ${day}`,parts:[''],status:'missing'}}
+function ensureCards(){for(const st of STAGES)for(const [d,chs] of Object.entries(S.tl[st]))for(const ch of chs){if(ch!=='whatsapp'&&ch!=='email'&&ch!=='rcs')continue;const k=cardKey(ch,st,d);if(!S.cards[k])S.cards[k]=defaultCard(ch,st,+d)}}
+function cardReady(c){if(!c||c.status!=='approved')return false;if(c.ch==='whatsapp')return c.parts.every(p=>p.trim());if(c.ch==='email')return !!c.subject.trim();return true}
+function fill(t,l){return String(t).replace(/\{name\}/g,l.name.split(' ')[0]).replace(/\{business\}/g,l.business||'your business').replace(/\{id\}/g,l.id)}
+
+function blank(){return{v:1,leads:[],events:[],cards:{},tl:JSON.parse(JSON.stringify(DEF_TL)),services:DEF_SERVICES.map(n=>({n,hidden:false})),stepMs:120000,mode:'live',pausedAt:0,readAt:0,dnc:[],batches:[
+ {id:'b1',name:'Batch 01 · Dec',kind:'monthly',start:now()-86400000*3,triggered:true},
+ {id:'drip',name:'Manual leads · welcome flow',kind:'drip',start:now()-86400000*20,triggered:true},
+ {id:'web',name:'Web app leads · conversation',kind:'drip',start:now()-86400000*20,triggered:true}]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const x=JSON.parse(r);if(x&&x.v===1)return x}}catch(e){}return null}
+
+function ev(kind,text,lead,t,ch){S.events.push({id:uid(),at:t??now(),kind,text,lead:lead?.id||null,ch:ch||kind});if(S.events.length>400)S.events.splice(0,S.events.length-400);if(live&&['whatsapp','ai_call','email','reply','stage','closed','lead'].includes(kind))toast(text,ch||kind)}
+function hist(l,text,t){l.hist.push({at:t??now(),text})}
+function toast(text,ch){const d=document.createElement('div');d.className='toast';d.innerHTML=`<i class="ch-${esc(ch)}"></i><span>${esc(text)}</span>`;$('toasts').append(d);setTimeout(()=>d.remove(),5000);while($('toasts').children.length>3)$('toasts').firstChild.remove()}
+
+function cancelWaiting(l,t,why,keepReplies=true){for(const s of l.steps)if((s.status==='waiting'||s.status==='held')&&!(keepReplies&&s.ch==='reply')){s.status='cancelled';s.note=why;s.doneAt=t}}
+function startStage(l,stage,t,o={}){
+ cancelWaiting(l,t,`Moved to ${SL[stage]}`);
+ l.stage=stage;l.stageAt=t;
+ const items=[];for(let d=1;d<=21;d++)for(const ch of CH)if((S.tl[stage][d]||[]).includes(ch))items.push({day:d,ch});
+ const first=[];for(const ch of ['whatsapp','ai_call','email']){const i=items.findIndex(x=>x.ch===ch);if(i>=0)first.push(items.splice(i,1)[0])}
+ const order=[...first,...items];let i=0;
+ for(const it of order){
+  const s={id:uid(),stage,day:it.day,ch:it.ch,dueAt:t+i*iv(),status:'waiting'};
+  if(!SENDS[it.ch]){s.status='skipped';s.note='Planned only: no sender yet';s.doneAt=s.dueAt}else i++;
+  if(o.welcome&&it.ch==='whatsapp'&&it.day===1)s.welcome=true;
+  l.steps.push(s)}
+ l.steps.push({id:uid(),stage,day:21,ch:'close',dueAt:t+i*iv(),status:'waiting'});
+ hist(l,`Started ${SL[stage]}: ${i} steps, one every ${ivLabel()}`,t)}
+function scheduleReply(l,kind,at,text){l.steps.push({id:uid(),stage:l.stage,ch:'reply',kind,text,dueAt:at,status:'waiting'})}
+function sentIn(l,stage){return l.steps.filter(s=>s.stage===stage&&s.status==='sent'&&SENDS[s.ch]).length}
+
+function scriptAfter(l,s,t){
+ const n=sentIn(l,s.stage),sc=l.script,r=t+iv()/2;
+ if(s.stage==='awareness'){
+  if(['yes','ready','full'].includes(sc)&&n===3)scheduleReply(l,'yes',r,'Yes, tell me more');
+  if(sc==='unclear'&&n===2)scheduleReply(l,'unclear',r,'Kitna lagega? Mera shop chhota hai');
+  if(sc==='stop'&&n===2)scheduleReply(l,'stop',r,'STOP');
+  if(sc==='no2'&&(n===1||n===3))scheduleReply(l,'no',r,'Not interested');}
+ if(s.stage==='conversation'&&['ready','full'].includes(sc)&&n===1)scheduleReply(l,'yes',r,'Yes, I want to start');
+ if(s.stage==='conversion'&&sc==='full'&&n===1)scheduleReply(l,'paid',r,'Payment done');}
+
+function closeLead(l,why,t){cancelWaiting(l,t,why,false);l.prevStage=l.stage;l.stage='closed';l.closedReason=why;l.closedAt=t;hist(l,`Closed: ${why}`,t);ev('closed',`${l.name} closed: ${why}`,l,t,'close')}
+function applyReply(l,kind,text,t){
+ if(l.stage==='closed'&&kind!=='stop'){hist(l,`Replied after closing: “${text}”`,t);return}
+ l.msgs.push({me:false,at:t,text,ch:'whatsapp'});
+ if(kind==='automated'){hist(l,`Automated reply ignored: “${text}”`,t);ev('reply',`${l.name}: automated reply, counted as no reply`,l,t,'reply');return}
+ l.lastReply={kind,text,at:t};
+ if(kind==='stop'){l.consent='out';S.dnc.push(digits(l.phone));ev('reply',`${l.name} typed STOP: opted out`,l,t,'reply');closeLead(l,'Opted out',t);return}
+ if(kind==='paid'){l.paid=true;l.onboarded=true;cancelWaiting(l,t,'Paid: onboarded',false);l.stage='conversion';hist(l,'Onboarded: paid. No more messages.',t);ev('stage',`${l.name} paid: Onboarded`,l,t,'reply');return}
+ if(kind==='no'){l.noCount=(l.noCount||0)+1;ev('reply',`${l.name} said No (${l.noCount})`,l,t,'reply');if(l.noCount>=2){closeLead(l,'Said no twice',t)}else{l.eng='unengaged';hist(l,'Said no once: Unengaged, messages continue',t)}return}
+ if(kind==='unclear'){l.attention=true;ev('reply',`${l.name} sent an unclear reply: needs your decision`,l,t,'reply');if(l.eng!=='engaged'){l.eng='review';hist(l,'Unclear reply: Needs review, nothing is sent until a person decides',t)}else hist(l,'Unclear reply flagged; stays Engaged',t);return}
+ if(kind==='yes'){l.attention=true;l.eng='engaged';ev('reply',`${l.name} replied Yes`,l,t,'reply');
+  if(l.stage==='awareness'){ev('stage',`${l.name} moved to Conversation`,l,t,'reply');startStage(l,'conversation',t)}
+  else if(l.stage==='conversation'&&sentIn(l,'conversation')>0){ev('stage',`${l.name} moved to Conversion`,l,t,'reply');startStage(l,'conversion',t)}
+  else hist(l,'Positive reply noted',t)}}
+
+function execute(l,s,t){
+ if(s.ch==='reply'){s.status='done';s.doneAt=t;applyReply(l,s.kind,s.text,t);return true}
+ if(l.stage==='closed'||l.consent==='out'||l.onboarded){s.status='cancelled';s.note='Lead closed';s.doneAt=t;return true}
+ if(s.ch==='close'){s.status='done';s.doneAt=t;if(l.stage===s.stage)closeLead(l,`No reply after ${SL[s.stage]} Day 21`,t);return true}
+ if(l.eng==='review'){if(s.status!=='held'){s.status='held';s.note='Waiting: their reply needs review';return true}return false}
+ if(l.consent!=='in'){s.status='skipped';s.note='Consent not confirmed';s.doneAt=t;return true}
+ let c=null;
+ if(s.ch==='whatsapp'||s.ch==='email'){c=S.cards[cardKey(s.ch,s.stage,s.day)];if(!cardReady(c)){if(s.status!=='held'){s.status='held';s.note='Card not approved yet (Content plan)';ev('held',`${l.name}: ${SL[s.stage]} Day ${s.day} ${CHL[s.ch]} held, card not approved`,l,t,'system');return true}return false}}
+ if(isReal(l,s.ch)){realSend(l,s,c);return true}
+ s.status='sent';s.doneAt=t;s.note='';
+ if(s.ch==='whatsapp'){
+  if(s.welcome){l.msgs.push({me:true,at:t,ch:'whatsapp',title:'Welcome',text:`Namaste ${l.name.split(' ')[0]} ji! Amuwa Corporation mein aapka swagat hai. We Help The World To Find You.`})}
+  l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
+  ev('whatsapp',`WhatsApp ${s.welcome?'welcome + ':''}${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
+ if(s.ch==='ai_call'){const ok=Math.random()<.65,sec=40+Math.floor(Math.random()*150);s.note=ok?`Answered · ${Math.floor(sec/60)}m ${sec%60}s`:'No answer';
+  l.msgs.push({me:true,at:t,ch:'ai_call',title:`AI call · ${SL[s.stage]} Day ${s.day}`,text:ok?`Call answered (${Math.floor(sec/60)}m ${sec%60}s). ${s.stage==='awareness'&&s.day<10?'Questions script: asked how customers find them today.':'Usual script: explained the services and the web app.'}`:'Call not answered. No retry for this day.'});
+  ev('ai_call',`AI call to ${l.name}: ${s.note}`,l,t,'ai_call')}
+ if(s.ch==='email'){if(!l.email){s.status='skipped';s.note='No email address';return true}
+  l.msgs.push({me:true,at:t,ch:'email',title:`Email · ${fill(c.subject,l)}`,text:`To ${l.email}. ${c.body}`});ev('email',`Email “${fill(c.subject,l)}” sent to ${l.name}`,l,t,'email')}
+ hist(l,`${CHL[s.ch]} · ${SL[s.stage]} Day ${s.day}: ${s.note||'sent'}`,t);
+ scriptAfter(l,s,t);return true}
+
+function tick(){
+ if(S.mode==='off')return false;
+ let changed=false,guard=0;
+ while(guard++<2000){
+  const t0=now();let best=null,bl=null;
+  for(const l of S.leads)for(const s of l.steps)if((s.status==='waiting')&&s.dueAt<=t0&&(!best||s.dueAt<best.dueAt)){best=s;bl=l}
+  if(!best)break;
+  if(execute(bl,best,best.dueAt))changed=true;
+ }
+ for(const l of S.leads)for(const s of l.steps)if(s.status==='held'){
+  if(execute(l,s,now()))changed=true}
+ return changed}
+
+function makeLead(o){const l={id:uid(),name:o.name,phone:o.phone,business:o.business||'',city:o.city||'',email:o.email||'',source:o.source||'manual',service:o.service||'',consent:o.consent||'in',stage:'awareness',eng:'unengaged',createdAt:o.at??now(),steps:[],msgs:[],hist:[],script:o.script||'none',batch:o.batch||null,noCount:0,demo:!!o.demo};
+ hist(l,`Added from ${SRCL[l.source]}`,l.createdAt);return l}
+function addLead(o){
+ const d=digits(o.phone);if(d.length!==10)return{err:'Enter a 10-digit phone number.'};
+ const ex=S.leads.find(x=>digits(x.phone)===d);if(ex)return{err:`${ex.name} already has this number. One lead per person.`,lead:ex};
+ const t=o.at??now();const l=makeLead({...o,at:t});
+ if(S.dnc.includes(d)){l.consent='out';hist(l,'On the do-not-contact list: created Opted out',t)}
+ S.leads.unshift(l);
+ ev('lead',`New lead: ${l.name} (${SRCL[l.source]})`,l,t,'system');
+ if(o.source==='csv'){hist(l,'Waiting for Trigger in Campaign plan',t);return{lead:l}}
+ if(l.consent!=='in'){hist(l,l.consent==='out'?'Opted out: never messaged':'Consent not confirmed: no welcome, nothing sent',t);return{lead:l}}
+ if(['web_app','whatsapp'].includes(l.source)){l.eng='engaged';l.batch='web';startStage(l,'conversation',t)}
+ else{l.batch=l.batch||'drip';startStage(l,'awareness',t,{welcome:true})}
+ return{lead:l}}
+
+function seed(){
+ const T=now(),m=60000;
+ const people=[['Riya Sharma','meta_ads','full',62,'AI Website'],['Arjun Patil','telecaller','yes',9,'Google Business Profile'],['Neha Joshi','meta_ads','stop',40,'SEO'],['Imran Shaikh','manual','no2',50,'WhatsApp Automation'],['Kavya Rao','manual','none',3,'Online Store'],['Rahul Mehta','meta_ads','none',15,'Meta Ads'],['Pooja Kulkarni','telecaller','none',95,'Branding'],['Sameer Khan','manual','unclear',12,'Chatbot'],['Ananya Desai','meta_ads','ready',11,'AI Website'],['Vikram Singh','web_app','none',5,'SEO'],['Sneha Iyer','telecaller','none',20,'Social Media Marketing'],['Farhan Ali','whatsapp','none',7,'WhatsApp Automation'],['Meera Nair','manual','none',1,'AI Website']];
+ people.forEach((p,i)=>{const [name,source,script,minAgo,service]=p;addLead({name,source,script,service,phone:'90000'+String(10100+i),business:BIZ[i],city:['Pune','Mumbai','Nashik','Nagpur'][i%4],email:name.split(' ')[0].toLowerCase()+'@example.com',at:T-minAgo*m,demo:true})});
+ S.batches.push({id:'up1',name:'Upload · Pune shops · sample',kind:'upload',start:T,triggered:false,startStage:'awareness'});
+ [['Deepak Gupta','Gupta Traders'],['Shreya Kale','Kale Cakes'],['Nikhil Jadhav','Jadhav Auto']].forEach((p,i)=>addLead({name:p[0],business:p[1],city:'Pune',source:'csv',phone:'90000'+String(10200+i),batch:'up1',at:T-30*m,demo:true}));
+ S.events.sort((a,b)=>a.at-b.at);}
+
+function init(){S=load();if(!S){S=blank();ensureCards();seed();live=false;tick()}
+ else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){if(s.status==='sending'){s.status='failed';s.note='The page was closed while sending. Check before trying again.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}}
+ S.lastTick=now();ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
+
+
+/* ---------- real sending (through this app's own server, which holds the keys) ---------- */
+let REAL={},PW='',SERVER='checking';
+try{PW=localStorage.getItem('amuwa_proto_pw')||''}catch(e){}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const isReal=(l,ch)=>!l.demo&&!!REAL[ch];
+async function api(path,body){
+ const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'content-type':'application/json','x-demo-password':PW},body:body?JSON.stringify(body):undefined});
+ let j={};try{j=await r.json()}catch(e){}
+ if(r.status===401){REAL={};SERVER='password';refreshBand();throw new Error('Password needed')}
+ return j}
+async function loadStatus(){
+ try{const r=await fetch('/api/status',{headers:{'x-demo-password':PW}});
+  if(r.status===401){SERVER='password';REAL={};refreshBand();if(!$('dlgPw').open){$('pwIn').value='';$('dlgPw').showModal()}return}
+  const j=await r.json();
+  if(!j.configured){SERVER='nopw';REAL={}}else{SERVER='ok';REAL={whatsapp:j.whatsapp,ai_call:j.ai_call,email:j.email};REAL._info=j}
+ }catch(e){SERVER='none';REAL={}}
+ refreshBand()}
+function realList(){return ['whatsapp','ai_call','email'].filter(k=>REAL[k])}
+function refreshBand(){
+ const n={whatsapp:'WhatsApp',ai_call:'AI call',email:'Email'};const on=realList(),off=['whatsapp','ai_call','email'].filter(k=>!REAL[k]);
+ let t='';
+ if(SERVER==='ok')t=on.length?`Real sending on: ${on.map(k=>n[k]).join(', ')}${off.length?` · simulated: ${off.map(k=>n[k]).join(', ')}`:''}`:'Connected, but no channel is set up: everything is simulated';
+ else if(SERVER==='password')t='Password needed: everything is simulated';
+ else if(SERVER==='nopw')t='DEMO_PASSWORD is not set: everything is simulated';
+ else if(SERVER==='none')t='No server found: everything is simulated';
+ else t='Checking the connection…';
+ $('realBand').innerHTML='<b>Prototype</b> · '+esc(t);
+ const note=$('realNote');if(note)note.innerHTML=on.length?`<b>This lead gets real messages:</b> ${on.map(k=>n[k]).join(', ')}. WhatsApp at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then the rest of the flow. Keep this page open. Make the lead reply with the buttons in its panel.`:`Simulated: WhatsApp at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then the rest of the flow. Make the lead reply with the buttons in its panel.`}
+async function realSend(l,s,c){
+ const key=`${l.id}:${s.id}`,lead={id:l.id,name:l.name,phone:digits(l.phone),business:l.business,email:l.email};
+ s.status='sending';s.note='Sending…';s.sentAt=now();save();
+ try{
+  let r;
+  if(s.ch==='whatsapp'){
+   if(s.welcome){const w=await api('send',{channel:'welcome',lead});if(!w.ok)throw new Error(w.error||'The welcome was not sent');if(!w.skipped)await sleep(4000)}
+   r=await api('send',{channel:'whatsapp',lead,key,stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
+  else if(s.ch==='ai_call')r=await api('send',{channel:'ai_call',lead,key,stage:s.stage,day:s.day});
+  else{if(!l.email){s.status='skipped';s.note='No email address';s.doneAt=now();commit();return}
+   r=await api('send',{channel:'email',lead,key,subject:fill(c.subject,l),body:c.body,stage:s.stage,day:s.day})}
+  const t=now();
+  if(r.busy){s.tries=(s.tries||0)+1;if(s.tries<=15){s.status='waiting';s.dueAt=t+60000;s.note=`Phone line busy: trying again in a minute (try ${s.tries})`;commit();return}throw new Error('The phone line stayed busy')}
+  if(!r.ok)throw new Error(r.error||'Not sent');
+  s.status='sent';s.doneAt=t;s.note=s.ch==='ai_call'?`Call handed to Bolify (${r.script==='questions'?'questions script':'usual script'})`:'Sent for real';
+  if(s.ch==='whatsapp'){
+   if(s.welcome)l.msgs.push({me:true,at:t,ch:'whatsapp',title:'Welcome',text:`Welcome message sent through the WhatsApp panel.`});
+   l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
+   ev('whatsapp',`WhatsApp ${s.welcome?'welcome + ':''}${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
+  if(s.ch==='ai_call'){l.msgs.push({me:true,at:t,ch:'ai_call',title:`AI call · ${SL[s.stage]} Day ${s.day}`,text:`The AI caller was asked to ring ${fmtPhone(l.phone)}. What was said is in the Bolify dashboard.`});ev('ai_call',`AI call to ${l.name} started`,l,t,'ai_call')}
+  if(s.ch==='email'){l.msgs.push({me:true,at:t,ch:'email',title:`Email · ${fill(c.subject,l)}`,text:`To ${l.email}. ${c.body}`});ev('email',`Email “${fill(c.subject,l)}” sent to ${l.name}`,l,t,'email')}
+  hist(l,`${CHL[s.ch]} · ${SL[s.stage]} Day ${s.day}: ${s.note}`,t);scriptAfter(l,s,t)
+ }catch(e){
+  const t=now();s.status='failed';s.doneAt=t;s.note=String(e&&e.message||'Not sent').slice(0,200);
+  hist(l,`${CHL[s.ch]} · ${SL[s.stage]} Day ${s.day} failed: ${s.note}`,t);ev('held',`${CHL[s.ch]} to ${l.name} failed: ${s.note}`,l,t,'close')}
+ live=true;commit()}
+
+/* ---------- views ---------- */
+const NAV=[['Pipeline'],['leads','Leads','M4 6h16M4 12h16M4 18h10'],['Outreach'],['content','Content plan','M5 4h14v16H5zM8 8h8M8 12h8M8 16h5'],['campaigns','Campaign plan','M4 12l16-7-5 16-3-6z'],['timeline','Timeline','M4 12a8 8 0 1 0 3-6.2M4 4v4h4'],['Insights'],['analytics','Analytics reports','M5 19V10M12 19V5M19 19v-7'],['Setup'],['services','Services','M12 3l8 4v6c0 4-3.5 7-8 8-4.5-1-8-4-8-8V7z'],['integrations','Integrations','M9 7V3M15 7V3M7 7h10v5a5 5 0 0 1-10 0zM12 17v4']];
+const TITLES={leads:'Leads',content:'Content plan',campaigns:'Campaign plan',timeline:'Timeline',analytics:'Analytics reports',services:'Services',integrations:'Integrations'};
+function renderNav(){const nr=S.leads.filter(l=>l.attention).length;$('nav').innerHTML=NAV.map(n=>n.length===1?`<div class="grp">${n[0]}</div>`:`<a href="#${n[0]}" class="${cur===n[0]?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${n[2]}"/></svg>${n[1]}${n[0]==='leads'&&nr?`<span class="n">${nr}</span>`:''}</a>`).join('')}
+
+function nextStep(l){return l.steps.filter(s=>(s.status==='waiting'||s.status==='held')&&s.ch!=='reply').sort((a,b)=>a.dueAt-b.dueAt)[0]}
+function where(l){
+ if(l.stage==='closed')return`Closed · ${l.closedReason}`;
+ if(l.onboarded)return'Onboarded';
+ if(l.eng==='review')return`${SL[l.stage]} · Needs review`;
+ if(!l.steps.length)return`${SL[l.stage]} · not started`;
+ return SL[l.stage]}
+function stepText(s){return s.ch==='close'?'Close if no reply':`${CHL[s.ch]} · Day ${s.day}${s.welcome?' + welcome':''}`}
+function nextCell(l){const s=nextStep(l);if(!s)return l.stage==='closed'?'<span class="mut">Nothing (closed)</span>':l.onboarded?'<span class="chip g">Onboarded</span>':l.source==='csv'&&!l.steps.length?'<span class="chip w">Waiting for Trigger</span>':'<span class="mut">Nothing scheduled</span>';
+ return `${esc(stepText(s))}<small>${s.status==='held'?`<span class="chip w">Held</span> ${esc(s.note)}`:`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span> · ${tm(s.dueAt)}`}</small>`}
+function tabOf(l){if(l.stage==='closed')return'closed';if(l.onboarded)return'onboarded';return l.stage}
+function replyOf(l){const k=l.lastReply?.kind;return k==='yes'||k==='paid'?'yes':k==='no'?'no':k==='unclear'?'other':k==='stop'?'stop':'none'}
+function matches(l,ignoreStage){
+ if(filt.src&&(filt.src==='manual'?!['manual','csv'].includes(l.source):l.source!==filt.src))return false;
+ if(filt.batch&&l.batch!==filt.batch)return false;
+ if(filt.reply&&replyOf(l)!==filt.reply)return false;
+ if(filt.q){const q=filt.q.toLowerCase();if(![l.name,l.business,l.city,l.email,l.phone].join(' ').toLowerCase().includes(q))return false}
+ if(!ignoreStage){if(filt.stage==='review')return l.eng==='review'&&l.stage!=='closed';if(tabOf(l)!==filt.stage)return false}
+ return true}
+
+function viewLeads(){
+ $('view').innerHTML=`
+ <section class="hero card">
+  <div><h2 style="font-size:22px;margin:0 0 6px">Add a lead and start the flow</h2>
+  <p class="mut" style="margin:0 0 12px">WhatsApp goes at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then every next step of the Timeline, ${ivLabel()} apart. Make the lead reply with the buttons in their panel.</p>
+  <div class="row"><button class="btn p" id="bAdd">Add lead</button><button class="btn" id="bCsv">Upload CSV</button></div></div>
+  <div class="flowpic"><div class="nd"><span class="sm mut">0:00</span><b style="color:var(--good)">WhatsApp</b><span class="sm">Welcome + Day 1</span></div><span class="ar">→</span><div class="nd"><span class="sm mut">+${ivLabel()}</span><b style="color:var(--info)">AI call</b><span class="sm">Questions script</span></div><span class="ar">→</span><div class="nd"><span class="sm mut">+${ivLabel()}</span><b style="color:var(--acc)">Email</b><span class="sm">Business insight</span></div><span class="ar">→</span><div class="nd"><span class="sm mut">then</span><b>Day 3, 7, 8 …</b><span class="sm">until Day 21</span></div></div>
+ </section>
+ <section><div class="row" style="margin-bottom:8px"><h2 style="font-size:15px;margin:0">Where leads come from</h2></div><div class="sources" id="srcs"></div></section>
+ <section class="card" style="display:grid;gap:12px">
+  <div class="stagebar" id="tabs"></div>
+  <div class="row"><input class="in" id="lq" placeholder="Search this list" value="${esc(filt.q)}" style="flex:1 1 180px">
+   <select class="in" id="lsrc" aria-label="Source"><option value="">All sources</option>${SOURCES.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('')}</select>
+   <select class="in" id="lbatch" aria-label="Batch"><option value="">All batches</option>${S.batches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
+   <select class="in" id="lrep" aria-label="Their reply"><option value="">Their reply: any</option><option value="yes">Replied YES</option><option value="no">Replied NO</option><option value="other">Replied other</option><option value="stop">Typed STOP</option><option value="none">Has not replied</option></select></div>
+  <div class="tw" id="ltab"></div>
+ </section>`;
+ $('lsrc').value=filt.src;$('lbatch').value=filt.batch;$('lrep').value=filt.reply;
+ $('bAdd').onclick=openAdd;$('bCsv').onclick=()=>$('dlgCsv').showModal();
+ $('lq').oninput=e=>{filt.q=e.target.value;updLeads()};
+ $('lsrc').onchange=e=>{filt.src=e.target.value;updLeads()};
+ $('lbatch').onchange=e=>{filt.batch=e.target.value;updLeads()};
+ $('lrep').onchange=e=>{filt.reply=e.target.value;updLeads()};
+ updLeads()}
+function updLeads(){
+ if(!$('ltab'))return;
+ const cnt=k=>S.leads.filter(l=>l.source===k||(k==='manual'&&l.source==='csv')).length;
+ const wk=k=>S.leads.filter(l=>(l.source===k||(k==='manual'&&l.source==='csv'))&&now()-l.createdAt<7*864e5).length;
+ const chan=ch=>S.leads.reduce((a,l)=>a+l.steps.filter(s=>s.ch===ch&&s.status==='sent').length,0);
+ const cards=[['meta_ads','Meta Ads'],['whatsapp','WhatsApp'],['rcs','RCS',0,0],['email','Email',1],['ai_call','AI calling',1],['telecaller','Crocodial'],['web_app','Web app'],['website','Company website',0,0],['manual','Manual upload']];
+ $('srcs').innerHTML=cards.map(([k,n,isCh,on])=>isCh?`<div class="src"><span>${n}</span><b>${chan(k)}</b><small><span class="dot"></span>${k==='email'?'emails sent':'calls made'}</small></div>`:`<button class="src ${filt.src===k?'on':''}" data-src="${k}"><span>${n}</span><b>${cnt(k)}</b><small><span class="dot ${on===0?'off':''}"></span>${on===0?'Not connected':`${wk(k)} this week`}</small></button>`).join('');
+ $('srcs').querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{filt.src=filt.src===b.dataset.src?'':b.dataset.src;$('lsrc').value=filt.src;updLeads()});
+ const tabs=[['awareness','Awareness'],['conversation','Conversation'],['conversion','Conversion'],['onboarded','Onboarded'],['review','Needs review'],['closed','Closed']];
+ $('tabs').innerHTML=tabs.map(([k,n])=>`<button class="${filt.stage===k?'on':''}" data-t="${k}"><b>${S.leads.filter(l=>matches(l,true)&&(k==='review'?l.eng==='review'&&l.stage!=='closed':tabOf(l)===k)).length}</b><span>${n}</span></button>`).join('');
+ $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt.stage=b.dataset.t;updLeads()});
+ const rows=S.leads.filter(l=>matches(l)).sort((a,b)=>b.createdAt-a.createdAt);
+ const st=filt.stage;
+ const head=st==='closed'?['Contact','Business','Why closed','Closed']:st==='onboarded'?['Contact','Business','Interested in','Paid']:['Contact','Business','Source','Where','Next step','Added'];
+ $('ltab').innerHTML=rows.length?`<table class="stack"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(l=>`<tr class="click" data-id="${l.id}">
+  <td><b>${esc(l.name)}</b>${l.attention?' <span class="chip a" style="background:var(--acc);color:#fff">New reply</span>':''}<small>${esc(fmtPhone(l.phone))}</small></td>
+  <td>${esc(l.business)}<small>${esc(l.city)}</small></td>
+  ${st==='closed'?`<td>${esc(l.closedReason)}</td><td>${l.closedAt?ago(l.closedAt):''}</td>`:st==='onboarded'?`<td>${esc(l.service)}</td><td><span class="chip g">Paid</span></td>`:
+  `<td>${esc(SRCL[l.source])}<small>${l.batch?esc(S.batches.find(b=>b.id===l.batch)?.name||''):''}</small></td><td>${esc(where(l))}<small>${l.eng==='engaged'?'Engaged':l.eng==='review'?'Needs review':'Unengaged'}</small></td><td>${nextCell(l)}</td><td>${ago(l.createdAt)}</td>`}</tr>`).join('')}</tbody></table>`:`<div class="empty">No leads here. ${filt.q||filt.src||filt.reply||filt.batch?'Try clearing the filters.':''}</div>`;
+ $('ltab').querySelectorAll('tr[data-id]').forEach(r=>r.onclick=()=>openLead(r.dataset.id))}
+
+let wz=1;
+function wzShow(){document.querySelectorAll('#fAdd .wz').forEach(d=>d.hidden=+d.dataset.s!==wz);$('wzN').textContent=`Step ${wz} of 3`;$('wzBar').style.width=Math.round(wz/3*100)+'%';$('wzBack').hidden=wz===1;$('wzNext').hidden=wz===3;$('wzAdd').hidden=wz!==3;$('wzErr').hidden=true;const f=document.querySelector(`#fAdd .wz[data-s="${wz}"] input,#fAdd .wz[data-s="${wz}"] select`);if(f)f.focus()}
+function wzCheck(){let m='';if(wz===1){if(!$('aName').value.trim())m='Enter the name.';else if(digits($('aPhone').value).length!==10)m='Enter a 10-digit phone number.';else{const ex=S.leads.find(x=>digits(x.phone)===digits($('aPhone').value));if(ex)m=`${ex.name} already has this number. One lead per person.`}}
+ if(wz===2&&$('aEmail').value.trim()&&!/^\S+@\S+\.\S+$/.test($('aEmail').value.trim()))m='This email address does not look right.';
+ $('wzErr').textContent=m;$('wzErr').hidden=!m;return !m}
+function openAdd(){fillSvc();refreshBand();$('fAdd').reset();$('aCity').value='Pune';wz=1;$('dlgAdd').showModal();wzShow()}
+
+/* lead panel */
+function openLead(id){sel=id;const l=S.leads.find(x=>x.id===id);if(l&&l.attention){l.attention=false;save();renderNav()}renderPanel()}
+function renderPanel(){
+ const p=$('panel'),l=S.leads.find(x=>x.id===sel);if(!l){p.hidden=true;return}
+ p.hidden=false;
+ const steps=l.steps.filter(s=>s.ch!=='reply'||s.status==='done').slice().sort((a,b)=>a.dueAt-b.dueAt);
+ const nx=nextStep(l);
+ const canAct=l.stage!=='closed'&&!l.onboarded;
+ p.innerHTML=`<header><div style="flex:1"><h2>${esc(l.name)}</h2><div class="sm mut">${[l.business,l.city,fmtPhone(l.phone),l.email].filter(Boolean).map(esc).join(' · ')}</div>
+  <div class="row" style="margin-top:6px"><span class="chip b">${esc(where(l))}</span><span class="chip">${esc(SRCL[l.source])}</span><span class="chip ${l.consent==='in'?'g':l.consent==='out'?'r':'w'}">${l.consent==='in'?'Opted in':l.consent==='out'?'Opted out':'Consent not sure'}</span>${l.service?`<span class="chip i">${esc(l.service)}</span>`:''}</div></div><button class="x" id="pClose" aria-label="Close">×</button></header>
+ <div class="body">
+  ${l.eng==='review'?`<div class="card" style="background:var(--wsoft);border-color:transparent"><b>Their reply needs your decision</b><p class="sm" style="margin:4px 0 8px">“${esc(l.lastReply?.text)}”</p><div class="row"><button class="btn g s" data-act="interested">Interested</button><button class="btn s" data-act="notyet">Not interested yet</button></div></div>`:''}
+  <div><h3 style="margin:0 0 6px;font-size:14px">Simulate their reply</h3><div class="row">
+   <button class="btn s g" data-r="yes" ${l.stage==='closed'?'disabled':''}>Yes</button><button class="btn s" data-r="no" ${l.stage==='closed'?'disabled':''}>No</button><button class="btn s" data-r="unclear" ${l.stage==='closed'?'disabled':''}>Unclear reply</button><button class="btn s" data-r="automated" ${l.stage==='closed'?'disabled':''}>Shop auto-reply</button><button class="btn s d" data-r="stop" ${l.consent==='out'?'disabled':''}>STOP</button><button class="btn s a" data-r="paid" ${!canAct?'disabled':''}>Paid</button></div></div>
+  <div><div class="row"><h3 style="margin:0;font-size:14px">Flow</h3><span class="sp"></span>${nx&&nx.status==='waiting'?`<button class="btn s" data-act="skip">Send next step now</button>`:''}${l.source==='csv'&&!l.steps.length?'<span class="chip w">Waiting for Trigger</span>':''}</div>
+  <div class="steps">${steps.length?steps.map(s=>`<div class="step ${s===nx&&s.status==='waiting'?'next':s.status==='done'?'sent':s.status}"><i></i><div><b>${s.ch==='reply'?'Their reply':`${SL[s.stage]} · ${esc(stepText(s))}`}</b>${s.ch==='reply'?`<br><span class="mut">“${esc(s.text)}”</span>`:''}${s.note?`<br><span class="mut">${esc(s.note)}</span>`:''}</div><span class="mut">${s.status==='failed'?`<button class="btn s" data-retry="${s.id}">Try again</button>`:s.status==='waiting'?`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span>`:s.status==='held'?'held':s.status==='sent'||s.status==='done'?tm(s.doneAt):s.status}</span></div>`).join(''):'<p class="sm mut">Nothing scheduled.</p>'}</div></div>
+  <div><h3 style="margin:0 0 6px;font-size:14px">What they received</h3><div class="chat">${l.msgs.length?l.msgs.map(m=>`<div class="bub ${m.me?'me':''}">${m.title?`<b>${esc(m.title)}</b>\n`:''}${esc(m.text)}${m.btn?'<div class="btns"><span>Yes</span><span>No</span></div>':''}<small>${m.me?CHL[m.ch]:'Their reply'} · ${tm(m.at)}</small></div>`).join(''):'<p class="sm mut" style="margin:0">Nothing yet.</p>'}</div></div>
+  <div><h3 style="margin:0 0 6px;font-size:14px">History</h3><div class="hist">${l.hist.slice().reverse().map(h=>`<div>${esc(h.text)}<br><small>${tm(h.at)} · ${ago(h.at)}</small></div>`).join('')}</div></div>
+  <div class="row">${l.stage==='conversation'?'<button class="btn s" data-act="back">Move back to Awareness</button>':''}${l.stage==='closed'&&l.consent!=='out'?'<button class="btn s" data-act="reopen">Reopen</button>':''}<span class="sp"></span><button class="btn s d" data-act="del">Delete lead</button></div>
+ </div>`;
+ $('pClose').onclick=()=>{sel=null;p.hidden=true};
+ p.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const k=b.dataset.r;const txt={yes:'Yes',no:'Not interested',unclear:'Kya yeh free hai? Kab call karoge?',automated:'Thank you for contacting us! We will get back to you soon.',stop:'STOP',paid:'Payment done'}[k];live=true;applyReply(l,k,txt,now());commit()});
+p.querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{const s=l.steps.find(x=>x.id===b.dataset.retry);if(s){s.status='waiting';s.dueAt=now();s.note='';s.tries=0;commit()}});
+ p.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const a=b.dataset.act,t=now();
+  if(a==='retry'){}
+  if(a==='skip'){const s=nextStep(l);if(s){s.dueAt=t;}}
+  if(a==='interested'){l.eng='engaged';hist(l,'A person decided: Interested',t);if(l.stage==='awareness'){ev('stage',`${l.name} moved to Conversation`,l,t,'reply');startStage(l,'conversation',t)}}
+  if(a==='notyet'){l.eng='unengaged';hist(l,'A person decided: Not interested yet. Messages continue.',t)}
+  if(a==='back'){l.eng='unengaged';hist(l,'Moved back to Awareness by a person',t);startStage(l,'awareness',t)}
+  if(a==='reopen'){l.stage=l.prevStage&&l.prevStage!=='closed'?l.prevStage:'awareness';l.closedReason='';l.noCount=0;hist(l,'Reopened by a person',t);startStage(l,l.stage,t)}
+  if(a==='del'){confirmBox('Delete this lead?',`${l.name} and all their history will be removed. This cannot be undone.${l.consent==='out'?' Their number stays on the do-not-contact list.':''}`,()=>{S.leads=S.leads.filter(x=>x!==l);sel=null;$('panel').hidden=true;ev('system',`Lead deleted: ${l.name}`,null,t);commit()});return}
+  commit()})}
+
+function confirmBox(t,b,yes){$('cfT').textContent=t;$('cfB').textContent=b;const d=$('dlgConfirm');$('cfYes').onclick=()=>{d.close();yes()};$('cfNo').onclick=()=>d.close();d.showModal()}
+
+/* content plan */
+function viewContent(){
+ const chs=[['whatsapp','WhatsApp'],['email','Email'],['rcs','RCS']];
+ $('view').innerHTML=`<div class="card"><div class="row"><div style="flex:1"><h2 style="margin:0">Messages for every day of the Timeline</h2><p class="sm mut" style="margin:4px 0 0">Green = approved (will be sent), blue = draft, amber = in review, dashed = empty. A day whose card is not approved is held for that lead until you approve it.</p></div><button class="btn" id="apAll">Approve all ready cards</button></div></div>
+ <div class="tabs" id="ctabs">${chs.map(c=>`<button data-c="${c[0]}" class="${ctab===c[0]?'on':''}">${c[1]}</button>`).join('')}</div><div id="cbody"></div>`;
+ $('ctabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ctab=b.dataset.c;viewContent()});
+ $('apAll').onclick=()=>{let n=0;for(const c of Object.values(S.cards))if(c.status!=='approved'){const ok=c.ch==='whatsapp'?c.parts.every(p=>p.trim()):c.ch==='email'?!!c.subject.trim():!!(c.parts?.[0]||'').trim();if(ok){c.status='approved';n++}}toast(n?`${n} cards approved`:'No card with words is waiting','system');commit()};
+ const out=STAGES.map(st=>{const cs=Object.entries(S.cards).filter(([k,c])=>c.ch===ctab&&c.stage===st&&(S.tl[st][c.day]||[]).includes(ctab)).map(([k,c])=>({k,...c})).sort((a,b)=>a.day-b.day);
+  return `<section class="card"><h2>${SL[st]}</h2>${cs.length?`<div class="cgrid">${cs.map(c=>`<button class="cc ${c.status==='in_review'?'review':c.status}" data-k="${c.k}"><span class="row"><b>Day ${c.day}</b><span class="sp"></span><span class="chip ${c.status==='approved'?'g':c.status==='draft'?'i':c.status==='in_review'?'w':'r'}">${{approved:'Approved',draft:'Draft',in_review:'In review',missing:'Empty'}[c.status]}</span></span><span class="sm">${esc(c.title)}</span><p>${esc(c.ch==='email'?c.subject:(c.parts||[]).join(' '))||'<i>No words yet</i>'}</p></button>`).join('')}</div>`:`<p class="sm mut" style="margin:0">No ${ctab==='whatsapp'?'WhatsApp':ctab==='email'?'email':'RCS'} days in ${SL[st]}. Add one on the Timeline.</p>`}</section>`}).join('');
+ $('cbody').innerHTML=`<div style="display:grid;gap:12px;margin-top:12px">${out}</div>`;
+ $('cbody').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>openCard(b.dataset.k))}
+let ck=null;
+function openCard(k){ck=k;const c=S.cards[k];$('kTitle').textContent=`${CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;
+ $('kBody').innerHTML=`<label class="f">Title<input class="in" id="kT" value="${esc(c.title)}"></label>${c.ch==='email'?`<label class="f">Subject<input class="in" id="kS" value="${esc(c.subject)}"></label><label class="f">Note<textarea class="in" id="kB">${esc(c.body)}</textarea></label>`:(c.parts||['']).map((p,i)=>`<label class="f">${c.ch==='whatsapp'?`Part ${i+1} (up to 250 letters)`:'Message'}<textarea class="in" id="kP${i}" maxlength="250">${esc(p)}</textarea></label>`).join('')}
+ <label class="f">Status<select class="in" id="kSt"><option value="draft">Draft</option><option value="in_review">In review</option><option value="approved">Approved</option></select></label>
+ <p class="sm mut" style="margin:0">Use {name} and {business}: they are filled in for each lead.</p>`;
+ $('kSt').value=c.status==='missing'?'draft':c.status;$('dlgCard').showModal()}
+
+/* campaigns */
+function viewCampaigns(){
+ const held=[];for(const l of S.leads)for(const s of l.steps)if(s.status==='held')held.push([l,s]);
+ const review=S.leads.filter(l=>l.eng==='review'&&l.stage!=='closed');
+ const att=[];
+ if(S.mode==='off')att.push(['u','Sending is paused: nothing goes out until you resume.']);
+ const byCard={};held.filter(([l,s])=>s.note.startsWith('Card')).forEach(([l,s])=>{const k=`${SL[s.stage]} Day ${s.day} ${CHL[s.ch]}`;byCard[k]=(byCard[k]||0)+1});
+ for(const [k,n] of Object.entries(byCard))att.push(['u',`${k}: card not approved, ${n} lead${n>1?'s':''} waiting. Fix it in Content plan.`]);
+ if(review.length)att.push(['u',`${review.length} repl${review.length>1?'ies':'y'} in Needs review: nothing is sent to ${review.length>1?'them':'this lead'} until a person decides.`]);
+ const untrig=S.batches.filter(b=>b.kind==='upload'&&!b.triggered);
+ untrig.forEach(b=>att.push(['',`${b.name}: uploaded, not triggered yet.`]));
+ $('view').innerHTML=`
+ <section class="card"><div class="row"><div style="flex:1"><h2 style="margin:0">Sending</h2><p class="sm mut" style="margin:4px 0 0">${S.mode==='off'?'Paused. Waiting steps keep their order and move forward when you resume.':`Running. One step every ${ivLabel()} per lead. Nothing real is sent: this is a demo.`}</p></div>
+  <label class="f">Time between steps<select class="in" id="ivSel"><option value="120000">2 minutes</option><option value="60000">1 minute</option><option value="30000">30 seconds (fast demo)</option></select></label></div>
+  <div class="row" style="margin-top:10px"><button class="btn ${S.mode==='off'?'p':''}" id="bMode">${S.mode==='off'?'Resume sending':'Pause sending'}</button><button class="btn" id="bRun">Run now: send everything waiting</button><button class="btn d" id="bStop">Stop everything</button></div>
+  <p class="sm mut" style="margin:8px 0 0">The time between steps applies to leads that start a stage after you change it.</p></section>
+ <section class="card"><h2>Needs your attention</h2><div class="att">${att.length?att.map(a=>`<div class="${a[0]}">${esc(a[1])}</div>`).join(''):'<div>All clear: nothing is blocked.</div>'}</div></section>
+ <section class="card"><h2>Batches</h2><div class="tw"><table class="stack"><thead><tr><th>Batch</th><th>Kind</th><th>Leads</th><th>Status</th><th></th></tr></thead><tbody>${S.batches.map(b=>{const n=S.leads.filter(l=>l.batch===b.id).length;return`<tr><td><b>${esc(b.name)}</b></td><td>${b.kind==='drip'?'<span class="chip i">Automatic</span>':b.kind==='upload'?'CSV upload':'Monthly'}</td><td>${n}</td><td>${b.triggered?'<span class="chip g">Running</span>':'<span class="chip w">Not triggered</span>'}</td><td>${b.kind==='upload'&&!b.triggered?`<button class="btn s p" data-trig="${b.id}" ${n?'':'disabled'}>Trigger</button>`:''}</td></tr>`}).join('')}</tbody></table></div></section>
+ <section class="card"><h2>Real sending</h2><div class="att">${[['whatsapp','WhatsApp (booking_service template, image and 3 parts)'],['ai_call','AI calls (Bolify)'],['email','Email (Resend)']].map(([k,n])=>`<div class="${REAL[k]?'':'u'}"><b>${REAL[k]?'Real':'Simulated'}</b> · ${n}</div>`).join('')}<div>${SERVER==='ok'?(REAL._info&&REAL._info.test_only?`Only ${REAL._info.test_only} test number${REAL._info.test_only>1?'s':''} get real messages.`:'Any number you add gets real messages. Use your own numbers.'):'Connect the keys in Vercel (see the README) to turn real sending on.'} The 13 sample leads are never sent anything.</div></div><div class="row" style="margin-top:10px"><button class="btn" id="bPw">Change password</button><button class="btn" id="bRecheck">Check connection again</button></div></section>
+ <section class="card"><h2>AI call scripts</h2><p class="sm" style="margin:0">Awareness calls before Day 10 use the <b>questions script</b>; Day 10 and later, and every Conversation or Conversion call, use the <b>usual script</b>. In the demo a call is answered about two times in three.</p></section>
+ <section class="card"><h2>What the automatic job did</h2><div class="log">${S.events.slice(-80).reverse().map(e=>`<div><span>${tm(e.at)}</span><div><i class="ch-${esc(e.ch)}" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px"></i>${esc(e.text)}</div></div>`).join('')||'<p class="mut">Nothing yet.</p>'}</div></section>`;
+ $('ivSel').value=String(S.stepMs);$('bPw').onclick=()=>{$('pwIn').value='';$('dlgPw').showModal()};$('bRecheck').onclick=async()=>{await loadStatus();viewCampaigns()};
+ $('ivSel').onchange=e=>{S.stepMs=+e.target.value;ev('system',`Time between steps set to ${ivLabel()}`);commit()};
+ $('bMode').onclick=()=>{const t=now();if(S.mode==='off'){const gap=t-S.pausedAt;for(const l of S.leads)for(const s of l.steps)if(s.status==='waiting')s.dueAt+=gap;S.mode='live';ev('system','Sending resumed')}else{S.mode='off';S.pausedAt=t;ev('system','Sending paused')}commit()};
+ $('bRun').onclick=()=>{const t=now();let n=0;for(const l of S.leads){const s=nextStep(l);if(s&&s.status==='waiting'){const gap=s.dueAt-t;if(gap>0){for(const x of l.steps)if(x.status==='waiting')x.dueAt-=gap;n++}}}toast(n?`Brought forward the next step of ${n} leads`:'Nothing was waiting','system');commit()};
+ $('bStop').onclick=()=>confirmBox('Stop everything?','Every waiting message, call and email is cancelled for every lead. Leads stay where they are.',()=>{const t=now();for(const l of S.leads)cancelWaiting(l,t,'Stopped by a person',false);ev('system','Stop everything: all waiting steps cancelled');commit()});
+ $('view').querySelectorAll('[data-trig]').forEach(b=>b.onclick=()=>{const bt=S.batches.find(x=>x.id===b.dataset.trig);const ls=S.leads.filter(l=>l.batch===bt.id&&!l.steps.length&&l.consent==='in');confirmBox(`Trigger ${bt.name}?`,`${ls.length} people start ${SL[bt.startStage||'awareness']} now: WhatsApp at once, then the AI call and the email, ${ivLabel()} apart.${realList().length?' Real messages go to these numbers.':''}`,()=>{const t=now();bt.triggered=true;bt.start=t;ls.forEach(l=>{if(bt.startStage&&bt.startStage!=='awareness'){l.eng='engaged';startStage(l,bt.startStage,t)}else startStage(l,'awareness',t,{welcome:true})});ev('system',`${bt.name} triggered: ${ls.length} leads started`);commit()})})}
+
+/* timeline */
+function viewTimeline(){
+ if(!tdraft)tdraft=JSON.parse(JSON.stringify(S.tl));
+ const changed=JSON.stringify(tdraft)!==JSON.stringify(S.tl);
+ const col={whatsapp:'#2F7A4F',ai_call:'#2F6690',email:'#C7782E',rcs:'#7A5AA6',meta:'#3B5998',crocodial:'#8C8178'};
+ $('view').innerHTML=`<section class="card"><div class="row"><div style="flex:1"><h2 style="margin:0">Which channel goes on which day</h2><p class="sm mut" style="margin:4px 0 0">One schedule for the whole app. In the demo the days run in order, ${ivLabel()} apart; the first WhatsApp, AI call and email of a stage go first. RCS, Meta Ads and Crocodial calls are planned only (not sent yet). Awareness Day 1 on WhatsApp always goes.</p></div>
+  <button class="btn" id="tReset">Back to the original flow</button><button class="btn p" id="tSave" ${changed?'':'disabled'}>Save timeline</button></div>${changed?'<p class="sm" style="margin:8px 0 0;color:var(--warn)">Not saved yet. Saving applies to leads that start a stage after now; new WhatsApp and email days get an empty card to write and approve.</p>':''}</section>
+ <div class="tabs" id="tts">${STAGES.map(s=>`<button data-s="${s}" class="${tstage===s?'on':''}">${SL[s]} <span class="mut">(${Object.values(tdraft[s]).flat().filter(c=>SENDS[c]).length} sends)</span></button>`).join('')}</div>
+ <section class="card"><div class="tl">${Array.from({length:21},(_,i)=>i+1).map(d=>`<div class="tlr"><b>Day ${d}</b><div class="chs">${CH.map(ch=>{const on=(tdraft[tstage][d]||[]).includes(ch);const lock=tstage==='awareness'&&d===1&&ch==='whatsapp';return`<button data-d="${d}" data-ch="${ch}" class="${on?'on':''}" style="${on?`background:${col[ch]}`:''}" ${lock?'disabled title="Always on: starts the flow"':''} aria-pressed="${on}">${CHL[ch]}${SENDS[ch]?'':' · plan'}</button>`}).join('')}</div></div>`).join('')}</div></section>`;
+ $('tts').querySelectorAll('button').forEach(b=>b.onclick=()=>{tstage=b.dataset.s;viewTimeline()});
+ $('view').querySelectorAll('.chs button').forEach(b=>b.onclick=()=>{const d=b.dataset.d,ch=b.dataset.ch,a=tdraft[tstage][d]||[];tdraft[tstage][d]=a.includes(ch)?a.filter(x=>x!==ch):[...a,ch];if(!tdraft[tstage][d].length)delete tdraft[tstage][d];viewTimeline()});
+ $('tReset').onclick=()=>{tdraft=JSON.parse(JSON.stringify(DEF_TL));viewTimeline()};
+ $('tSave').onclick=()=>{S.tl=JSON.parse(JSON.stringify(tdraft));const before=Object.keys(S.cards).length;ensureCards();const added=Object.keys(S.cards).length-before;ev('system',`Timeline saved${added?`: ${added} new card${added>1?'s':''} to write in Content plan`:''}`);toast('Timeline saved','system');commit()}}
+
+/* analytics */
+function viewAnalytics(){
+ const L=S.leads,n=L.length||1;
+ const sent=ch=>L.reduce((a,l)=>a+l.steps.filter(s=>s.ch===ch&&s.status==='sent').length,0);
+ const reached=st=>L.filter(l=>l.steps.some(s=>s.stage===st)).length;
+ const bar=(lbl,v,max)=>`<div class="bar"><span>${esc(lbl)}</span><div><i style="width:${max?Math.round(v/max*100):0}%"></i></div><b>${v}</b></div>`;
+ const rep={Yes:L.filter(l=>l.lastReply?.kind==='yes'||l.paid).length,No:L.filter(l=>l.lastReply?.kind==='no').length,Unclear:L.filter(l=>l.lastReply?.kind==='unclear').length,STOP:L.filter(l=>l.lastReply?.kind==='stop').length,'No reply':L.filter(l=>!l.lastReply).length};
+ const fun=[['Awareness',reached('awareness')],['Conversation',reached('conversation')],['Conversion',reached('conversion')],['Onboarded',L.filter(l=>l.onboarded).length]];
+ const srcs=SOURCES.map(([k,lbl])=>[lbl,L.filter(l=>l.source===k).length]).filter(x=>x[1]);
+ const ch=[['WhatsApp',sent('whatsapp')],['AI calls',sent('ai_call')],['Emails',sent('email')]];
+ const calls=L.reduce((a,l)=>a+l.steps.filter(s=>s.ch==='ai_call'&&s.status==='sent'&&s.note.startsWith('Answered')).length,0);
+ $('view').innerHTML=`<section class="card"><h2 style="font-size:22px;margin:0">${rep.Yes} of ${L.length} demo leads said Yes; ${L.filter(l=>l.onboarded).length} paid</h2><p class="sm mut" style="margin:4px 0 0">Counted live from the demo leads in this browser.</p></section>
+ <div class="kpis">${[['Leads',L.length],['Messages sent',sent('whatsapp')],['AI calls answered',`${calls}/${sent('ai_call')}`],['Emails sent',sent('email')],['Closed',L.filter(l=>l.stage==='closed').length]].map(k=>`<div class="kpi"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('')}</div>
+ <div class="fg" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+ <section class="card"><h2>Funnel: leads that reached each stage</h2><div class="bars">${fun.map(f=>bar(f[0],f[1],fun[0][1])).join('')}</div></section>
+ <section class="card"><h2>Their latest reply</h2><div class="bars">${Object.entries(rep).map(([k,v])=>bar(k,v,L.length)).join('')}</div></section>
+ <section class="card"><h2>Sent by channel</h2><div class="bars">${ch.map(c=>bar(c[0],c[1],Math.max(...ch.map(x=>x[1]),1))).join('')}</div></section>
+ <section class="card"><h2>Leads by source</h2><div class="bars">${srcs.map(s=>bar(s[0],s[1],Math.max(...srcs.map(x=>x[1]),1))).join('')}</div></section></div>`}
+
+/* services */
+function viewServices(){
+ $('view').innerHTML=`<section class="card"><h2>What Amuwa sells</h2><p class="sm mut" style="margin:0 0 10px">These appear in Add lead and the Service filter. Hidden services stay on old leads.</p>
+ <form class="row" id="svF" style="margin-bottom:10px"><input class="in" id="svN" placeholder="New service" style="flex:1 1 200px" required><button class="btn p">Add</button></form>
+ <div class="tw"><table class="stack"><thead><tr><th>Service</th><th>Leads</th><th>Shown</th><th></th></tr></thead><tbody>${S.services.map((s,i)=>`<tr><td><b>${esc(s.n)}</b></td><td>${S.leads.filter(l=>l.service===s.n).length}</td><td>${s.hidden?'<span class="chip">Hidden</span>':'<span class="chip g">Shown</span>'}</td><td><button class="btn s" data-h="${i}">${s.hidden?'Show':'Hide'}</button> <button class="btn s d" data-rm="${i}" ${S.leads.some(l=>l.service===s.n)?'disabled title="Used by leads"':''}>Remove</button></td></tr>`).join('')}</tbody></table></div></section>`;
+ $('svF').onsubmit=e=>{e.preventDefault();const v=$('svN').value.trim();if(v&&!S.services.some(s=>s.n.toLowerCase()===v.toLowerCase())){S.services.push({n:v,hidden:false});commit()}};
+ $('view').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const s=S.services[b.dataset.h];s.hidden=!s.hidden;commit()});
+ $('view').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.services.splice(+b.dataset.rm,1);commit()})}
+
+/* integrations */
+function viewIntegrations(){
+ const it=[['meta_ads','Meta Ads','Lead forms arrive through a Google Sheet. A new form lead gets the welcome and the Awareness flow.',1],['whatsapp','WhatsApp panel','A positive reply from someone new becomes a lead in Conversation. The panel delivers every message.',1],['telecaller','Crocodial','New leads and call results are read every 5 minutes. “Demo ready” moves a lead to Conversation.',1],['web_app','Amuwa web app','Visitors who use the web app arrive in Conversation, with their steps and report.',1],['website','Company website','Website form leads (not built yet in the real app).',0],['ai','Bolify AI calls','The AI caller rings leads on the Timeline\'s call days.',2],['email','Resend email','Sends the Awareness emails with a picture for each service.',2]];
+ $('view').innerHTML=`<p class="sm mut" style="margin:0">In this prototype every connection is simulated. Use “Simulate a new lead” to see how a lead from that source arrives.</p><div class="cgrid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${it.map(([k,n,d,on])=>`<section class="card" style="display:grid;gap:8px;align-content:start"><div class="row"><b style="flex:1">${n}</b>${on===0?'<span class="chip">Not built</span>':'<span class="chip g">Demo connected</span>'}</div><p class="sm" style="margin:0">${d}</p>${on===1?`<button class="btn s" data-sim="${k}">Simulate a new lead</button>`:''}</section>`).join('')}</div>`;
+ $('view').querySelectorAll('[data-sim]').forEach(b=>b.onclick=()=>{const k=b.dataset.sim;const fn=['Aarav','Ishaan','Diya','Tanvi','Rohit','Sana','Yash','Pallavi'],ln=['Kadam','Shinde','Bhatt','Naik','Chavan','Pillai'];const name=fn[Math.floor(Math.random()*fn.length)]+' '+ln[Math.floor(Math.random()*ln.length)];
+  const r=addLead({name,source:k,phone:'9'+String(Math.floor(Math.random()*1e9)).padStart(9,'0'),business:name.split(' ')[1]+' '+['Store','Studio','Foods','Clinic'][Math.floor(Math.random()*4)],city:'Pune',email:name.split(' ')[0].toLowerCase()+'@example.com',service:S.services[Math.floor(Math.random()*S.services.length)].n});
+  commit();if(r.lead)toast(`${name} arrived from ${SRCL[k]}`,'system')})}
+
+const VIEWS={leads:viewLeads,content:viewContent,campaigns:viewCampaigns,timeline:viewTimeline,analytics:viewAnalytics,services:viewServices,integrations:viewIntegrations};
+function show(){cur=(location.hash||'#leads').slice(1);if(!VIEWS[cur])cur='leads';if(cur!=='timeline')tdraft=null;$('title').textContent=TITLES[cur];renderNav();VIEWS[cur]();window.scrollTo(0,0)}
+function refresh(){renderNav();renderBell();if(typeof refreshBand==='function'&&SERVER!=='checking')refreshBand();$('ivText').textContent=ivLabel();$('modeBand').textContent=S.mode==='off'?'· Sending paused':'';
+ if(cur==='leads')updLeads();else if(cur==='campaigns'||cur==='analytics'||cur==='services')VIEWS[cur]();else if(cur==='content'&&!$('dlgCard').open)viewContent();
+ if(sel)renderPanel()}
+function commit(){save();refresh()}
+
+/* bell */
+const IMP=['lead','reply','stage','closed','held'];
+function renderBell(){const n=S.events.filter(e=>IMP.includes(e.kind)&&e.at>S.readAt).length;$('bellN').hidden=!n;$('bellN').textContent=n>99?'99+':n;
+ if(!$('drop').hidden){const list=S.events.filter(e=>IMP.includes(e.kind)).slice(-40).reverse();$('drop').innerHTML=`<header><b>Notifications</b><button class="btn s" id="mr">Mark all as read</button></header>${list.map(e=>`<div class="it ${e.at>S.readAt?'new':''}" data-l="${e.lead||''}">${esc(e.text)}<br><small class="mut">${tm(e.at)} · ${ago(e.at)}</small></div>`).join('')||'<div class="it">Nothing yet.</div>'}`;
+  $('mr').onclick=()=>{S.readAt=now();commit()};$('drop').querySelectorAll('[data-l]').forEach(d=>d.onclick=()=>{if(d.dataset.l&&S.leads.some(l=>l.id===d.dataset.l)){$('drop').hidden=true;openLead(d.dataset.l)}})}}
+$('bell').onclick=e=>{e.stopPropagation();$('drop').hidden=!$('drop').hidden;renderBell()};
+document.addEventListener('click',e=>{if(!$('drop').hidden&&!$('drop').contains(e.target))$('drop').hidden=true;if(!$('qres').hidden&&!e.target.closest('.srch'))$('qres').hidden=true});
+
+/* top search */
+$('q').oninput=()=>{const q=$('q').value.trim().toLowerCase(),qd=q.replace(/\D/g,'');if(q.length<2){$('qres').hidden=true;return}
+ const r=S.leads.filter(l=>[l.name,l.business,l.email].join(' ').toLowerCase().includes(q)||(qd.length>=3&&digits(l.phone).includes(qd))).slice(0,8);
+ $('qres').innerHTML=r.map(l=>`<button data-id="${l.id}"><b>${esc(l.name)}</b> <small>${esc(l.business)} · ${esc(fmtPhone(l.phone))} · ${esc(where(l))}</small></button>`).join('')||'<div style="padding:10px" class="mut sm">No lead found.</div>';$('qres').hidden=false;
+ $('qres').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('qres').hidden=true;$('q').value='';openLead(b.dataset.id)})};
+$('q').onkeydown=e=>{if(e.key==='Escape'){$('qres').hidden=true;$('q').blur()}if(e.key==='Enter'){const b=$('qres').querySelector('button');if(b)b.click()}};
+
+/* dialogs */
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('wzNext').onclick=()=>{if(wzCheck()){wz++;wzShow()}};
+$('wzBack').onclick=()=>{wz--;wzShow()};
+$('fAdd').addEventListener('keydown',e=>{if(e.key==='Enter'&&wz<3&&e.target.tagName==='INPUT'){e.preventDefault();$('wzNext').click()}});
+$('fAdd').onsubmit=e=>{e.preventDefault();if(wz<3){$('wzNext').click();return}const r=addLead({name:$('aName').value.trim(),phone:$('aPhone').value,business:$('aBiz').value.trim(),city:$('aCity').value.trim(),email:$('aEmail').value.trim(),source:$('aSrc').value,service:$('aSvc').value,consent:'in',script:'none'});
+ if(r.err&&!r.lead){toast(r.err,'close');return}if(r.err){toast(r.err,'close');$('dlgAdd').close();openLead(r.lead.id);return}
+ $('dlgAdd').close();filt.stage=tabOf(r.lead);if(cur!=='leads')location.hash='#leads';commit();openLead(r.lead.id)};
+$('cFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{$('cText').value=rd.result;if(!$('cName').value)$('cName').value=f.name.replace(/\.csv$/i,'')};rd.readAsText(f)};
+$('fCsv').onsubmit=e=>{e.preventDefault();const lines=$('cText').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!lines.length)return;
+ const hd=lines[0].toLowerCase().split(',').map(x=>x.trim());const hasH=hd.includes('phone');const ix=k=>hasH?hd.indexOf(k):{name:0,phone:1,business:2,city:3}[k];
+ const b={id:uid(),name:`Upload · ${$('cName').value.trim()||'list'} · ${new Date().toLocaleDateString([],{day:'numeric',month:'short'})}`,kind:'upload',start:now(),triggered:false,startStage:$('cStage').value};S.batches.push(b);
+ let ok=0,dup=0,bad=0;for(const ln of lines.slice(hasH?1:0)){const c=ln.split(',').map(x=>x.trim());const r=addLead({name:c[ix('name')]||'No name',phone:c[ix('phone')]||'',business:c[ix('business')]||'',city:c[ix('city')]||'',source:'csv',batch:b.id});if(r.err){r.lead?dup++:bad++}else ok++}
+ $('dlgCsv').close();ev('system',`${b.name}: ${ok} new lead${ok===1?'':'s'}${dup?`, ${dup} already leads`:''}${bad?`, ${bad} rows without a valid phone`:''}`);toast(`${ok} leads uploaded. Trigger them in Campaign plan.`,'system');location.hash='#campaigns';commit()};
+$('fCard').onsubmit=e=>{e.preventDefault();const c=S.cards[ck];c.title=$('kT').value.trim()||c.title;if(c.ch==='email'){c.subject=$('kS').value.trim();c.body=$('kB').value.trim()}else c.parts=c.parts.map((p,i)=>$('kP'+i).value.trim());
+ const st=$('kSt').value;const ok=c.ch==='whatsapp'?c.parts.every(p=>p):c.ch==='email'?!!c.subject:!!c.parts[0];
+ if(st==='approved'&&!ok){toast(c.ch==='whatsapp'?'Write all 3 parts before approving':'Write the words before approving','close');return}
+ c.status=st;$('dlgCard').close();ev('system',`Card ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} saved as ${st.replace('_',' ')}`);commit()};
+$('kAi').onclick=()=>{const c=S.cards[ck];if(c.ch==='email'){$('kS').value=`A quick idea for {business}`;$('kB').value='One clickable picture for the service this lead needs.'}else{const t=['Namaste {name} ji, ek chhoti si baat.','{business} ke customers aapko online dhoondh rahe hain.','Jaanna hai kaise? Yes dabaiye.'];(c.parts||['']).forEach((p,i)=>{$('kP'+i).value=t[i]||t[0]})}if($('kSt').value!=='approved')$('kSt').value='draft'};
+$('resetDemo').onclick=()=>confirmBox('Reset the demo?','All demo leads, cards and settings go back to the starting sample.',()=>{try{localStorage.removeItem(KEY)}catch(e){}sel=null;$('panel').hidden=true;live=false;S=null;init();show();refresh()});
+
+/* boot */
+init();
+$('aSrc').innerHTML=SOURCES.filter(s=>s[0]!=='csv').map(s=>`<option value="${s[0]}" ${s[0]==='manual'?'selected':''}>${s[1]}</option>`).join('');
+function fillSvc(){$('aSvc').innerHTML='<option value="">No service yet</option>'+S.services.filter(s=>!s.hidden).map(s=>`<option>${esc(s.n)}</option>`).join('')}
+window.addEventListener('hashchange',show);
+$('pwSkip').onclick=()=>{$('dlgPw').close();SERVER='password';REAL={};refreshBand()};
+$('fPw').onsubmit=async e=>{e.preventDefault();PW=$('pwIn').value;try{localStorage.setItem('amuwa_proto_pw',PW)}catch(x){}await loadStatus();if(SERVER==='ok'||SERVER==='nopw'){$('dlgPw').close();if(cur==='campaigns')viewCampaigns()}else $('pwErr').hidden=false};
+window.addEventListener('beforeunload',save);
+show();refresh();loadStatus();
+let ticks=0;setInterval(()=>{S.lastTick=now();if(++ticks%10===0)save();if(tick())commit();document.querySelectorAll('[data-due]').forEach(e=>e.textContent=cd(+e.dataset.due))},1000);
+}
+</script>

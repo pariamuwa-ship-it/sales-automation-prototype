@@ -1,0 +1,8 @@
+{
+  "name": "amuwa-sales-automation-prototype",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Separate test copy of the Amuwa sales automation flow. Leads added here send real WhatsApp messages, AI calls and emails.",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node dev-server.js", "test": "node test/server.test.js" }
+}

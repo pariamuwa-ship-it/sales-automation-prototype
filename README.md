@@ -1,1 +1,30 @@
-# sales-automation-prototype
+# Sales automation prototype (separate test app)
+
+A separate copy of the Amuwa sales flow for testing. It is **not** connected to the main Amuwa Sales Admin: its own page, its own server functions, nothing shared except the outside services you give it keys for.
+
+**What it does:** you add a lead on the page. The page then runs the flow. WhatsApp (welcome + Awareness Day 1) goes at once, the AI call 2 minutes later, the email 2 minutes after that, then every next step of the Timeline, 2 minutes apart. The leads you add send **real** messages, calls and emails. The 13 sample leads on the page are never sent anything.
+
+## Important to know
+- **Keep the page open.** The page is the clock. If you close it, the flow stops, and it carries on from where it was when you open it again (nothing is sent in a burst).
+- **Data is stored in the browser** you use, not on the server. Reset demo data (left bar) starts over.
+- **Replies do not come back.** When a person taps Yes on WhatsApp, the reply goes to the WhatsApp panel (and the main app), not to this page. To move a lead on, press the reply buttons in the lead's panel.
+- **Cost and limits are real.** The same WhatsApp template (booking_service) and the same Resend free plan (100 emails a day, shared with the main app). Bolify's phone line takes one call at a time, so a call can come a few minutes late.
+
+## Setup (about 10 minutes)
+1. Put this folder in its own GitHub repository.
+2. In Vercel: **Add New > Project**, choose that repository, leave every setting as it is, **Deploy**.
+3. In the Vercel project: **Settings > Environment Variables**, add the values listed in `.env.example` (at least `DEMO_PASSWORD`, then the ones for the channels you want real). Choose a password of your own for `DEMO_PASSWORD`. Then **Deployments > Redeploy** (a deployment never sees settings added after it was built).
+4. Open the site. It asks for the password once. The top bar says which channels are real and which are simulated.
+
+Safety: without `DEMO_PASSWORD` nothing real is sent. Set `TEST_NUMBERS` (10-digit numbers, comma separated) so only your own numbers can ever get a message. Never put keys in the code or in git.
+
+## Where the values come from
+- `PANEL_SEND_WEBHOOK_URL`, `PANEL_WELCOME_WEBHOOK_URL`: the same two addresses the main app uses (Vercel settings of the main project).
+- `BOLIFY_API_KEY`, `BOLIFY_ASSISTANT_ID`, `BOLIFY_DIALER_ID`, `BOLIFY_EARLY_CALL_ASSISTANT_ID`: the same as the main app (`Bolify_API_KEY` is also accepted as the key's name).
+- `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`: the same as the main app.
+
+## Checks
+`npm test` checks the server (password, test list, the exact messages sent). Locally: `node dev-server.js`.
+
+## Files
+`public/index.html` is the whole page. `api/send.js` sends one WhatsApp message, call or email. `api/status.js` tells the page which channels are connected. `public/header.png` is the picture used in WhatsApp and email.

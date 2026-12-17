@@ -1,0 +1,92 @@
+const L = require("./_lib");
+
+const post = async (url, headers, body) => {
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+  return { status: r.status, text: (await r.text()).slice(0, 600) };
+};
+
+async function welcome(lead) {
+  const url = L.env("PANEL_WELCOME_WEBHOOK_URL");
+  if (!url) return { ok: true, skipped: true };
+  const r = await post(url, {}, { name: L.cleanVar(lead.name, "there"), phone: "91" + L.tenDigits(lead.phone), lead_id: lead.id });
+  const a = L.readPanelAnswer(r.status, r.text);
+  return a.accepted ? { ok: true } : { ok: false, error: a.detail };
+}
+
+// Same body the main app hands to the panel (contract version 1, template booking_service, image header, three parts).
+async function whatsapp(req, b) {
+  const url = L.env("PANEL_SEND_WEBHOOK_URL");
+  if (!url) return { ok: false, error: "The WhatsApp panel address is not set up" };
+  const parts = Array.isArray(b.parts) ? b.parts.map((p) => String(p || "").trim()) : [];
+  if (parts.length !== 3 || parts.some((p) => !p)) return { ok: false, error: "Write all 3 parts of the message first" };
+  const lead = b.lead;
+  const body = {
+    contract_version: 1, idempotency_key: String(b.key || ""), lead_id: lead.id, batch_id: "sales-automation-prototype", campaign: "Sales automation prototype",
+    stage: String(b.stage || ""), stage_day: Number(b.day) || 0, group: "unengaged",
+    name: L.cleanVar(lead.name, "there"), phone: "91" + L.tenDigits(lead.phone), business: L.cleanVar(lead.business),
+    template_name: "booking_service", language: "en", text: "", link: "", media_url: "", media_kind: "",
+    image_url: L.imageUrl(req), video_url: "", var_1: L.cleanVar(lead.name, "there"), var_2: parts[0].slice(0, 250), var_3: parts[1].slice(0, 250), var_4: parts[2].slice(0, 250),
+  };
+  const r = await post(url, {}, body);
+  const a = L.readPanelAnswer(r.status, r.text);
+  return a.accepted ? { ok: true, ref: a.id } : { ok: false, error: a.detail };
+}
+
+async function aiCall(b) {
+  const key = L.env("BOLIFY_API_KEY") || L.env("Bolify_API_KEY");
+  if (!key) return { ok: false, error: "The AI calling key is not set up" };
+  const early = b.stage === "awareness" && Number(b.day) < 10 && L.env("BOLIFY_EARLY_CALL_ASSISTANT_ID");
+  const assistant = early ? L.env("BOLIFY_EARLY_CALL_ASSISTANT_ID") : L.env("BOLIFY_ASSISTANT_ID");
+  const dialer = (early && L.env("BOLIFY_EARLY_CALL_DIALER_ID")) || L.env("BOLIFY_DIALER_ID");
+  if (!assistant || !dialer) return { ok: false, error: "BOLIFY_ASSISTANT_ID and BOLIFY_DIALER_ID are not set up" };
+  const words = String(b.lead.name || "").trim().split(/\s+/);
+  const r = await post("https://api.bolifyai.com/api/v1/playground/call", { "x-api-key": key }, {
+    first_name: words[0] || "there", last_name: words.slice(1).join(" ") || "-", email: "", phone_number: ["+91" + L.tenDigits(b.lead.phone)],
+    assistant_id: assistant, dialer_id: dialer, description: "",
+  });
+  const text = L.clean(r.text);
+  if (/busy/i.test(text)) return { ok: false, busy: true, error: "The phone line is busy" };
+  if (r.status < 200 || r.status >= 300) return { ok: false, error: text || `Bolify answered ${r.status}` };
+  return { ok: true, script: early ? "questions" : "usual" };
+}
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Email = the subject and one clickable picture (as in the main app), plus a short note so it is not an empty mail.
+async function email(req, b) {
+  const key = L.env("RESEND_API_KEY"), from = L.env("EMAIL_FROM_ADDRESS");
+  if (!key || !from) return { ok: false, error: "The email service is not set up" };
+  const to = String(b.lead.email || "").trim();
+  if (!/^\S+@\S+\.\S+$/.test(to)) return { ok: false, error: "This lead has no valid email address" };
+  const link = L.webAppLink(b.lead.id);
+  const subject = String(b.subject || "").slice(0, 200);
+  const html = `<div style="max-width:600px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#241A12"><a href="${esc(link)}"><img src="${esc(L.imageUrl(req))}" alt="${esc(subject)}" style="width:100%;border:0;display:block"></a><p style="font-size:15px;line-height:1.5">${esc(String(b.body || ""))}</p><p style="font-size:12px;color:#75685B">This is a test message from the Sales automation prototype. Reply with STOP and you will not get more.</p></div>`;
+  const text = `${subject}\n\n${b.body || ""}\n\n${link}\n\nTest message. Reply with STOP to stop.`;
+  const r = await post("https://api.resend.com/emails", { authorization: `Bearer ${key}`, "Idempotency-Key": String(b.key || "").slice(0, 200) }, { from, to: [to], subject, html, text });
+  if (r.status < 200 || r.status >= 300) return { ok: false, error: L.clean(r.text) || `Resend answered ${r.status}` };
+  let id = null; try { id = JSON.parse(r.text).id; } catch { /* not JSON */ }
+  return { ok: true, ref: id };
+}
+
+module.exports = async (req, res) => {
+  res.setHeader("cache-control", "no-store");
+  if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST only" });
+  if (!L.env("DEMO_PASSWORD")) return res.status(403).json({ ok: false, error: "DEMO_PASSWORD is not set, so nothing real is sent" });
+  if (!L.authorised(req)) return res.status(401).json({ ok: false, error: "Password needed" });
+  const b = req.body && typeof req.body === "object" ? req.body : {};
+  const lead = b.lead && typeof b.lead === "object" ? b.lead : null;
+  if (!lead || !lead.id) return res.status(400).json({ ok: false, error: "No lead" });
+  if (L.tenDigits(lead.phone).length !== 10) return res.status(400).json({ ok: false, error: "The phone number is not 10 digits" });
+  if (!L.allowedNumber(lead.phone)) return res.status(403).json({ ok: false, error: "This number is not on the test list (TEST_NUMBERS)" });
+  try {
+    let out;
+    if (b.channel === "welcome") out = await welcome(lead);
+    else if (b.channel === "whatsapp") out = await whatsapp(req, b);
+    else if (b.channel === "ai_call") out = await aiCall(b);
+    else if (b.channel === "email") out = await email(req, b);
+    else return res.status(400).json({ ok: false, error: "Unknown channel" });
+    return res.status(200).json(out);
+  } catch (e) {
+    return res.status(200).json({ ok: false, error: L.clean(e && e.name === "TimeoutError" ? "No answer in 15 seconds" : "Could not reach the service") });
+  }
+};
