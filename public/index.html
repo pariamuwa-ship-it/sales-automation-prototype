@@ -242,7 +242,11 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></label>
 <dialog id="dlgCard"><form id="fCard">
  <h2 id="kTitle">Card</h2>
  <div id="kBody" style="display:grid;gap:10px"></div>
- <div class="row"><button type="button" class="btn" id="kAi">Write with AI (demo)</button><span class="sp"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn p">Save</button></div>
+ <div class="fg"><label class="f">Language<select class="in" id="kLang"><option value="hinglish">Hinglish</option><option value="english">English</option><option value="hindi">Hindi</option><option value="marathi">Marathi</option></select></label>
+  <label class="f">Style<select class="in" id="kStyle"><option value="usual">Usual</option><option value="funny">Funny</option><option value="warm">Warm</option><option value="professional">Professional</option><option value="direct">Direct</option></select></label></div>
+ <label class="f">Extra instructions for the AI (optional)<input class="in" id="kExtra" maxlength="300" placeholder="For example: mention festival season"></label>
+ <p class="sm" id="kAiMsg" style="margin:0" hidden></p>
+ <div class="row"><button type="button" class="btn" id="kAi">Write with AI</button><span class="sp"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn p">Save</button></div>
 </form></dialog>
 
 <dialog id="dlgPw"><form id="fPw" class="dlg" style="padding:18px;display:grid;gap:12px">
@@ -596,20 +600,28 @@ function confirmBox(t,b,yes){$('cfT').textContent=t;$('cfB').textContent=b;const
 /* content plan */
 function viewContent(){
  const chs=[['whatsapp','WhatsApp'],['email','Email'],['rcs','RCS']];
- $('view').innerHTML=`<div class="card"><div class="row"><div style="flex:1"><h2 style="margin:0">Messages for every day of the Timeline</h2><p class="sm mut" style="margin:4px 0 0">Green = approved (will be sent), blue = draft, amber = in review, dashed = empty. A day whose card is not approved is held for that lead until you approve it.</p></div><button class="btn" id="apAll">Approve all ready cards</button></div></div>
+ $('view').innerHTML=`<div class="card"><div class="row"><div style="flex:1"><h2 style="margin:0">Messages for every day of the Timeline</h2><p class="sm mut" style="margin:4px 0 0">Green = approved (will be sent), blue = draft, amber = in review, dashed = empty. A day whose card is not approved is held for that lead until you approve it.</p></div><button class="btn" id="wrAll">Write empty cards with AI</button><button class="btn" id="apAll">Approve all ready cards</button></div></div>
  <div class="tabs" id="ctabs">${chs.map(c=>`<button data-c="${c[0]}" class="${ctab===c[0]?'on':''}">${c[1]}</button>`).join('')}</div><div id="cbody"></div>`;
  $('ctabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ctab=b.dataset.c;viewContent()});
+ $('wrAll').onclick=async()=>{
+  if(SERVER!=='ok'){toast('Enter the password first (Campaign plan > Change password)','close');return}
+  const todo=Object.entries(S.cards).filter(([k,c])=>c.ch===ctab&&(S.tl[c.stage][c.day]||[]).includes(ctab)&&c.status==='missing');
+  if(!todo.length){toast('No empty cards in this channel','system');return}
+  $('wrAll').disabled=true;let ok=0,fail='';
+  for(const [k,c] of todo){$('wrAll').textContent=`Writing ${ok+1} of ${todo.length}…`;
+   try{await api('write',{channel:c.ch,stage:c.stage,day:c.day,title:c.title,language:'hinglish',style:'usual',extra:''}).then(r=>{if(!r.ok)throw new Error(r.error);if(c.ch==='email'){c.subject=r.subject;c.body=r.body}else c.parts=r.parts;c.status='draft';ok++;save()})}catch(e){fail=e.message;break}}
+  toast(fail?`${ok} written, then stopped: ${fail}`:`${ok} cards written as drafts. Read them, then approve.`,fail?'close':'system');commit()};
  $('apAll').onclick=()=>{let n=0;for(const c of Object.values(S.cards))if(c.status!=='approved'){const ok=c.ch==='whatsapp'?c.parts.every(p=>p.trim()):c.ch==='email'?!!c.subject.trim():!!(c.parts?.[0]||'').trim();if(ok){c.status='approved';n++}}toast(n?`${n} cards approved`:'No card with words is waiting','system');commit()};
  const out=STAGES.map(st=>{const cs=Object.entries(S.cards).filter(([k,c])=>c.ch===ctab&&c.stage===st&&(S.tl[st][c.day]||[]).includes(ctab)).map(([k,c])=>({k,...c})).sort((a,b)=>a.day-b.day);
   return `<section class="card"><h2>${SL[st]}</h2>${cs.length?`<div class="cgrid">${cs.map(c=>`<button class="cc ${c.status==='in_review'?'review':c.status}" data-k="${c.k}"><span class="row"><b>Day ${c.day}</b><span class="sp"></span><span class="chip ${c.status==='approved'?'g':c.status==='draft'?'i':c.status==='in_review'?'w':'r'}">${{approved:'Approved',draft:'Draft',in_review:'In review',missing:'Empty'}[c.status]}</span></span><span class="sm">${esc(c.title)}</span><p>${esc(c.ch==='email'?c.subject:(c.parts||[]).join(' '))||'<i>No words yet</i>'}</p></button>`).join('')}</div>`:`<p class="sm mut" style="margin:0">No ${ctab==='whatsapp'?'WhatsApp':ctab==='email'?'email':'RCS'} days in ${SL[st]}. Add one on the Timeline.</p>`}</section>`}).join('');
  $('cbody').innerHTML=`<div style="display:grid;gap:12px;margin-top:12px">${out}</div>`;
  $('cbody').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>openCard(b.dataset.k))}
 let ck=null;
-function openCard(k){ck=k;const c=S.cards[k];$('kTitle').textContent=`${CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;
+function openCard(k,keep){ck=k;const c=S.cards[k];const o=keep?[$('kLang').value,$('kStyle').value,$('kExtra').value]:null;$('kTitle').textContent=`${CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;
  $('kBody').innerHTML=`<label class="f">Title<input class="in" id="kT" value="${esc(c.title)}"></label>${c.ch==='email'?`<label class="f">Subject<input class="in" id="kS" value="${esc(c.subject)}"></label><label class="f">Note<textarea class="in" id="kB">${esc(c.body)}</textarea></label>`:(c.parts||['']).map((p,i)=>`<label class="f">${c.ch==='whatsapp'?`Part ${i+1} (up to 250 letters)`:'Message'}<textarea class="in" id="kP${i}" maxlength="250">${esc(p)}</textarea></label>`).join('')}
  <label class="f">Status<select class="in" id="kSt"><option value="draft">Draft</option><option value="in_review">In review</option><option value="approved">Approved</option></select></label>
  <p class="sm mut" style="margin:0">Use {name} and {business}: they are filled in for each lead.</p>`;
- $('kSt').value=c.status==='missing'?'draft':c.status;$('dlgCard').showModal()}
+ $('kSt').value=c.status==='missing'?'draft':c.status;if(o){$('kLang').value=o[0];$('kStyle').value=o[1];$('kExtra').value=o[2]}else{$('kAiMsg').hidden=true;$('kExtra').value=''}if(!$('dlgCard').open)$('dlgCard').showModal()}
 
 /* campaigns */
 function viewCampaigns(){
@@ -729,7 +741,19 @@ $('fCard').onsubmit=e=>{e.preventDefault();const c=S.cards[ck];c.title=$('kT').v
  const st=$('kSt').value;const ok=c.ch==='whatsapp'?c.parts.every(p=>p):c.ch==='email'?!!c.subject:!!c.parts[0];
  if(st==='approved'&&!ok){toast(c.ch==='whatsapp'?'Write all 3 parts before approving':'Write the words before approving','close');return}
  c.status=st;$('dlgCard').close();ev('system',`Card ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} saved as ${st.replace('_',' ')}`);commit()};
-$('kAi').onclick=()=>{const c=S.cards[ck];if(c.ch==='email'){$('kS').value=`A quick idea for {business}`;$('kB').value='One clickable picture for the service this lead needs.'}else{const t=['Namaste {name} ji, ek chhoti si baat.','{business} ke customers aapko online dhoondh rahe hain.','Jaanna hai kaise? Yes dabaiye.'];(c.parts||['']).forEach((p,i)=>{$('kP'+i).value=t[i]||t[0]})}if($('kSt').value!=='approved')$('kSt').value='draft'};
+async function aiCard(k){
+ const c=S.cards[k];
+ const r=await api('write',{channel:c.ch,stage:c.stage,day:c.day,title:c.title,language:$('kLang').value,style:$('kStyle').value,extra:$('kExtra').value.trim()});
+ if(!r.ok)throw new Error(r.error||'The AI could not write it');
+ if(c.ch==='email'){c.subject=r.subject;c.body=r.body}else c.parts=r.parts;
+ return r}
+$('kAi').onclick=async()=>{
+ const m=$('kAiMsg'),btn=$('kAi'),c=S.cards[ck];
+ if(SERVER!=='ok'){m.hidden=false;m.style.color='var(--bad)';m.textContent='Enter the password first (Campaign plan > Change password).';return}
+ btn.disabled=true;m.hidden=false;m.style.color='var(--mut)';m.textContent='Writing…';
+ try{await aiCard(ck);openCard(ck,true);$('kSt').value='draft';$('kAiMsg').hidden=false;$('kAiMsg').style.color='var(--good)';$('kAiMsg').textContent='Written as a draft. Read it, edit if you like, then Save and approve.'}
+ catch(e){m.style.color='var(--bad)';m.textContent=String(e.message||'The AI could not write it')}
+ btn.disabled=false}
 $('resetDemo').onclick=()=>confirmBox('Reset the demo?','All demo leads, cards and settings go back to the starting sample.',()=>{try{localStorage.removeItem(KEY)}catch(e){}sel=null;$('panel').hidden=true;live=false;S=null;init();show();refresh()});
 
 /* boot */

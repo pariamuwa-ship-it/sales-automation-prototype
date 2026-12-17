@@ -23,8 +23,11 @@ Safety: without `DEMO_PASSWORD` nothing real is sent. Set `TEST_NUMBERS` (10-dig
 - `BOLIFY_API_KEY`, `BOLIFY_ASSISTANT_ID`, `BOLIFY_DIALER_ID`, `BOLIFY_EARLY_CALL_ASSISTANT_ID`: the same as the main app (`Bolify_API_KEY` is also accepted as the key's name).
 - `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`: the same as the main app.
 
+## Writing cards with AI
+In **Content plan**, open a card and press **Write with AI** (pick language and style, add extra instructions if you like). It writes the words as a draft for you to read, edit and approve. **Write empty cards with AI** fills every empty card of the open channel (for example a new day you added on the Timeline). Needs `ANTHROPIC_API_KEY` in Vercel (make a new key for this app). Only the card's stage, day and title go to the AI, never a lead's name, number or email. Each card costs a few paise.
+
 ## Checks
 `npm test` checks the server (password, test list, the exact messages sent). Locally: `node dev-server.js`.
 
 ## Files
-`public/index.html` is the whole page. `api/send.js` sends one WhatsApp message, call or email. `api/status.js` tells the page which channels are connected. `public/header.png` is the picture used in WhatsApp and email.
+`public/index.html` is the whole page. `api/send.js` sends one WhatsApp message, call or email. `api/write.js` writes a card with Claude. `api/status.js` tells the page which channels are connected. `public/header.png` is the picture used in WhatsApp and email.

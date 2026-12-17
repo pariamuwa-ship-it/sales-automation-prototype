@@ -2,10 +2,10 @@
 const assert = require("assert");
 process.env.DEMO_PASSWORD = "pw"; process.env.PANEL_SEND_WEBHOOK_URL = "https://panel.example/send"; process.env.PANEL_WELCOME_WEBHOOK_URL = "https://panel.example/welcome";
 process.env.BOLIFY_API_KEY = "bk"; process.env.BOLIFY_ASSISTANT_ID = "usual"; process.env.BOLIFY_DIALER_ID = "dial"; process.env.BOLIFY_EARLY_CALL_ASSISTANT_ID = "early";
-process.env.RESEND_API_KEY = "rk"; process.env.EMAIL_FROM_ADDRESS = "hello@example.com"; process.env.TEST_NUMBERS = "9876543210";
+process.env.ANTHROPIC_API_KEY = "ak"; process.env.RESEND_API_KEY = "rk"; process.env.EMAIL_FROM_ADDRESS = "hello@example.com"; process.env.TEST_NUMBERS = "9876543210";
 const calls = []; let reply = () => ({ status: 200, body: { message_id: "w1" } });
 global.fetch = async (url, o) => { calls.push({ url: String(url), headers: o.headers, body: JSON.parse(o.body) }); const r = reply(String(url)); return new Response(JSON.stringify(r.body), { status: r.status }); };
-const send = require("../api/send"), status = require("../api/status");
+const write = require("../api/write"), send = require("../api/send"), status = require("../api/status");
 const run = async (h, { method = "POST", pw = "pw", body = {} } = {}) => { const out = {}; await h({ method, headers: { "x-demo-password": pw, host: "app.example" }, body }, { setHeader() {}, status(n) { out.code = n; return this; }, json(o) { out.body = o; return this; } }); return out; };
 const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao Bakery", email: "asha@example.com" };
 (async () => {
@@ -35,6 +35,18 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   c = calls.pop(); assert.equal(c.headers.authorization, "Bearer rk"); assert.deepEqual(c.body.to, ["asha@example.com"]); assert.ok(c.body.html.includes("lead=L1") && c.body.html.includes("header.png") && /STOP/.test(c.body.html));
   reply = () => ({ status: 200, body: { status: "error", message: "template not approved https://x.example/secret" } });
   r = await run(send, { body: { channel: "whatsapp", lead, parts: ["a", "b", "c"] } }); assert.equal(r.body.ok, false); assert.ok(!/https?:/.test(r.body.error), "no addresses in errors");
+  // Write with AI
+  reply = () => ({ status: 200, body: { content: [{ type: "text", text: '{"parts":["Namaste {name} ji, ek baat.","{business} ke liye ek chhota hint.","Jaanna hai? Yes dabaiye. ' + "x".repeat(300) + '"]}' }] } });
+  r = await run(write, { body: { channel: "whatsapp", stage: "awareness", day: 3, title: "Hint", language: "hinglish", extra: "festival" } });
+  assert.equal(r.body.ok, true); assert.equal(r.body.parts.length, 3); assert.ok(r.body.parts.every((p) => p.length <= 250), "parts cut to 250");
+  c = calls.pop(); assert.equal(c.headers["x-api-key"], "ak"); assert.ok(c.body.system.includes("Hinglish") && c.body.system.includes("festival") && c.body.system.includes("Hint"));
+  assert.ok(!/Asha|9876|asha@/.test(JSON.stringify(c.body)), "no lead details sent to the AI");
+  reply = () => ({ status: 200, body: { content: [{ type: "text", text: '{"subject":"Hello {name}","body":"Short note."}' }] } });
+  r = await run(write, { body: { channel: "email", stage: "awareness", day: 4 } }); assert.deepEqual([r.body.ok, r.body.subject], [true, "Hello {name}"]);
+  reply = () => ({ status: 200, body: { content: [{ type: "text", text: "no json" }] } });
+  r = await run(write, { body: { channel: "whatsapp", stage: "awareness", day: 1 } }); assert.equal(r.body.ok, false);
+  assert.equal((await run(write, { pw: "bad", body: { channel: "email", stage: "awareness", day: 4 } })).code, 401);
+  assert.equal((await run(write, { body: { channel: "email", stage: "nope", day: 4 } })).code, 400);
   delete process.env.DEMO_PASSWORD; assert.equal((await run(send, { body: { channel: "whatsapp", lead } })).code, 403, "no password set = nothing real");
   console.log("server checks passed");
 })().catch((e) => { console.error(e); process.exit(1); });

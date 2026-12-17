@@ -20,6 +20,7 @@ function status() {
     ai_call: !!(env("BOLIFY_API_KEY") || env("Bolify_API_KEY")),
     email: !!(env("RESEND_API_KEY") && env("EMAIL_FROM_ADDRESS")),
     early_script: !!env("BOLIFY_EARLY_CALL_ASSISTANT_ID"),
+    ai: !!env("ANTHROPIC_API_KEY"),
     test_only: env("TEST_NUMBERS") ? env("TEST_NUMBERS").split(",").filter((x) => x.trim()).length : 0,
   };
 }
