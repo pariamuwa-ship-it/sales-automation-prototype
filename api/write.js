@@ -29,23 +29,24 @@ function build(b) {
   ];
   if (b.style && b.style !== "usual") rules.push(`Style: ${String(b.style).slice(0, 40)}.`);
   if (b.extra) rules.push(`Extra instructions from the team: ${String(b.extra).slice(0, 500)}`);
-  if (ch === "whatsapp") rules.push("Write exactly 3 parts. Each part is one short paragraph of at most 230 characters, with no line breaks. Part 3 may end with a call to action (for example: Yes dabaiye). Emojis are fine, at most 2 per part.", 'Answer with JSON only, no other text: {"parts":["...","...","..."]}');
-  else rules.push("Write a subject line (at most 70 characters) and 2 to 3 short sentences for the note under a picture. The picture and the button come from the template, so do not describe them.", 'Answer with JSON only, no other text: {"subject":"...","body":"..."}');
+  const short = b.length !== "full";
+  if (ch === "whatsapp") rules.push(short ? "Write exactly 3 parts. Keep it SHORT: each part is one sentence of at most 90 characters, with no line breaks, easy to read at a glance. Part 3 ends with a short call to action (for example: Yes dabaiye). At most 1 emoji per part." : "Write exactly 3 parts. Each part is one short paragraph of at most 230 characters, with no line breaks. Part 3 may end with a call to action (for example: Yes dabaiye). Emojis are fine, at most 2 per part.", 'Answer with JSON only, no other text: {"parts":["...","...","..."]}');
+  else rules.push(short ? "Write a subject line (at most 60 characters) and ONE short sentence (at most 120 characters) for the note under a picture. The picture and the button come from the template, so do not describe them." : "Write a subject line (at most 70 characters) and 2 to 3 short sentences for the note under a picture. The picture and the button come from the template, so do not describe them.", 'Answer with JSON only, no other text: {"subject":"...","body":"..."}');
   return rules.join("\n");
 }
 
 const cut = (s, n) => { s = String(s || "").replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").trim(); if (s.length <= n) return s; const t = s.slice(0, n); const i = Math.max(t.lastIndexOf(". "), t.lastIndexOf("? "), t.lastIndexOf("! "), t.lastIndexOf(" ")); return (i > n * 0.5 ? t.slice(0, i) : t).trim(); };
 
-function parse(text, channel) {
+function parse(text, channel, full) {
   const m = String(text).match(/\{[\s\S]*\}/);
   if (!m) throw new Error("The AI did not answer in the expected form");
   const o = JSON.parse(m[0]);
   if (channel === "email") {
-    const subject = cut(o.subject, 70), body = cut(o.body, 400);
+    const subject = cut(o.subject, full ? 70 : 60), body = cut(o.body, full ? 400 : 140);
     if (!subject) throw new Error("The AI wrote no subject");
     return { subject, body };
   }
-  const parts = Array.isArray(o.parts) ? o.parts.map((p) => cut(p, 250)) : [];
+  const parts = Array.isArray(o.parts) ? o.parts.map((p) => cut(p, full ? 250 : 110)) : [];
   if (parts.length !== 3 || parts.some((p) => !p)) throw new Error("The AI did not write all 3 parts");
   return { parts };
 }
@@ -70,7 +71,7 @@ module.exports = async (req, res) => {
     const text = await r.text();
     if (!r.ok) return res.status(200).json({ ok: false, error: L.clean(`The AI answered ${r.status}. ${(() => { try { return JSON.parse(text).error.message; } catch { return ""; } })()}`) });
     const out = JSON.parse(text).content.map((c) => c.text || "").join("");
-    return res.status(200).json({ ok: true, ...parse(out, channel) });
+    return res.status(200).json({ ok: true, ...parse(out, channel, b.length === "full") });
   } catch (e) {
     return res.status(200).json({ ok: false, error: L.clean(e && e.name === "TimeoutError" ? "The AI did not answer in time" : e && e.message ? e.message : "Could not reach the AI") });
   }

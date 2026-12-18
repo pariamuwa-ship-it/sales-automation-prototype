@@ -129,6 +129,7 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
   <section class="panel" style="padding:12px;display:grid;gap:10px"><h3 style="margin:0">Write with AI</h3>
    <div class="form-grid">
     <div class="field"><label for="kLang">Language</label><select class="input" id="kLang"><option value="hinglish">Hinglish</option><option value="english">English</option><option value="hindi">Hindi</option><option value="marathi">Marathi</option></select></div>
+    <div class="field"><label for="kLen">Length</label><select class="input" id="kLen"><option value="short">Short (one line each)</option><option value="full">Longer</option></select></div>
     <div class="field"><label for="kStyle">Style</label><select class="input" id="kStyle"><option value="usual">Usual</option><option value="funny">Funny</option><option value="warm">Warm</option><option value="professional">Professional</option><option value="direct">Direct</option></select></div></div>
    <div class="field"><label for="kExtra">Extra instructions (optional)</label><input class="input" id="kExtra" maxlength="300" placeholder="For example: mention festival season"></div>
    <p class="hint" id="kAiMsg" style="margin:0" hidden></p>
@@ -572,10 +573,10 @@ function kPreview(){
   $('kPrev').innerHTML=`<h3 style="margin:0 0 6px">Preview</h3><div class="cardprev"><div class="wa-bubble"><img src="header.png" alt="" style="width:100%;border-radius:8px;display:block;margin-bottom:8px">Hello ${nm},\n\n${ps.map(p=>esc(f(p))||'<i class="hint">(empty)</i>').join('\n\n')}<div class="wa-btn2"><span>Yes</span><span>No</span></div></div></div>`}
  else if(c.ch==='email'){$('kPrev').innerHTML=`<h3 style="margin:0 0 6px">Preview</h3><div class="cardprev"><b>${esc(f($('kS')?$('kS').value:''))||'<i class="hint">No subject yet</i>'}</b><p class="hint" style="margin:6px 0 0">The email shows a picture for the service the lead needs. Clicking it opens the web app with the lead's code.</p></div>`}
  else $('kPrev').innerHTML=''}
-function openCard(k,keep){ck=k;const c=S.cards[k];const o=keep?[$('kLang').value,$('kStyle').value,$('kExtra').value]:null;$('kTitle').textContent=c.title;$('kSub').textContent=`${CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;
+function openCard(k,keep){ck=k;const c=S.cards[k];const o=keep?[$('kLang').value,$('kStyle').value,$('kExtra').value,$('kLen').value]:null;$('kTitle').textContent=c.title;$('kSub').textContent=`${CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;
  $('kBody').innerHTML=`<div class="field"><label for="kT">Card name</label><input class="input" id="kT" value="${esc(c.title)}"></div>${c.ch==='email'?`<div class="field"><label for="kS">Subject line</label><input class="input" id="kS" value="${esc(c.subject)}"></div><div class="field"><label for="kB">Note</label><textarea class="input" id="kB" rows="4">${esc(c.body)}</textarea></div>`:(c.parts||['']).map((p,i)=>`<div class="field"><label for="kP${i}">${c.ch==='whatsapp'?`Part ${i+1}`:'Message'}</label><textarea class="input" id="kP${i}" rows="3" maxlength="250">${esc(p)}</textarea>${c.ch==='whatsapp'?'<span class="hint">Up to 250 letters</span>':''}</div>`).join('')}
  <div class="field"><label for="kSt">Status</label><select class="input" id="kSt"><option value="draft">Draft</option><option value="in_review">In review</option><option value="approved">Approved</option></select><span class="hint">Use {name} and {business}: they are filled in for each lead.</span></div>`;
- $('kSt').value=c.status==='missing'?'draft':c.status;if(o){$('kLang').value=o[0];$('kStyle').value=o[1];$('kExtra').value=o[2]}else{$('kAiMsg').hidden=true;$('kExtra').value=''}
+ $('kSt').value=c.status==='missing'?'draft':c.status;if(o){$('kLang').value=o[0];$('kStyle').value=o[1];$('kExtra').value=o[2];$('kLen').value=o[3]}else{$('kAiMsg').hidden=true;$('kExtra').value=''}
  $('kBody').oninput=kPreview;kPreview();if(!$('dlgCard').open)$('dlgCard').showModal()}
 
 /* campaign plan */
@@ -762,7 +763,7 @@ $('fNew').onsubmit=e=>{e.preventDefault();const ch=$('nCh').value,st=$('nSt').va
  S.tl[st][d]=[...a,ch];tdraft=null;ensureCards();$('dlgNew').close();ctab=ch;ev('system',`${SL[st]} Day ${d} ${CHL[ch]} added to the Timeline`);commit();viewContent();renderNav();openCard(cardKey(ch,st,d))};
 async function aiCard(k){
  const c=S.cards[k];
- const r=await api('write',{channel:c.ch,stage:c.stage,day:c.day,title:c.title,language:$('kLang').value,style:$('kStyle').value,extra:$('kExtra').value.trim()});
+ const r=await api('write',{channel:c.ch,stage:c.stage,day:c.day,title:c.title,language:$('kLang').value,style:$('kStyle').value,length:$('kLen').value,extra:$('kExtra').value.trim()});
  if(!r.ok)throw new Error(r.error||'The AI could not write it');
  if(c.ch==='email'){c.subject=r.subject;c.body=r.body}else c.parts=r.parts;
  return r}
