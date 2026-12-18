@@ -31,3 +31,6 @@ In **Content plan**, open a card and press **Write with AI** (pick language and 
 
 ## Files
 `public/index.html` is the whole page. `api/send.js` sends one WhatsApp message, call or email. `api/write.js` writes a card with Claude. `api/status.js` tells the page which channels are connected. `public/header.png` is the picture used in WhatsApp and email.
+
+## Look and feel
+The screens use the same styles, colours, icons and layout as the Amuwa Sales Admin (`public/css`, `public/icons.js`, `public/logo.png` are copies). The sample data and the flow engine are the prototype's own; nothing here reads or changes the main project.
