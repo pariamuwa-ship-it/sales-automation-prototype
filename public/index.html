@@ -319,7 +319,7 @@ function seed(){
  S.events.sort((a,b)=>a.at-b.at);}
 
 function init(){S=load();if(!S){S=blank();ensureCards();seed();live=false;tick()}
- else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){if(s.status==='sending'){s.status='failed';s.note='The page was closed while sending. Check before trying again.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}}
+ else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){if(s.status==='sending'){s.status='failed';s.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}}
  S.lastTick=now();ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
 
 
@@ -789,7 +789,7 @@ setInterval(pollReplies,10000);setTimeout(pollReplies,3000);
 /* new version check: when a new deploy is live, the page reloads itself (saved data is kept in this browser) */
 let verSeen=null,verPending=false;
 async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
-function busyNow(){const a=document.activeElement;return !!document.querySelector('dialog[open]')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
+function busyNow(){const a=document.activeElement;return S.leads.some(l=>l.steps.some(x=>x.status==='sending'))||!!document.querySelector('dialog[open]')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 async function verCheck(){const v=await verNow();if(v===null||!v.replace(/\|/g,''))return;if(verSeen===null){verSeen=v;return}
  if(v!==verSeen){if(!busyNow()){save();location.reload()}else if(!verPending){verPending=true;toast('A new version is ready. It loads when you close the open window.','system')}}}
 setInterval(()=>{verCheck().then(()=>{if(verPending&&!busyNow()){save();location.reload()}})},30000);verCheck();
