@@ -740,6 +740,13 @@ window.addEventListener('hashchange',show);
 $('pwSkip').onclick=()=>{$('dlgPw').close();SERVER='password';REAL={};refreshBand()};
 $('fPw').onsubmit=async e=>{e.preventDefault();PW=$('pwIn').value;try{localStorage.setItem('amuwa_proto_pw',PW)}catch(x){}await loadStatus();if(SERVER==='ok'||SERVER==='nopw'){$('dlgPw').close();if(cur==='campaigns')viewCampaigns()}else $('pwErr').hidden=false};
 window.addEventListener('beforeunload',save);
+/* new version check: when a new deploy is live, the page reloads itself (saved data is kept in this browser) */
+let verSeen=null,verPending=false;
+async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
+function busyNow(){const a=document.activeElement;return !!document.querySelector('dialog[open]')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
+async function verCheck(){const v=await verNow();if(v===null||!v.replace(/\|/g,''))return;if(verSeen===null){verSeen=v;return}
+ if(v!==verSeen){if(!busyNow()){save();location.reload()}else if(!verPending){verPending=true;toast('A new version is ready. It loads when you close the open window.','system')}}}
+setInterval(()=>{verCheck().then(()=>{if(verPending&&!busyNow()){save();location.reload()}})},30000);verCheck();
 show();refresh();loadStatus();
 let ticks=0;setInterval(()=>{S.lastTick=now();if(++ticks%10===0)save();if(tick())commit();document.querySelectorAll('[data-due]').forEach(e=>e.textContent=cd(+e.dataset.due))},1000);
 }
