@@ -26,6 +26,13 @@ Safety: without `DEMO_PASSWORD` nothing real is sent. Set `TEST_NUMBERS` (10-dig
 ## Writing cards with AI
 In **Content plan**, open a card and press **Write with AI** (pick language and style, add extra instructions if you like). It writes the words as a draft for you to read, edit and approve. **Write empty cards with AI** fills every empty card of the open channel (for example a new day you added on the Timeline). Needs `ANTHROPIC_API_KEY` in Vercel (make a new key for this app). Only the card's stage, day and title go to the AI, never a lead's name, number or email. Each card costs a few paise.
 
+## Replies from WhatsApp (Yes / No / Stop)
+When someone taps **Yes** on a message, the lead moves to the next stage and the old stage's waiting messages stop (**No** stops the pushes, **Stop** opts out). The panel sends replies to `/api/reply?key=<REPLY_SECRET>`; the page asks `/api/replies` every 10 seconds and applies them with the same rules as the buttons in the lead panel. Setup, once:
+1. Vercel project of this app > Storage > add **Upstash Redis** (free; it sets its own variables).
+2. Add `REPLY_SECRET` (a long random value you make up) and redeploy.
+3. In the WhatsApp panel add `https://<this app>/api/reply?key=<REPLY_SECRET>` as an **extra** place replies are sent. Keep the main app's address as it is.
+Replies are kept for 24 hours and only apply to leads added in this prototype. Sample leads are never touched.
+
 ## Checks
 `npm test` checks the server (password, test list, the exact messages sent). Locally: `node dev-server.js`.
 
