@@ -135,7 +135,16 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
    <div><button type="button" class="btn" id="kAi">Write with AI</button></div></section>
   <section id="kPrev"></section>
  </div>
- <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><span class="grow"></span><button class="btn primary">Save</button></div>
+ <div class="dlg-f"><button type="button" class="btn danger" id="kDel">Remove card</button><button type="button" class="btn" id="kClear">Clear the words</button><span class="grow"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div>
+</form></dialog>
+
+<dialog class="modal" id="dlgNew"><form id="fNew" class="dlg">
+ <div class="dlg-h"><div class="t"><h2>Add content</h2><p>Adds a message to the Timeline and an empty card to write and approve.</p></div><button type="button" class="x" data-close aria-label="Close"></button></div>
+ <div class="dlg-b" style="display:grid;gap:12px">
+  <div class="field"><label for="nCh">Channel</label><select class="input" id="nCh"><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="rcs">RCS</option></select></div>
+  <div class="field"><label for="nSt">Stage</label><select class="input" id="nSt"><option value="awareness">Awareness</option><option value="conversation">Engagement</option><option value="conversion">Qualification</option></select></div>
+  <div class="field"><label for="nDay">Day</label><select class="input" id="nDay"></select><span class="hint" id="nHint">Days run in order, 2 minutes apart in this prototype.</span></div></div>
+ <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><span class="grow"></span><button class="btn primary">Add</button></div>
 </form></dialog>
 
 <dialog class="modal" id="dlgPw"><form id="fPw" class="dlg">
@@ -537,12 +546,13 @@ function viewContent(){
  const written=cards.filter(c=>c.status!=='missing').length;
  const lbl=chs.find(c=>c[0]===ctab)[1];
  const rows=STAGES.filter(st=>cards.some(c=>c.stage===st)).map(st=>`<tr><th scope="row">${SL[st]}</th>${days.map(d=>{const c=cards.find(x=>x.stage===st&&x.day===d);return c?`<td><button type="button" class="pg-slot ${c.status}" data-k="${c.k}" title="${esc(c.title)} · ${STATUS[c.status]}"><span>${esc(c.title)}</span><small>${STATUS[c.status]}</small></button></td>`:`<td><span class="pg-none" aria-hidden="true">·</span></td>`}).join('')}</tr>`).join('');
- $('view').innerHTML=`${head('Content plan',`<button class="btn" id="wrAll">${ic('edit')} Write empty cards with AI</button><button class="btn" id="apAll">${ic('check')} Approve all ready cards</button>`)}
+ $('view').innerHTML=`${head('Content plan',`<button class="btn primary" id="addCard">${ic('plus')} Add content</button><button class="btn" id="wrAll">${ic('edit')} Write empty cards with AI</button><button class="btn" id="apAll">${ic('check')} Approve all ready cards</button>`)}
  <p class="hint" style="margin:0 0 12px">Messages for every day of the Timeline. A day whose card is not approved is held for that lead until you approve it.</p>
  <nav class="stage-tabs" id="ctabs" aria-label="Channels">${chs.map(c=>`<button data-c="${c[0]}" aria-pressed="${ctab===c[0]}">${c[1]}</button>`).join('')}</nav>
  <section class="panel enter pg" aria-label="${lbl} plan"><div class="pg-head"><b>${ic(chs.find(c=>c[0]===ctab)[2])}${lbl}</b><span class="hint">${written} of ${cards.length} written</span><span class="pg-key" aria-label="Colours"><i class="pg-dot missing"></i>Empty <i class="pg-dot draft"></i>Draft <i class="pg-dot in_review"></i>In review <i class="pg-dot approved"></i>Approved</span></div>
  ${cards.length?`<div class="table-wrap"><table class="pg-table"><thead><tr><th scope="col">Stage</th>${days.map(d=>`<th scope="col">Day ${d}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p class="hint" style="margin:10px 0 0">Click a slot to write, edit or approve it. Add days on the Timeline.</p>`:`<p class="hint">No ${lbl} days are on the Timeline. Add some there.</p>`}</section>`;
  $('ctabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ctab=b.dataset.c;viewContent();renderNav()});
+ $('addCard').onclick=()=>{$('nCh').value=ctab;$('dlgNew').showModal()};
  $('wrAll').onclick=async()=>{
   if(SERVER!=='ok'){toast('Enter the password first (Campaign plan > Change password)','close');return}
   const todo=cards.filter(c=>c.status==='missing');
@@ -740,6 +750,16 @@ $('fCard').onsubmit=e=>{e.preventDefault();const c=S.cards[ck];c.title=$('kT').v
  const st=$('kSt').value;const ok=c.ch==='whatsapp'?c.parts.every(p=>p):c.ch==='email'?!!c.subject:!!c.parts[0];
  if(st==='approved'&&!ok){toast(c.ch==='whatsapp'?'Write all 3 parts before approving':'Write the words before approving','close');return}
  c.status=st;$('dlgCard').close();ev('system',`Card ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} saved as ${st.replace('_',' ')}`);commit()};
+$('kDel').onclick=()=>{const c=S.cards[ck];if(!c)return;
+ if(c.stage==='awareness'&&c.day===1&&c.ch==='whatsapp'){toast('Awareness Day 1 on WhatsApp starts the flow, so it stays. Use Clear the words and write a new message.','close');return}
+ if(!confirm(`Remove ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} from the Timeline? Leads already running keep their waiting steps.`))return;
+ const a=(S.tl[c.stage][c.day]||[]).filter(x=>x!==c.ch);if(a.length)S.tl[c.stage][c.day]=a;else delete S.tl[c.stage][c.day];
+ tdraft=null;$('dlgCard').close();ev('system',`${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} removed from the Timeline`);toast('Card removed','system');commit()};
+$('kClear').onclick=()=>{const c=S.cards[ck];if(!c)return;$('kBody').querySelectorAll('textarea,input').forEach(i=>{if(i.id!=='kT')i.value=''});$('kSt').value='draft';kPreview()};
+$('nDay').innerHTML=Array.from({length:21},(_,i)=>`<option value="${i+1}">Day ${i+1}</option>`).join('');
+$('fNew').onsubmit=e=>{e.preventDefault();const ch=$('nCh').value,st=$('nSt').value,d=+$('nDay').value;
+ const a=S.tl[st][d]||[];if(a.includes(ch)){toast('That day already has this channel','close');return}
+ S.tl[st][d]=[...a,ch];tdraft=null;ensureCards();$('dlgNew').close();ctab=ch;ev('system',`${SL[st]} Day ${d} ${CHL[ch]} added to the Timeline`);commit();viewContent();renderNav();openCard(cardKey(ch,st,d))};
 async function aiCard(k){
  const c=S.cards[k];
  const r=await api('write',{channel:c.ch,stage:c.stage,day:c.day,title:c.title,language:$('kLang').value,style:$('kStyle').value,extra:$('kExtra').value.trim()});
