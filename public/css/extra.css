@@ -297,3 +297,93 @@ a.copy-btn { text-decoration: none; display: inline-flex; align-items: center; }
   .tl-ch span { display: none; }
   .tl-ch { padding: 6px 9px; }
 }
+
+/* Add lead dialog (17 Dec): one question at a time, big type, taps instead of typing. */
+.al-wiz { display: grid; gap: 14px; min-height: 300px; align-content: start; }
+.al-dots { display: flex; gap: 6px; }
+.al-dots i { width: 24px; height: 4px; border-radius: 4px; background: var(--line-2); transition: background .2s; }
+.al-dots i.on { background: var(--ink-2); }
+.al-step { display: grid; gap: 4px; padding-top: 14px; animation: alIn .18s ease-out; }
+@keyframes alIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.al-q { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 700; color: var(--ink); }
+.al-s { margin: 0 0 14px; font-size: 13.5px; color: var(--muted); }
+.al-big { width: 100%; box-sizing: border-box; border: 0; border-bottom: 2px solid var(--ink-2); background: transparent; color: var(--ink); font: inherit; font-size: 22px; padding: 8px 2px; outline: 0; border-radius: 0; }
+.al-big::placeholder { color: var(--muted); opacity: .7; }
+.al-big:focus { border-bottom-color: var(--accent, #c8841a); }
+.al-small { font-size: 16px; }
+.al-two { display: grid; gap: 18px; }
+.al-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.al-chips button { padding: 9px 15px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.al-chips button:hover { border-color: var(--ink-2); }
+.al-chips button.on { background: var(--ink-2); color: var(--surface); border-color: var(--ink-2); }
+.al-sum { display: grid; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.al-sum button { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.al-sum button:last-child { border-bottom: 0; }
+.al-sum button:hover { background: var(--surface-2); }
+.al-sum span { color: var(--muted); }
+.al-sum b { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.al-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
+.al-go { display: inline-flex; align-items: center; gap: 14px; }
+.al-back, .al-skip { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.al-next { border: 0; border-radius: 12px; padding: 11px 22px; background: var(--ink-2); color: var(--surface); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.al-next:disabled { opacity: .6; }
+
+/* Lead source cards: one soft colour each (owner, 17 Dec) */
+.src-card.tint { background: color-mix(in srgb, var(--c) 9%, var(--surface)); box-shadow: none; border: 1px solid color-mix(in srgb, var(--c) 20%, transparent); }
+.src-card.tint .src-ic { background: var(--c) !important; color: #fff !important; }
+.src-card.tint .src-name { color: color-mix(in srgb, var(--c) 78%, var(--ink)); }
+
+/* Content plan: calmer top row (17 Dec). Extra actions sit in one "..." menu; storage is one small line. */
+.more-menu { position: relative; }
+.more-menu > summary { list-style: none; cursor: pointer; padding: 8px 12px; }
+.more-menu > summary::-webkit-details-marker { display: none; }
+.more-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 190px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--pop); padding: 6px; display: flex; flex-direction: column; }
+.more-pop button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-xs); font-size: 13.5px; color: var(--ink); }
+.more-pop button:hover { background: var(--surface-2); }
+.more-pop button.danger { color: var(--bad); }
+.cp-meter { justify-content: flex-end; margin: -4px 0 6px; font-size: 12px; color: var(--muted); }
+.cp-meter .src-bar { width: 70px; height: 5px; }
+.cp-meter b { font-weight: 600; color: var(--ink-2); }
+
+/* Calendar: clearer grid, soft channel colours (owner, 17 Dec: "not easily visible"; nothing vibrant) */
+.cal { gap: 0; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-md); overflow: hidden; }
+.cal-h { background: var(--surface-2); border-bottom: 1px solid var(--line-2); text-align: left; padding: 9px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); }
+.cal-d { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-height: 96px; padding: 7px 8px; gap: 5px; }
+.cal-d:nth-child(7n) { border-right: 0; }
+.cal-d.off { background: var(--surface-2); opacity: .5; }
+.cal-n { font-size: 13px; font-weight: 700; color: var(--ink); }
+.cal-chip { --c: var(--brand-2); background: color-mix(in srgb, var(--c) 10%, var(--surface)); border: 0; border-left: 3px solid var(--c); border-radius: 6px; padding: 4px 7px; color: var(--ink); font-size: 12px; }
+.cal-chip[data-channel="whatsapp"] { --c: #3F7D5A; } .cal-chip[data-channel="email"] { --c: #A8742A; } .cal-chip[data-channel="rcs"] { --c: #7A5A86; }
+.cal-chip[data-channel="meta_ads"] { --c: #3F6A94; } .cal-chip[data-channel="ai_call"], .cal-chip[data-channel="call"] { --c: #2F7F82; }
+.cal-chip:hover, .cal-chip[aria-selected="true"] { background: color-mix(in srgb, var(--c) 20%, var(--surface)); }
+
+/* Plan grid: softer slots, same four meanings */
+.pg-slot { border-radius: var(--r-sm); border-color: transparent; }
+.pg-slot.approved { background: color-mix(in srgb, var(--good) 14%, var(--surface)); }
+.pg-slot.in_review { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); }
+.pg-slot.draft { background: color-mix(in srgb, var(--info) 12%, var(--surface)); }
+.pg-table th[scope="row"] { color: var(--ink); font-weight: 600; }
+
+/* Leads > Report (17 Dec) */
+.rp-bar { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 0 0 14px; }
+.rp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rp-chip { border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 6px 13px; font-size: 13px; cursor: pointer; font-family: inherit; }
+.rp-chip[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+.rp-dates { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.rp-dates .input { width: auto; padding: 6px 8px; }
+.rp-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .rp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rp-card { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: var(--r); background: color-mix(in srgb, var(--c) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 20%, transparent); }
+.rp-l { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 78%, var(--ink)); }
+.rp-v { font-size: 32px; font-weight: 700; line-height: 1.15; margin-top: 4px; }
+.rp-n { font-size: 12px; color: var(--muted); }
+.rp-tr { height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 8%, transparent); margin-top: 10px; overflow: hidden; }
+.rp-tr i { display: block; height: 100%; background: var(--c); border-radius: 3px; }
+.rp-total { margin: 10px 2px 14px; color: var(--muted); font-size: 13px; }
+.rp-total b { color: var(--ink); }
+.rp-table { width: 100%; border-collapse: collapse; }
+.rp-table th, .rp-table td { padding: 10px 12px; text-align: left; border-top: 1px solid var(--line); font-size: 13.5px; }
+.rp-table thead th { border-top: 0; font-size: 12px; color: var(--muted); font-weight: 600; }
+.rp-table .num { text-align: right; }
+.rp-table tbody th { font-weight: 600; }
+.rp-table tbody th { color: var(--ink); }

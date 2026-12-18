@@ -117,7 +117,7 @@ Rohan Bhosale,9000011201,Bhosale Mobiles,Pune
 Kiran More,9000011202,More Opticals,Nashik
 Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
   <input type="file" id="cFile" accept=".csv,text/csv" aria-label="CSV file">
-  <div class="field"><label for="cStage">Start this list at</label><select class="input" id="cStage"><option value="awareness">Awareness</option><option value="conversation">Conversation</option><option value="conversion">Conversion</option></select></div>
+  <div class="field"><label for="cStage">Start this list at</label><select class="input" id="cStage"><option value="awareness">Awareness</option><option value="conversation">Engagement</option><option value="conversion">Qualification</option></select></div>
  </div>
  <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><span class="grow"></span><button class="btn primary">Upload</button></div>
 </form></dialog>
@@ -155,7 +155,7 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
 {
 const KEY='amuwa_sales_proto_v1';
 const STAGES=['awareness','conversation','conversion'];
-const SL={awareness:'Awareness',conversation:'Conversation',conversion:'Conversion'};
+const SL={awareness:'Awareness',conversation:'Engagement',conversion:'Qualification'};
 const CH=['whatsapp','ai_call','email','rcs','meta','crocodial'];
 const CHL={whatsapp:'WhatsApp',ai_call:'AI call',email:'Email',rcs:'RCS',meta:'Meta Ads',crocodial:'Crocodial call',reply:'Reply',close:'Close check',system:'System'};
 const SENDS={whatsapp:1,ai_call:1,email:1};
@@ -256,8 +256,8 @@ function applyReply(l,kind,text,t){
  if(kind==='no'){l.noCount=(l.noCount||0)+1;ev('reply',`${l.name} said No (${l.noCount})`,l,t,'reply');if(l.noCount>=2){closeLead(l,'Said no twice',t)}else{l.eng='unengaged';hist(l,'Said no once: Unengaged, messages continue',t)}return}
  if(kind==='unclear'){l.attention=true;ev('reply',`${l.name} sent an unclear reply: needs your decision`,l,t,'reply');if(l.eng!=='engaged'){l.eng='review';hist(l,'Unclear reply: Needs review, nothing is sent until a person decides',t)}else hist(l,'Unclear reply flagged; stays Engaged',t);return}
  if(kind==='yes'){l.attention=true;l.eng='engaged';ev('reply',`${l.name} replied Yes`,l,t,'reply');
-  if(l.stage==='awareness'){ev('stage',`${l.name} moved to Conversation`,l,t,'reply');startStage(l,'conversation',t)}
-  else if(l.stage==='conversation'&&sentIn(l,'conversation')>0){ev('stage',`${l.name} moved to Conversion`,l,t,'reply');startStage(l,'conversion',t)}
+  if(l.stage==='awareness'){ev('stage',`${l.name} moved to Engagement`,l,t,'reply');startStage(l,'conversation',t)}
+  else if(l.stage==='conversation'&&sentIn(l,'conversation')>0){ev('stage',`${l.name} moved to Qualification`,l,t,'reply');startStage(l,'conversion',t)}
   else hist(l,'Positive reply noted',t)}}
 
 function execute(l,s,t){
@@ -384,10 +384,11 @@ const ic=n=>`<span class="icn" aria-hidden="true">${(window.ICONS||{})[n]||''}</
 const initials=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';
 const head=(title,tools)=>`<div class="page-head enter"><h1>${esc(title)}</h1>${tools?`<div class="head-tools">${tools}</div>`:''}</div>`;
 const STATUS={approved:'Approved',draft:'Draft',in_review:'In review',missing:'Empty'};
-const NAVG=[['Pipeline',[['leads','Leads','kanban']]],['Outreach',[['content','Content plan','doc'],['campaigns','Campaign plan','cal'],['timeline','Timeline','loop']]],['Insights',[['analytics','Analytics reports','chart']]],['Setup',[['services','Services','grid'],['integrations','Integrations','plug']]]];
-const TITLES={leads:'Leads',content:'Content plan',campaigns:'Campaign plan',timeline:'Timeline',analytics:'Analytics reports',services:'Services',integrations:'Integrations'};
+const NAVG=[['Pipeline',[['leads','Leads','kanban'],['report','Report','chart']]],['Outreach',[['content','Content plan','doc'],['campaigns','Campaign plan','cal'],['timeline','Timeline','loop']]],['Insights',[['analytics','Analytics reports','chart']]],['Setup',[['services','Services','grid'],['integrations','Integrations','plug']]]];
+const TITLES={leads:'Leads',report:'Report',content:'Content plan',campaigns:'Campaign plan',timeline:'Timeline',analytics:'Analytics reports',services:'Services',integrations:'Integrations'};
 const CHICON={whatsapp:'msg',ai_call:'phone',email:'mail',rcs:'rcs',meta:'meta',crocodial:'phone',reply:'user',close:'x'};
 const SRCICON={meta_ads:'meta',whatsapp:'msg',rcs:'rcs',email:'mail',ai_call:'phone',telecaller:'phone',web_app:'grid',website:'web',manual:'upload',csv:'upload'};
+const TINT={meta_ads:'#3F6A94',whatsapp:'#3F7D5A',rcs:'#7A5A86',email:'#A8742A',ai_call:'#2F7F82',telecaller:'#B05F46',web_app:'#5A66A6',website:'#6E7A55',manual:'#7A6650',csv:'#7A6650'};
 const STAGEPILL={awareness:'info',conversation:'warn',conversion:'good',closed:'bad',onboarded:'good'};
 let navHtml='',srcOpen=true;
 try{if(localStorage.getItem('amuwa.sources.open')==='0')srcOpen=false}catch(e){}
@@ -423,7 +424,7 @@ function matches(l,ignoreStage){
  return true}
 
 /* leads */
-const STAGE_INFO={awareness:['Awareness contacts','Leads we have reached out to who have not replied yet.'],conversation:['Conversation','Leads who replied or used the web app. Talk to them.'],conversion:['Conversion','Leads ready to buy. They have not paid yet.'],onboarded:['Onboarded','Leads who paid. No more messages go to them.'],review:['Needs review','Their reply is not clearly a yes or a no, so nothing is sent until you decide.'],closed:['Closed','Leads who said no, opted out or never replied.']};
+const STAGE_INFO={awareness:['Awareness contacts','Leads we have reached out to who have not replied yet.'],conversation:['Engagement','Leads who replied or used the web app. Talk to them.'],conversion:['Qualification','Leads ready to buy. They have not paid yet.'],onboarded:['Onboarded','Leads who paid. No more messages go to them.'],review:['Needs review','Their reply is not clearly a yes or a no, so nothing is sent until you decide.'],closed:['Closed','Leads who said no, opted out or never replied.']};
 function viewLeads(){
  $('view').innerHTML=`${head('Leads',`<button class="btn" id="bAdd">${ic('plus')} Add lead</button><button class="btn primary" id="bCsv">${ic('upload')} Upload CSV</button>`)}
  <p class="hint" style="margin:0 0 12px">Add a lead and start the flow: WhatsApp goes at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then every next step of the Timeline, ${ivLabel()} apart. Make the lead reply with the buttons in their panel.</p>
@@ -451,14 +452,14 @@ function updLeads(){
  $('srcClr').hidden=!filt.src;
  $('srcs').innerHTML=!srcOpen?'':`<div class="src-strip">${cards.map(([k,n,isCh,on])=>{
   const dot=`<span style="width:8px;height:8px;border-radius:8px;flex:none;margin-left:3px;background:${on===0?'var(--warn)':'var(--good)'}"></span>`;
-  const top=`<span style="display:flex;align-items:center;gap:6px;width:100%"><span class="src-ic" style="width:24px;height:24px;flex:none">${ic(SRCICON[k])}</span><b class="src-name" style="font-size:13px;line-height:1.15;flex:1;min-width:0">${n}</b>${dot}</span>`;
+  const top=`<span style="display:flex;align-items:center;gap:6px;width:100%"><span class="src-ic" style="width:26px;height:26px;flex:none">${ic(SRCICON[k])}</span><b class="src-name" style="font-size:13px;line-height:1.15;flex:1;min-width:0">${n}</b>${dot}</span>`;
   const val=isCh?chan(k):cnt(k);
   const sub=isCh?(k==='email'?'emails sent':'calls made'):on===0?'not connected':wk(k)>0?`+${wk(k)} week`:'';
   const body=`${top}<span style="display:flex;align-items:baseline;gap:6px"><span class="src-v num" style="font-size:19px">${val}</span><small class="hint" style="font-size:11px">${sub}</small></span>`;
   const sel=!isCh&&filt.src===k;
-  return `<div class="panel src-card${sel?' on':''}" style="padding:9px 11px;gap:3px">${isCh?`<div style="display:flex;flex-direction:column;gap:2px;width:100%">${body}</div>`:`<button type="button" data-src="${k}" aria-pressed="${sel}">${body}</button>`}</div>`}).join('')}</div>`;
+  return `<div class="panel src-card tint${sel?' on':''}" style="--c:${TINT[k]||'#7A6650'};padding:9px 11px;gap:3px">${isCh?`<div style="display:flex;flex-direction:column;gap:2px;width:100%">${body}</div>`:`<button type="button" data-src="${k}" aria-pressed="${sel}">${body}</button>`}</div>`}).join('')}</div>`;
  $('srcs').querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{filt.src=filt.src===b.dataset.src?'':b.dataset.src;updLeads()});
- const tabs=[['awareness','Awareness'],['conversation','Conversation'],['conversion','Conversion'],['onboarded','Onboarded'],['review','Needs review'],['closed','Closed']];
+ const tabs=[['awareness','Awareness'],['conversation','Engagement'],['conversion','Qualification'],['onboarded','Onboarded'],['review','Needs review'],['closed','Closed']];
  $('tabs').innerHTML=tabs.map(([k,n])=>`<button aria-pressed="${filt.stage===k}" data-t="${k}">${n} <span class="num">${S.leads.filter(l=>matches(l,true)&&(k==='review'?l.eng==='review'&&l.stage!=='closed':tabOf(l)===k)).length}</span></button>`).join('');
  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt.stage=b.dataset.t;updLeads()});
  $('stT').textContent=STAGE_INFO[filt.stage][0];$('stD').textContent=STAGE_INFO[filt.stage][1];
@@ -520,7 +521,7 @@ function renderPanel(){
  d.querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{const s=l.steps.find(x=>x.id===b.dataset.retry);if(s){s.status='waiting';s.dueAt=now();s.note='';s.tries=0;commit()}});
  d.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const a=b.dataset.act,t=now();
   if(a==='skip'){const s=nextStep(l);if(s){s.dueAt=t;}}
-  if(a==='interested'){l.eng='engaged';hist(l,'A person decided: Interested',t);if(l.stage==='awareness'){ev('stage',`${l.name} moved to Conversation`,l,t,'reply');startStage(l,'conversation',t)}}
+  if(a==='interested'){l.eng='engaged';hist(l,'A person decided: Interested',t);if(l.stage==='awareness'){ev('stage',`${l.name} moved to Engagement`,l,t,'reply');startStage(l,'conversation',t)}}
   if(a==='notyet'){l.eng='unengaged';hist(l,'A person decided: Not interested yet. Messages continue.',t)}
   if(a==='back'){l.eng='unengaged';hist(l,'Moved back to Awareness by a person',t);startStage(l,'awareness',t)}
   if(a==='reopen'){l.stage=l.prevStage&&l.prevStage!=='closed'?l.prevStage:'awareness';l.closedReason='';l.noCount=0;hist(l,'Reopened by a person',t);startStage(l,l.stage,t)}
@@ -586,7 +587,7 @@ function viewCampaigns(){
  <section class="panel enter row-list" aria-label="Batches"><div class="panel-h"><h2>Batches</h2></div>${S.batches.map(b=>{const n=S.leads.filter(l=>l.batch===b.id).length;return`<div class="row-item"><div class="ri-main"><b>${esc(b.name)}</b><small class="hint" style="display:block">${n} lead${n===1?'':'s'}${b.startStage&&b.startStage!=='awareness'?` · starts at ${SL[b.startStage]}`:''}</small></div>${b.kind==='drip'?'<span class="pill plain">Automatic</span>':b.kind==='upload'?'<span class="pill plain">Upload</span>':'<span class="pill plain">Monthly</span>'}<span class="pill ${b.triggered?'good':'warn'}">${b.triggered?'Running':'Not triggered'}</span>${b.kind==='upload'&&!b.triggered?`<button class="btn sm primary" data-trig="${b.id}" ${n?'':'disabled'}>Trigger</button>`:''}</div>`}).join('')}</section>
  <section class="panel enter row-list" aria-label="Real sending"><div class="panel-h"><h2>Real sending</h2></div>${real.map(([k,n,d])=>`<div class="row-item"><span class="src-ic">${ic(CHICON[k])}</span><div class="ri-main"><b>${n}</b><small class="hint" style="display:block">${d}</small></div><span class="pill ${onK(k)?'good':'plain'}">${k==='reply'?(onK(k)?'Connected':'Use the buttons in the lead panel'):(onK(k)?'Real':'Simulated')}</span></div>`).join('')}
   <div class="panel-b"><p class="hint" style="margin:0">${SERVER==='ok'?(REAL._info&&REAL._info.test_only?`Only ${REAL._info.test_only} test number${REAL._info.test_only>1?'s':''} get real messages.`:'Any number you add gets real messages. Use your own numbers.'):'Connect the keys in Vercel (see the README) to turn real sending on.'} The 13 sample leads are never sent anything.</p><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="bPw">Change password</button><button class="btn" id="bRecheck">Check connection again</button></div></div></section>
- <section class="panel enter"><div class="panel-h"><h2>AI call scripts</h2></div><div class="panel-b"><p style="margin:0">Awareness calls before Day 10 use the <b>questions script</b>; Day 10 and later, and every Conversation or Conversion call, use the <b>usual script</b>. In the simulation a call is answered about two times in three.</p></div></section>
+ <section class="panel enter"><div class="panel-h"><h2>AI call scripts</h2></div><div class="panel-b"><p style="margin:0">Awareness calls before Day 10 use the <b>questions script</b>; Day 10 and later, and every Engagement or Qualification call, use the <b>usual script</b>. In the simulation a call is answered about two times in three.</p></div></section>
  <section class="panel enter"><div class="panel-h"><h2>What the automatic job did</h2></div><div class="panel-b">${S.events.slice(-80).reverse().map(e=>`<div style="display:grid;grid-template-columns:64px 1fr;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px"><span class="hint">${tm(e.at)}</span><div><i class="chdot ch-${esc(e.ch)}"></i>${esc(e.text)}</div></div>`).join('')||'<p class="hint" style="margin:0">Nothing yet.</p>'}</div></section>`;
  $('ivSel').value=String(S.stepMs);$('bPw').onclick=()=>{$('pwIn').value='';$('dlgPw').showModal()};$('bRecheck').onclick=async()=>{await loadStatus();viewCampaigns()};
  $('ivSel').onchange=e=>{S.stepMs=+e.target.value;ev('system',`Time between steps set to ${ivLabel()}`);commit()};
@@ -620,7 +621,7 @@ function viewAnalytics(){
  const reached=st=>L.filter(l=>l.steps.some(s=>s.stage===st)).length;
  const bar=(lbl,v,max)=>`<div class="abar"><span>${esc(lbl)}</span><div><i style="width:${max?Math.round(v/max*100):0}%"></i></div><b class="num">${v}</b></div>`;
  const rep={Yes:L.filter(l=>l.lastReply?.kind==='yes'||l.paid).length,No:L.filter(l=>l.lastReply?.kind==='no').length,Unclear:L.filter(l=>l.lastReply?.kind==='unclear').length,STOP:L.filter(l=>l.lastReply?.kind==='stop').length,'No reply':L.filter(l=>!l.lastReply).length};
- const fun=[['Awareness',reached('awareness')],['Conversation',reached('conversation')],['Conversion',reached('conversion')],['Onboarded',L.filter(l=>l.onboarded).length]];
+ const fun=[['Awareness',reached('awareness')],['Engagement',reached('conversation')],['Qualification',reached('conversion')],['Onboarded',L.filter(l=>l.onboarded).length]];
  const srcs=SOURCES.map(([k,lbl])=>[lbl,L.filter(l=>l.source===k).length]).filter(x=>x[1]);
  const ch=[['WhatsApp',sent('whatsapp')],['AI calls',sent('ai_call')],['Emails',sent('email')]];
  const calls=L.reduce((a,l)=>a+l.steps.filter(s=>s.ch==='ai_call'&&s.status==='sent'&&s.note.startsWith('Answered')).length,0);
@@ -633,6 +634,36 @@ function viewAnalytics(){
  <section class="panel enter"><div class="panel-h"><h2>Their latest reply</h2></div><div class="panel-b">${Object.entries(rep).map(([k,v])=>bar(k,v,L.length)).join('')}</div></section>
  <section class="panel enter"><div class="panel-h"><h2>Sent by channel</h2></div><div class="panel-b">${ch.map(c=>bar(c[0],c[1],Math.max(...ch.map(x=>x[1]),1))).join('')}</div></section>
  <section class="panel enter"><div class="panel-h"><h2>Leads by source</h2></div><div class="panel-b">${srcs.map(s=>bar(s[0],s[1],Math.max(...srcs.map(x=>x[1]),1))).join('')||'<p class="hint" style="margin:0">No leads yet.</p>'}</div></section></div>`}
+
+/* report: the five stage cards, counted from the leads in this browser (same words as the main app) */
+const RP_STAGES=[['awareness','Awareness','New, no reply yet','#3F6A94'],['engagement','Engagement','Replied or used the web app','#7A5A86'],['qualification','Qualification','Ready to buy','#A8742A'],['win','Win','Paid','#3F7D5A'],['lost','Lost','Closed or opted out','#8C6A62']];
+let rpBy='all',rpRange='30';
+function rpStage(l){if(l.stage==='closed')return'lost';if(l.stage==='conversion')return l.onboarded?'win':'qualification';if(l.stage==='conversation')return'engagement';return'awareness'}
+function viewReport(){
+ const day0=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x.getTime()};
+ const from=rpBy==='days'&&rpRange!=='all'?(rpRange==='today'?day0(now()):day0(now()-(Number(rpRange)-1)*864e5)):0;
+ const L=S.leads.filter(l=>l.createdAt>=from);
+ const empty=()=>Object.fromEntries(RP_STAGES.map(s=>[s[0],0]));
+ const counts=empty();for(const l of L)counts[rpStage(l)]++;
+ const groups=new Map();
+ const add=(k,lbl,st)=>{let g=groups.get(k);if(!g){g={lbl,total:0,c:empty()};groups.set(k,g)}g.total++;g.c[st]++};
+ for(const l of L){const st=rpStage(l);
+  if(rpBy==='days'){const d=new Date(l.createdAt),k=d.toISOString().slice(0,10);add(k,d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}),st)}
+  else if(rpBy==='product')add(l.service||'No service',l.service||'No service',st);
+  else if(rpBy==='source'){const k=l.source==='csv'?'manual':l.source;add(k,k==='manual'?'Manual upload':SRCL[k]||k,st)}}
+ let rows=[...groups.entries()];
+ rows=rpBy==='days'?rows.sort((a,b)=>a[0]<b[0]?1:-1):rows.sort((a,b)=>b[1].total-a[1].total||a[1].lbl.localeCompare(b[1].lbl));
+ const pct=(n,t)=>t?Math.round(n/t*100):0,total=L.length;
+ const MODES=[['all','All'],['days','By days'],['product','By product'],['source','By lead source']],RANGES=[['today','Today'],['7','7 days'],['30','30 days'],['all','All time']];
+ const FH={days:'Day joined',product:'Product',source:'Lead source'};
+ $('view').innerHTML=`${head('Report')}
+ <div class="rp-bar"><div class="seg" role="group" aria-label="Look at">${MODES.map(([k,n])=>`<button aria-pressed="${rpBy===k}" data-by="${k}">${n}</button>`).join('')}</div>
+ ${rpBy==='days'?`<div class="rp-chips" role="group" aria-label="Days">${RANGES.map(([k,n])=>`<button class="rp-chip" aria-pressed="${rpRange===k}" data-rg="${k}">${n}</button>`).join('')}</div>`:''}</div>
+ <div class="rp-cards" aria-label="Leads by stage">${RP_STAGES.map(([k,n,note,c])=>`<div class="rp-card" style="--c:${c}"><span class="rp-l">${n}</span><b class="rp-v num">${counts[k]}</b><span class="rp-n">${note}${total?` · ${pct(counts[k],total)}%`:''}</span><span class="rp-tr" aria-hidden="true"><i style="width:${pct(counts[k],total)}%"></i></span></div>`).join('')}</div>
+ <p class="rp-total"><b class="num">${total}</b> lead${total===1?'':'s'}</p>
+ ${rpBy!=='all'?(rows.length?`<div class="table-wrap panel"><table class="rp-table"><thead><tr><th scope="col">${FH[rpBy]}</th>${RP_STAGES.map(s=>`<th scope="col" class="num">${s[1]}</th>`).join('')}<th scope="col" class="num">Total</th></tr></thead><tbody>${rows.map(([k,g])=>`<tr><th scope="row">${esc(g.lbl)}</th>${RP_STAGES.map(s=>`<td class="num">${g.c[s[0]]}</td>`).join('')}<td class="num"><b>${g.total}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty"><b>No leads here yet</b></div>'):''}`;
+ $('view').querySelectorAll('[data-by]').forEach(b=>b.onclick=()=>{rpBy=b.dataset.by;viewReport()});
+ $('view').querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{rpRange=b.dataset.rg;viewReport()})}
 
 /* services */
 function viewServices(){
@@ -648,7 +679,7 @@ function viewServices(){
 
 /* integrations */
 function viewIntegrations(){
- const it=[['meta_ads','Meta Ads','Lead forms arrive through a Google Sheet. A new form lead gets the welcome and the Awareness flow.',1],['whatsapp','WhatsApp panel','A positive reply from someone new becomes a lead in Conversation. The panel delivers every message.',1],['telecaller','Crocodial','New leads and call results are read every 5 minutes. “Demo ready” moves a lead to Conversation.',1],['web_app','Amuwa web app','Visitors who use the web app arrive in Conversation, with their steps and report.',1],['website','Company website','Website form leads (not built yet in the real app).',0],['ai_call','Bolify AI calls','The AI caller rings leads on the Timeline\'s call days.',2],['email','Resend email','Sends the Awareness emails with a picture for each service.',2]];
+ const it=[['meta_ads','Meta Ads','Lead forms arrive through a Google Sheet. A new form lead gets the welcome and the Awareness flow.',1],['whatsapp','WhatsApp panel','A positive reply from someone new becomes a lead in Engagement. The panel delivers every message.',1],['telecaller','Crocodial','New leads and call results are read every 5 minutes. “Demo ready” moves a lead to Engagement.',1],['web_app','Amuwa web app','Visitors who use the web app arrive in Engagement, with their steps and report.',1],['website','Company website','Website form leads (not built yet in the real app).',0],['ai_call','Bolify AI calls','The AI caller rings leads on the Timeline\'s call days.',2],['email','Resend email','Sends the Awareness emails with a picture for each service.',2]];
  $('view').innerHTML=`${head('Integrations')}
  <p class="hint" style="margin:0 0 12px">In this prototype the lead sources are simulated. Use “Simulate a new lead” to see how a lead from that source arrives. WhatsApp, AI calls and email are real when the keys are set (see Campaign plan).</p>
  <section class="panel enter row-list" aria-label="Integrations">${it.map(([k,n,d,on])=>`<div class="row-item"><span class="src-ic">${ic(SRCICON[k]||'plug')}</span><div class="ri-main"><b>${n}</b><small class="hint" style="display:block">${d}</small></div><span class="pill ${on===0?'plain':'good'}">${on===0?'Not built':on===2?(REAL[k]?'Real':'Simulated'):'Simulated'}</span>${on===1?`<button class="btn sm" data-sim="${k}">Simulate a new lead</button>`:''}</div>`).join('')}</section>`;
@@ -656,10 +687,10 @@ function viewIntegrations(){
   const r=addLead({name,source:k,phone:'9'+String(Math.floor(Math.random()*1e9)).padStart(9,'0'),business:name.split(' ')[1]+' '+['Store','Studio','Foods','Clinic'][Math.floor(Math.random()*4)],city:'Pune',email:name.split(' ')[0].toLowerCase()+'@example.com',service:S.services[Math.floor(Math.random()*S.services.length)].n});
   commit();if(r.lead)toast(`${name} arrived from ${SRCL[k]}`,'system')})}
 
-const VIEWS={leads:viewLeads,content:viewContent,campaigns:viewCampaigns,timeline:viewTimeline,analytics:viewAnalytics,services:viewServices,integrations:viewIntegrations};
+const VIEWS={leads:viewLeads,report:viewReport,content:viewContent,campaigns:viewCampaigns,timeline:viewTimeline,analytics:viewAnalytics,services:viewServices,integrations:viewIntegrations};
 function show(){cur=(location.hash||'#leads').slice(1);if(!VIEWS[cur])cur='leads';if(cur!=='timeline')tdraft=null;document.title=`${TITLES[cur]} · Amuwa Sales Automation Prototype`;renderNav();VIEWS[cur]();$('side').classList.remove('open');$('scrim').hidden=true;window.scrollTo(0,0);$('content').scrollTop=0}
 function refresh(){renderNav();renderBell();if(typeof refreshBand==='function'&&SERVER!=='checking')refreshBand();$('ivText').textContent=ivLabel();$('modeBand').textContent=S.mode==='off'?' · Sending paused':'';
- if(cur==='leads')updLeads();else if(cur==='campaigns'||cur==='analytics'||cur==='services')VIEWS[cur]();else if(cur==='content'&&!$('dlgCard').open)viewContent();
+ if(cur==='leads')updLeads();else if(cur==='campaigns'||cur==='analytics'||cur==='services'||cur==='report')VIEWS[cur]();else if(cur==='content'&&!$('dlgCard').open)viewContent();
  if(sel)renderPanel()}
 function commit(){save();refresh()}
 

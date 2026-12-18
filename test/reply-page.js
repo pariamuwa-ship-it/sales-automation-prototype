@@ -1,4 +1,4 @@
-// Browser check: a Yes tapped on WhatsApp (sent to /api/reply by the panel) moves the lead to Conversation. Run with test/mock-server.js on port 3111.
+// Browser check: a Yes tapped on WhatsApp (sent to /api/reply by the panel) moves the lead to Engagement. Run with test/mock-server.js on port 3111.
 const {chromium}=require('/opt/node22/lib/node_modules/playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1100,height:800}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.clock.install();await p.goto('http://localhost:3111/');await p.waitForTimeout(500);

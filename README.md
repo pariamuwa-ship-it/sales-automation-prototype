@@ -40,4 +40,5 @@ Replies are kept for 24 hours and only apply to leads added in this prototype. S
 `public/index.html` is the whole page. `api/send.js` sends one WhatsApp message, call or email. `api/write.js` writes a card with Claude. `api/status.js` tells the page which channels are connected. `public/header.png` is the picture used in WhatsApp and email.
 
 ## Look and feel
+Stage names follow the main app: Awareness, Engagement, Qualification (Win and Lost on the Report page). Leads > Report counts the leads in this browser by stage, by days, by product or by lead source.
 The screens use the same styles, colours, icons and layout as the Amuwa Sales Admin (`public/css`, `public/icons.js`, `public/logo.png` are copies). The sample data and the flow engine are the prototype's own; nothing here reads or changes the main project.
