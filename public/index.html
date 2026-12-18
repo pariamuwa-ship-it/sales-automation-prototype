@@ -728,7 +728,7 @@ $('wzBack').onclick=()=>{wz--;wzShow()};
 $('fAdd').addEventListener('keydown',e=>{if(e.key==='Enter'&&wz<3&&e.target.tagName==='INPUT'){e.preventDefault();$('wzNext').click()}});
 $('fAdd').onsubmit=e=>{e.preventDefault();if(wz<3){$('wzNext').click();return}const r=addLead({name:$('aName').value.trim(),phone:$('aPhone').value,business:$('aBiz').value.trim(),city:$('aCity').value.trim(),email:$('aEmail').value.trim(),source:$('aSrc').value,service:$('aSvc').value,consent:'in',script:'none'});
  if(r.err&&!r.lead){toast(r.err,'close');return}if(r.err){toast(r.err,'close');$('dlgAdd').close();openLead(r.lead.id);return}
- $('dlgAdd').close();filt.stage=tabOf(r.lead);if(cur!=='leads')location.hash='#leads';commit();openLead(r.lead.id)};
+ $('dlgAdd').close();filt.stage=tabOf(r.lead);if(cur!=='leads')location.hash='#leads';commit();openLead(r.lead.id);if(S.mode==='off')toast('Sending is paused, so nothing will go out. Open Campaign plan and press Resume sending.','system')};
 $('cFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{$('cText').value=rd.result;if(!$('cName').value)$('cName').value=f.name.replace(/\.csv$/i,'')};rd.readAsText(f)};
 $('fCsv').onsubmit=e=>{e.preventDefault();const lines=$('cText').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!lines.length)return;
  const hd=lines[0].toLowerCase().split(',').map(x=>x.trim());const hasH=hd.includes('phone');const ix=k=>hasH?hd.indexOf(k):{name:0,phone:1,business:2,city:3}[k];
