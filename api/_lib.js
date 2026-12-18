@@ -59,7 +59,7 @@ function readPanelAnswer(status, text) {
 }
 
 const originOf = (req) => `https://${req.headers["x-forwarded-host"] || req.headers.host}`;
-const imageUrl = (req) => env("IMAGE_URL") || `${originOf(req)}/header.png`;
+const imageUrl = (req, id) => (id && /^[a-f0-9]{16,40}$/.test(String(id)) ? `${originOf(req)}/api/image?id=${id}` : env("IMAGE_URL") || `${originOf(req)}/header.png`);
 const webAppLink = (id) => `${env("WEB_APP_URL") || "https://customer-qualification.pages.dev/"}${(env("WEB_APP_URL") || "https://customer-qualification.pages.dev/").includes("?") ? "&" : "?"}lead=${encodeURIComponent(id)}`;
 
 module.exports = { clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, allowedNumber, cleanVar, readPanelAnswer, imageUrl, webAppLink };

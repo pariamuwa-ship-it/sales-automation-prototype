@@ -126,6 +126,7 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
  <div class="dlg-h"><div class="t"><h2 id="kTitle">Card</h2><p id="kSub"></p></div><button type="button" class="x" data-close aria-label="Close"></button></div>
  <div class="dlg-b">
   <div id="kBody" style="display:grid;gap:12px"></div>
+  <section class="panel" id="kPic" style="padding:12px;display:grid;gap:10px"></section>
   <section class="panel" style="padding:12px;display:grid;gap:10px"><h3 style="margin:0">Write with AI</h3>
    <div class="form-grid">
     <div class="field"><label for="kLang">Language</label><select class="input" id="kLang"><option value="hinglish">Hinglish</option><option value="english">English</option><option value="hindi">Hindi</option><option value="marathi">Marathi</option></select></div>
@@ -368,10 +369,10 @@ async function realSend(l,s,c){
   let r;
   if(s.ch==='whatsapp'){
    if(s.welcome){const w=await api('send',{channel:'welcome',lead});if(!w.ok)throw new Error(w.error||'The welcome was not sent');if(!w.skipped)await sleep(4000)}
-   r=await api('send',{channel:'whatsapp',lead,key,stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
+   r=await api('send',{channel:'whatsapp',lead,key,image:c.img||'',stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
   else if(s.ch==='ai_call')r=await api('send',{channel:'ai_call',lead,key,stage:s.stage,day:s.day});
   else{if(!l.email){s.status='skipped';s.note='No email address';s.doneAt=now();commit();return}
-   r=await api('send',{channel:'email',lead,key,subject:fill(c.subject,l),body:c.body,stage:s.stage,day:s.day})}
+   r=await api('send',{channel:'email',lead,key,image:c.img||'',subject:fill(c.subject,l),body:c.body,stage:s.stage,day:s.day})}
   const t=now();
   if(r.busy){s.tries=(s.tries||0)+1;if(s.tries<=15){s.status='waiting';s.dueAt=t+60000;s.note=`Phone line busy: trying again in a minute (try ${s.tries})`;commit();return}throw new Error('The phone line stayed busy')}
   if(!r.ok)throw new Error(r.error||'Not sent');
@@ -570,14 +571,32 @@ function kPreview(){
  const nm='Asha',biz='Rao Traders';
  const f=t=>String(t).replace(/\{name\}/g,nm).replace(/\{business\}/g,biz).replace(/\{id\}/g,'lead-code');
  if(c.ch==='whatsapp'){const ps=[0,1,2].map(i=>$('kP'+i)?$('kP'+i).value:'');
-  $('kPrev').innerHTML=`<h3 style="margin:0 0 6px">Preview</h3><div class="cardprev"><div class="wa-bubble"><img src="header.png" alt="" style="width:100%;border-radius:8px;display:block;margin-bottom:8px">Hello ${nm},\n\n${ps.map(p=>esc(f(p))||'<i class="hint">(empty)</i>').join('\n\n')}<div class="wa-btn2"><span>Yes</span><span>No</span></div></div></div>`}
- else if(c.ch==='email'){$('kPrev').innerHTML=`<h3 style="margin:0 0 6px">Preview</h3><div class="cardprev"><b>${esc(f($('kS')?$('kS').value:''))||'<i class="hint">No subject yet</i>'}</b><p class="hint" style="margin:6px 0 0">The email shows a picture for the service the lead needs. Clicking it opens the web app with the lead's code.</p></div>`}
+  $('kPrev').innerHTML=`<h3 style="margin:0 0 6px">Preview</h3><div class="cardprev"><div class="wa-bubble"><img src="${(picNew||c.img)?`api/image?id=${picNew||c.img}`:'header.png'}" alt="" style="width:100%;border-radius:8px;display:block;margin-bottom:8px">Hello ${nm},\n\n${ps.map(p=>esc(f(p))||'<i class="hint">(empty)</i>').join('\n\n')}<div class="wa-btn2"><span>Yes</span><span>No</span></div></div></div>`}
+ else if(c.ch==='email'){$('kPrev').innerHTML=`<h3 style="margin:0 0 6px">Preview</h3><div class="cardprev"><b>${esc(f($('kS')?$('kS').value:''))||'<i class="hint">No subject yet</i>'}</b><p class="hint" style="margin:6px 0 0">${(picNew||c.img)?`<img src="api/image?id=${picNew||c.img}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:8px">`:''}The email shows one picture. Clicking it opens the web app with the lead's code.</p></div>`}
  else $('kPrev').innerHTML=''}
+let picNew=null;
+function renderPic(){
+ const c=S.cards[ck],el=$('kPic');if(!c||!el)return;
+ if(c.ch==='rcs'){el.hidden=true;return}el.hidden=false;
+ const shown=picNew||c.img,src=shown?`api/image?id=${shown}`:'header.png';
+ el.innerHTML=`<h3 style="margin:0">Picture</h3><img src="${src}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;background:var(--surface-2)">
+  <p class="hint" style="margin:0">${picNew?'New picture. It is only used once you press Use this picture.':c.img?'This picture is used for this card.':'No picture of its own: the standard Amuwa banner is used.'}</p>
+  <div class="field"><label for="kPicIdea">What should the picture show? (optional)</label><input class="input" id="kPicIdea" maxlength="300" placeholder="For example: a shop owner happy to see customers find the shop on a phone"><span class="hint">The AI draws a flat illustration. It cannot write words on the picture.</span></div>
+  <p class="hint" id="kPicMsg" style="margin:0" hidden></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="kPicMake">${picNew||c.img?'Make again':'Make image'}</button>${picNew?'<button type="button" class="btn primary" id="kPicUse">Use this picture</button>':''}${c.img&&!picNew?'<button type="button" class="btn danger" id="kPicRm">Remove picture</button>':''}</div>`;
+ $('kPicMake').onclick=async()=>{
+  const m=$('kPicMsg');
+  if(SERVER!=='ok'){m.hidden=false;m.textContent='Enter the password first (Campaign plan > Change password).';return}
+  $('kPicMake').disabled=true;$('kPicMake').textContent='Drawing… about a minute';m.hidden=true;
+  try{const r=await api('image',{prompt:$('kPicIdea').value,title:$('kT')?$('kT').value:c.title,stage:c.stage,day:c.day,channel:c.ch});if(!r.ok)throw new Error(r.error||'No picture');picNew=r.id;const idea=$('kPicIdea').value;renderPic();$('kPicIdea').value=idea}
+  catch(e){$('kPicMake').disabled=false;$('kPicMake').textContent='Make image';m.hidden=false;m.textContent=e.message||'The picture could not be made'}};
+ if($('kPicUse'))$('kPicUse').onclick=()=>{c.img=picNew;picNew=null;ev('system',`Picture set for ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]}`);save();renderPic();kPreview()};
+ if($('kPicRm'))$('kPicRm').onclick=()=>{delete c.img;save();renderPic();kPreview()}}
 function openCard(k,keep){ck=k;const c=S.cards[k];const o=keep?[$('kLang').value,$('kStyle').value,$('kExtra').value,$('kLen').value]:null;$('kTitle').textContent=c.title;$('kSub').textContent=`${CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;
  $('kBody').innerHTML=`<div class="field"><label for="kT">Card name</label><input class="input" id="kT" value="${esc(c.title)}"></div>${c.ch==='email'?`<div class="field"><label for="kS">Subject line</label><input class="input" id="kS" value="${esc(c.subject)}"></div><div class="field"><label for="kB">Note</label><textarea class="input" id="kB" rows="4">${esc(c.body)}</textarea></div>`:(c.parts||['']).map((p,i)=>`<div class="field"><label for="kP${i}">${c.ch==='whatsapp'?`Part ${i+1}`:'Message'}</label><textarea class="input" id="kP${i}" rows="3" maxlength="250">${esc(p)}</textarea>${c.ch==='whatsapp'?'<span class="hint">Up to 250 letters</span>':''}</div>`).join('')}
  <div class="field"><label for="kSt">Status</label><select class="input" id="kSt"><option value="draft">Draft</option><option value="in_review">In review</option><option value="approved">Approved</option></select><span class="hint">Use {name} and {business}: they are filled in for each lead.</span></div>`;
  $('kSt').value=c.status==='missing'?'draft':c.status;if(o){$('kLang').value=o[0];$('kStyle').value=o[1];$('kExtra').value=o[2];$('kLen').value=o[3]}else{$('kAiMsg').hidden=true;$('kExtra').value=''}
- $('kBody').oninput=kPreview;kPreview();if(!$('dlgCard').open)$('dlgCard').showModal()}
+ if(!keep)picNew=null;$('kBody').oninput=kPreview;kPreview();renderPic();if(!$('dlgCard').open)$('dlgCard').showModal()}
 
 /* campaign plan */
 function viewCampaigns(){

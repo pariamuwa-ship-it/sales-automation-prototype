@@ -25,7 +25,7 @@ async function whatsapp(req, b) {
     stage: String(b.stage || ""), stage_day: Number(b.day) || 0, group: "unengaged",
     name: L.cleanVar(lead.name, "there"), phone: "91" + L.tenDigits(lead.phone), business: L.cleanVar(lead.business),
     template_name: "booking_service", language: "en", text: "", link: "", media_url: "", media_kind: "",
-    image_url: L.imageUrl(req), video_url: "", var_1: L.cleanVar(lead.name, "there"), var_2: parts[0].slice(0, 250), var_3: parts[1].slice(0, 250), var_4: parts[2].slice(0, 250),
+    image_url: L.imageUrl(req, b.image), video_url: "", var_1: L.cleanVar(lead.name, "there"), var_2: parts[0].slice(0, 250), var_3: parts[1].slice(0, 250), var_4: parts[2].slice(0, 250),
   };
   const r = await post(url, {}, body);
   const a = L.readPanelAnswer(r.status, r.text);
@@ -60,7 +60,7 @@ async function email(req, b) {
   if (!/^\S+@\S+\.\S+$/.test(to)) return { ok: false, error: "This lead has no valid email address" };
   const link = L.webAppLink(b.lead.id);
   const subject = String(b.subject || "").slice(0, 200);
-  const html = `<div style="max-width:600px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#241A12"><a href="${esc(link)}"><img src="${esc(L.imageUrl(req))}" alt="${esc(subject)}" style="width:100%;border:0;display:block"></a><p style="font-size:15px;line-height:1.5">${esc(String(b.body || ""))}</p><p style="font-size:12px;color:#75685B">This is a test message from the Sales automation prototype. Reply with STOP and you will not get more.</p></div>`;
+  const html = `<div style="max-width:600px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#241A12"><a href="${esc(link)}"><img src="${esc(L.imageUrl(req, b.image))}" alt="${esc(subject)}" style="width:100%;border:0;display:block"></a><p style="font-size:15px;line-height:1.5">${esc(String(b.body || ""))}</p><p style="font-size:12px;color:#75685B">This is a test message from the Sales automation prototype. Reply with STOP and you will not get more.</p></div>`;
   const text = `${subject}\n\n${b.body || ""}\n\n${link}\n\nTest message. Reply with STOP to stop.`;
   const r = await post("https://api.resend.com/emails", { authorization: `Bearer ${key}`, "Idempotency-Key": String(b.key || "").slice(0, 200) }, { from, to: [to], subject, html, text });
   if (r.status < 200 || r.status >= 300) return { ok: false, error: L.clean(r.text) || `Resend answered ${r.status}` };

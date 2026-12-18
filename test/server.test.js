@@ -65,6 +65,21 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   assert.deepEqual(got.map((x) => x.kind), ["yes", "no", "automated", "stop", "unclear"], "replies read like the main app, oldest first");
   assert.ok(got.every((x) => x.phone === "9876543210"), "phone kept as 10 digits");
   assert.equal((await run(status)).body.replies, true);
+  // Pictures: the AI draws an SVG, the app makes a PNG and keeps it; the picture is public by its random code and is used in WhatsApp and email.
+  const image = require("../api/image");
+  const GOOD = '<svg viewBox="0 0 1200 800" width="1200" height="800" xmlns="http://www.w3.org/2000/svg"><rect width="1200" height="800" fill="#FBF6EE"/><circle cx="600" cy="400" r="180" fill="#A8742A"/><text x="10" y="40">Hello</text></svg>';
+  const realFetch = global.fetch; let drawn = GOOD;
+  global.fetch = async (url, o) => /anthropic/.test(String(url)) ? new Response(JSON.stringify({ stop_reason: "end_turn", content: [{ type: "text", text: "```svg\n" + drawn + "\n```" }] }), { status: 200 }) : realFetch(url, o);
+  assert.equal((await run(image, { pw: "bad", body: {} })).code, 401, "picture maker needs the password");
+  let pic = await run(image, { body: { prompt: "a happy shopkeeper", title: "Teaser", stage: "awareness", day: 1 } });
+  assert.equal(pic.body.ok, true); assert.match(pic.body.id, /^[a-f0-9]{24}$/);
+  const served = {}; await image({ method: "GET", query: { id: pic.body.id }, headers: {} }, { setHeader(k, v) { served[k] = v; }, status(n) { served.code = n; return this; }, end(b) { served.body = b; } });
+  assert.equal(served.code, 200); assert.equal(served["content-type"], "image/png"); assert.equal(Buffer.from(served.body).slice(1, 4).toString(), "PNG", "a real PNG is served");
+  const gone = {}; await image({ method: "GET", query: { id: "0".repeat(24) }, headers: {} }, { setHeader() {}, status(n) { gone.code = n; return this; }, end() {} }); assert.equal(gone.code, 404, "unknown picture");
+  drawn = '<svg viewBox="0 0 10 10"><script>alert(1)</script></svg>'; pic = await run(image, { body: { prompt: "x" } }); assert.equal(pic.body.ok, false, "unsafe drawings are refused");
+  r = await run(send, { body: { channel: "whatsapp", lead, key: "kimg", stage: "awareness", day: 1, image: served.id || pic.body.id || "0123456789abcdef0123", parts: ["one", "two", "three"] } });
+  assert.match(calls.pop().body.image_url, /^https:\/\/app\.example\/api\/image\?id=0123456789abcdef0123$|\/api\/image\?id=/, "the card's own picture goes to the panel");
+  global.fetch = realFetch;
   delete process.env.DEMO_PASSWORD; assert.equal((await run(send, { body: { channel: "whatsapp", lead } })).code, 403, "no password set = nothing real");
   console.log("server checks passed");
 })().catch((e) => { console.error(e); process.exit(1); });

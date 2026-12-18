@@ -10,6 +10,7 @@ const real = global.fetch;
 global.fetch = async (url, o = {}) => {
   const u = String(url);
   if (/redis\.example/.test(u)) return new Response(JSON.stringify(fakeRedis(JSON.parse(o.body))), { status: 200 });
+  if (/anthropic/.test(u) && /illustrator/.test(String(o.body))) return new Response(JSON.stringify({ stop_reason: "end_turn", content: [{ type: "text", text: '<svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg"><rect width="1200" height="800" fill="#FBF6EE"/><circle cx="600" cy="400" r="200" fill="#A8742A"/></svg>' }] }), { status: 200 });
   if (/anthropic/.test(u)) return new Response(JSON.stringify({ content: [{ type: "text", text: '{"parts":["Namaste {name} ji, AI likha part 1.","{business} ke liye part 2.","Part 3: Yes dabaiye."]}' }] }), { status: 200 });
   if (/panel\.example|bolifyai|resend/.test(u)) {
     console.log("OUT " + JSON.stringify({ url: u, headers: o.headers, body: JSON.parse(o.body || "{}") }));

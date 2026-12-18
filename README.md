@@ -33,6 +33,9 @@ When someone taps **Yes** on a message, the lead moves to the next stage and the
 3. In the WhatsApp panel add `https://<this app>/api/reply?key=<REPLY_SECRET>` as an **extra** place replies are sent. Keep the main app's address as it is.
 Replies are kept for 24 hours and only apply to leads added in this prototype. Sample leads are never touched.
 
+## Pictures for cards
+In Content plan, open a WhatsApp or Email card and use **Picture > Make image**. Describe what it should show (or leave it empty): Claude draws a flat illustration (it cannot write words on it), the app turns it into a PNG and keeps it in the Redis store for 30 days. Press **Use this picture** to attach it: it becomes the WhatsApp header and the email picture for that card. Without a picture of its own a card uses the standard banner. Needs `ANTHROPIC_API_KEY` and the Redis store. The picture address is public (`/api/image?id=<long random code>`) because WhatsApp and mail apps must be able to open it.
+
 ## Checks
 `npm test` checks the server (password, test list, the exact messages sent). Locally: `node dev-server.js`.
 
