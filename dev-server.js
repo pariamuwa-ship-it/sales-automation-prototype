@@ -1,6 +1,6 @@
 // Tiny local server: serves public/ and the two functions, like Vercel does. Run: node dev-server.js (PORT optional).
 const http = require("http"), fs = require("fs"), path = require("path");
-const handlers = { "/api/status": require("./api/status"), "/api/send": require("./api/send"), "/api/write": require("./api/write") };
+const handlers = { "/api/status": require("./api/status"), "/api/send": require("./api/send"), "/api/write": require("./api/write"), "/api/reply": require("./api/reply"), "/api/replies": require("./api/replies") };
 const types = { ".html": "text/html; charset=utf-8", ".png": "image/png", ".js": "text/javascript", ".css": "text/css" };
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");

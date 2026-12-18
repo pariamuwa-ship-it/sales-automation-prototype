@@ -12,6 +12,15 @@ function authorised(req) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// The small store for replies: Upstash Redis (the Vercel Storage "Upstash Redis" integration sets these names).
+const redisUrl = () => env("UPSTASH_REDIS_REST_URL") || env("KV_REST_API_URL");
+const redisToken = () => env("UPSTASH_REDIS_REST_TOKEN") || env("KV_REST_API_TOKEN");
+async function redis(commands) {
+  const r = await fetch(redisUrl().replace(/\/$/, "") + "/pipeline", { method: "POST", headers: { authorization: "Bearer " + redisToken(), "content-type": "application/json" }, body: JSON.stringify(commands) });
+  if (!r.ok) throw new Error("The reply store answered " + r.status);
+  return (await r.json()).map((x) => { if (x && x.error) throw new Error("The reply store refused: " + String(x.error).slice(0, 80)); return x.result; });
+}
+
 function status() {
   return {
     configured: true,
@@ -21,6 +30,8 @@ function status() {
     email: !!(env("RESEND_API_KEY") && env("EMAIL_FROM_ADDRESS")),
     early_script: !!env("BOLIFY_EARLY_CALL_ASSISTANT_ID"),
     ai: !!env("ANTHROPIC_API_KEY"),
+    replies: !!(redisUrl() && redisToken() && env("REPLY_SECRET")),
+    reply_store: !!(redisUrl() && redisToken()),
     test_only: env("TEST_NUMBERS") ? env("TEST_NUMBERS").split(",").filter((x) => x.trim()).length : 0,
   };
 }
@@ -51,4 +62,4 @@ const originOf = (req) => `https://${req.headers["x-forwarded-host"] || req.head
 const imageUrl = (req) => env("IMAGE_URL") || `${originOf(req)}/header.png`;
 const webAppLink = (id) => `${env("WEB_APP_URL") || "https://customer-qualification.pages.dev/"}${(env("WEB_APP_URL") || "https://customer-qualification.pages.dev/").includes("?") ? "&" : "?"}lead=${encodeURIComponent(id)}`;
 
-module.exports = { clean, env, authorised, status, tenDigits, allowedNumber, cleanVar, readPanelAnswer, imageUrl, webAppLink };
+module.exports = { clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, allowedNumber, cleanVar, readPanelAnswer, imageUrl, webAppLink };

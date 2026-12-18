@@ -3,10 +3,12 @@ const assert = require("assert");
 process.env.DEMO_PASSWORD = "pw"; process.env.PANEL_SEND_WEBHOOK_URL = "https://panel.example/send"; process.env.PANEL_WELCOME_WEBHOOK_URL = "https://panel.example/welcome";
 process.env.BOLIFY_API_KEY = "bk"; process.env.BOLIFY_ASSISTANT_ID = "usual"; process.env.BOLIFY_DIALER_ID = "dial"; process.env.BOLIFY_EARLY_CALL_ASSISTANT_ID = "early";
 process.env.ANTHROPIC_API_KEY = "ak"; process.env.RESEND_API_KEY = "rk"; process.env.EMAIL_FROM_ADDRESS = "hello@example.com"; process.env.TEST_NUMBERS = "9876543210";
+process.env.REPLY_SECRET = "sec"; process.env.UPSTASH_REDIS_REST_URL = "https://redis.example"; process.env.UPSTASH_REDIS_REST_TOKEN = "rt";
+const fakeRedis = require("./fake-redis");
 const calls = []; let reply = () => ({ status: 200, body: { message_id: "w1" } });
-global.fetch = async (url, o) => { calls.push({ url: String(url), headers: o.headers, body: JSON.parse(o.body) }); const r = reply(String(url)); return new Response(JSON.stringify(r.body), { status: r.status }); };
-const write = require("../api/write"), send = require("../api/send"), status = require("../api/status");
-const run = async (h, { method = "POST", pw = "pw", body = {} } = {}) => { const out = {}; await h({ method, headers: { "x-demo-password": pw, host: "app.example" }, body }, { setHeader() {}, status(n) { out.code = n; return this; }, json(o) { out.body = o; return this; } }); return out; };
+global.fetch = async (url, o) => { if (/redis\.example/.test(String(url))) return new Response(JSON.stringify(fakeRedis(JSON.parse(o.body))), { status: 200 }); calls.push({ url: String(url), headers: o.headers, body: JSON.parse(o.body) }); const r = reply(String(url)); return new Response(JSON.stringify(r.body), { status: r.status }); };
+const write = require("../api/write"), replyIn = require("../api/reply"), repliesOut = require("../api/replies"), send = require("../api/send"), status = require("../api/status");
+const run = async (h, { method = "POST", pw = "pw", body = {}, url = "/" } = {}) => { const out = {}; await h({ method, url, headers: { "x-demo-password": pw, host: "app.example" }, body }, { setHeader() {}, status(n) { out.code = n; return this; }, json(o) { out.body = o; return this; }, end(t) { out.text = t; return this; } }); return out; };
 const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao Bakery", email: "asha@example.com" };
 (async () => {
   assert.equal((await run(status, { pw: "bad" })).code, 401);
@@ -47,6 +49,22 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   r = await run(write, { body: { channel: "whatsapp", stage: "awareness", day: 1 } }); assert.equal(r.body.ok, false);
   assert.equal((await run(write, { pw: "bad", body: { channel: "email", stage: "awareness", day: 4 } })).code, 401);
   assert.equal((await run(write, { body: { channel: "email", stage: "nope", day: 4 } })).code, 400);
+  // Replies from the panel
+  const wh = (msg) => ({ entry: [{ changes: [{ value: { messages: [msg] } }] }] });
+  assert.equal((await run(replyIn, { url: "/api/reply?key=bad", body: wh({ id: "m0", from: "919876543210", type: "text", text: { body: "yes" } }) })).code, 401, "wrong key refused");
+  assert.equal((await run(replyIn, { method: "GET", url: "/api/reply?challenge=abc" })).text, "abc", "verification handshake");
+  const post = (m) => run(replyIn, { url: "/api/reply?key=sec", body: wh(m) });
+  assert.equal((await post({ id: "m1", from: "919876543210", type: "button", button: { text: "Yes" } })).body.kept, 1);
+  assert.equal((await post({ id: "m1", from: "919876543210", type: "button", button: { text: "Yes" } })).body.kept, 0, "the same message twice is kept once");
+  await post({ id: "m2", from: "919876543210", type: "interactive", interactive: { button_reply: { title: "No" } } });
+  await post({ id: "m3", from: "919876543210", type: "text", text: { body: "Thank you for contacting us, we will get back to you" } });
+  await post({ id: "m4", from: "919876543210", type: "text", text: { body: "STOP" } });
+  await post({ id: "m5", from: "919876543210", type: "text", text: { body: "kab milenge?" } });
+  assert.equal((await run(repliesOut, { method: "GET", pw: "bad" })).code, 401);
+  const got = (await run(repliesOut, { method: "GET" })).body.replies;
+  assert.deepEqual(got.map((x) => x.kind), ["yes", "no", "automated", "stop", "unclear"], "replies read like the main app, oldest first");
+  assert.ok(got.every((x) => x.phone === "9876543210"), "phone kept as 10 digits");
+  assert.equal((await run(status)).body.replies, true);
   delete process.env.DEMO_PASSWORD; assert.equal((await run(send, { body: { channel: "whatsapp", lead } })).code, 403, "no password set = nothing real");
   console.log("server checks passed");
 })().catch((e) => { console.error(e); process.exit(1); });

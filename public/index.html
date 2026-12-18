@@ -577,13 +577,14 @@ function viewCampaigns(){
  for(const [k,n] of Object.entries(byCard))att.push(['bad',`${k}: card not approved, ${n} lead${n>1?'s':''} waiting. Fix it in Content plan.`]);
  if(review.length)att.push(['info',`${review.length} repl${review.length>1?'ies':'y'} in Needs review: nothing is sent to ${review.length>1?'them':'this lead'} until a person decides.`]);
  S.batches.filter(b=>b.kind==='upload'&&!b.triggered).forEach(b=>att.push(['info',`${b.name}: uploaded, not triggered yet.`]));
- const real=[['whatsapp','WhatsApp','booking_service template, image and 3 parts'],['ai_call','AI calls','Bolify'],['email','Email','Resend']];
+ const real=[['whatsapp','WhatsApp','booking_service template, image and 3 parts'],['ai_call','AI calls','Bolify'],['email','Email','Resend'],['reply','Replies from WhatsApp','The panel tells this page when someone taps Yes or No']];
+ const onK=k=>k==='reply'?!!(REAL._info&&REAL._info.replies):!!REAL[k];
  $('view').innerHTML=`${head('Campaign plan',`<button class="btn ${S.mode==='off'?'primary':''}" id="bMode">${ic(S.mode==='off'?'play':'pause')} ${S.mode==='off'?'Resume sending':'Pause sending'}</button><button class="btn" id="bRun">${ic('bolt')} Run now</button><button class="btn" id="bStop">${ic('warn')} Stop all sending</button>`)}
  <section class="panel enter"><div class="panel-h"><h2>Sending</h2></div><div class="panel-b"><p class="hint" style="margin:0 0 10px">${S.mode==='off'?'Paused. Waiting steps keep their order and move forward when you resume.':`Running. One step every ${ivLabel()} per lead.`} “Run now” brings the next step of every lead forward.</p>
   <div class="field" style="max-width:260px"><label for="ivSel">Time between steps</label><select class="input" id="ivSel"><option value="120000">2 minutes</option><option value="60000">1 minute</option><option value="30000">30 seconds (fast demo)</option></select><span class="hint">Applies to leads that start a stage after you change it.</span></div></div></section>
  <section class="panel enter"><div class="panel-h"><h2>Needs your attention</h2></div><div class="panel-b" style="display:grid;gap:8px">${att.length?att.map(a=>`<div class="lg-alert ${a[0]}">${ic(a[0]==='bad'?'warn':'info')}<span>${esc(a[1])}</span></div>`).join(''):`<div class="lg-alert info">${ic('check')}<span>All clear: nothing is blocked.</span></div>`}</div></section>
  <section class="panel enter row-list" aria-label="Batches"><div class="panel-h"><h2>Batches</h2></div>${S.batches.map(b=>{const n=S.leads.filter(l=>l.batch===b.id).length;return`<div class="row-item"><div class="ri-main"><b>${esc(b.name)}</b><small class="hint" style="display:block">${n} lead${n===1?'':'s'}${b.startStage&&b.startStage!=='awareness'?` · starts at ${SL[b.startStage]}`:''}</small></div>${b.kind==='drip'?'<span class="pill plain">Automatic</span>':b.kind==='upload'?'<span class="pill plain">Upload</span>':'<span class="pill plain">Monthly</span>'}<span class="pill ${b.triggered?'good':'warn'}">${b.triggered?'Running':'Not triggered'}</span>${b.kind==='upload'&&!b.triggered?`<button class="btn sm primary" data-trig="${b.id}" ${n?'':'disabled'}>Trigger</button>`:''}</div>`}).join('')}</section>
- <section class="panel enter row-list" aria-label="Real sending"><div class="panel-h"><h2>Real sending</h2></div>${real.map(([k,n,d])=>`<div class="row-item"><span class="src-ic">${ic(CHICON[k])}</span><div class="ri-main"><b>${n}</b><small class="hint" style="display:block">${d}</small></div><span class="pill ${REAL[k]?'good':'plain'}">${REAL[k]?'Real':'Simulated'}</span></div>`).join('')}
+ <section class="panel enter row-list" aria-label="Real sending"><div class="panel-h"><h2>Real sending</h2></div>${real.map(([k,n,d])=>`<div class="row-item"><span class="src-ic">${ic(CHICON[k])}</span><div class="ri-main"><b>${n}</b><small class="hint" style="display:block">${d}</small></div><span class="pill ${onK(k)?'good':'plain'}">${k==='reply'?(onK(k)?'Connected':'Use the buttons in the lead panel'):(onK(k)?'Real':'Simulated')}</span></div>`).join('')}
   <div class="panel-b"><p class="hint" style="margin:0">${SERVER==='ok'?(REAL._info&&REAL._info.test_only?`Only ${REAL._info.test_only} test number${REAL._info.test_only>1?'s':''} get real messages.`:'Any number you add gets real messages. Use your own numbers.'):'Connect the keys in Vercel (see the README) to turn real sending on.'} The 13 sample leads are never sent anything.</p><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="bPw">Change password</button><button class="btn" id="bRecheck">Check connection again</button></div></div></section>
  <section class="panel enter"><div class="panel-h"><h2>AI call scripts</h2></div><div class="panel-b"><p style="margin:0">Awareness calls before Day 10 use the <b>questions script</b>; Day 10 and later, and every Conversation or Conversion call, use the <b>usual script</b>. In the simulation a call is answered about two times in three.</p></div></section>
  <section class="panel enter"><div class="panel-h"><h2>What the automatic job did</h2></div><div class="panel-b">${S.events.slice(-80).reverse().map(e=>`<div style="display:grid;grid-template-columns:64px 1fr;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px"><span class="hint">${tm(e.at)}</span><div><i class="chdot ch-${esc(e.ch)}"></i>${esc(e.text)}</div></div>`).join('')||'<p class="hint" style="margin:0">Nothing yet.</p>'}</div></section>`;
@@ -740,6 +741,20 @@ window.addEventListener('hashchange',show);
 $('pwSkip').onclick=()=>{$('dlgPw').close();SERVER='password';REAL={};refreshBand()};
 $('fPw').onsubmit=async e=>{e.preventDefault();PW=$('pwIn').value;try{localStorage.setItem('amuwa_proto_pw',PW)}catch(x){}await loadStatus();if(SERVER==='ok'||SERVER==='nopw'){$('dlgPw').close();if(cur==='campaigns')viewCampaigns()}else $('pwErr').hidden=false};
 window.addEventListener('beforeunload',save);
+/* replies from the WhatsApp panel: /api/reply keeps them, the page picks them up and moves the lead */
+async function pollReplies(){
+ if(SERVER!=='ok'||!REAL._info||!REAL._info.replies)return;
+ let j;try{j=await api('replies')}catch(e){return}
+ if(!j||!j.ok)return;
+ S.seenReplies=S.seenReplies||[];let n=0;
+ for(const r of j.replies){if(S.seenReplies.includes(r.id))continue;S.seenReplies.push(r.id);
+  const l=S.leads.find(x=>!x.demo&&digits(x.phone)===r.phone);
+  if(!l||r.at<l.createdAt-120000)continue;
+  live=true;applyReply(l,r.kind,r.text,now());n++}
+ if(S.seenReplies.length>300)S.seenReplies=S.seenReplies.slice(-300);
+ if(n)commit();else save()}
+setInterval(pollReplies,10000);setTimeout(pollReplies,3000);
+
 /* new version check: when a new deploy is live, the page reloads itself (saved data is kept in this browser) */
 let verSeen=null,verPending=false;
 async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
