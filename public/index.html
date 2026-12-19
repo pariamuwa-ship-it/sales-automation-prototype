@@ -137,6 +137,7 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
    <div class="field"><label for="kExtra">Extra instructions (optional)</label><input class="input" id="kExtra" maxlength="300" placeholder="For example: mention festival season"></div>
    <p class="hint" style="margin:0">The AI follows your <a href="#guide" id="kGuideLink">Writing guide</a> and learns from the cards you have approved.</p>
    <p class="hint" id="kAiMsg" style="margin:0" hidden></p>
+   <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="kAlsoPic" checked> Also draw a picture that matches the message</label>
    <div><button type="button" class="btn" id="kAi">Write with AI</button></div></section>
   <section id="kPrev"></section>
  </div>
@@ -609,20 +610,23 @@ function kPreview(){
  else if(c.ch==='email'){$('kPrev').innerHTML=`<h3 style="margin:0 0 6px">Preview</h3><div class="cardprev"><b>${esc(f($('kS')?$('kS').value:''))||'<i class="hint">No subject yet</i>'}</b><p class="hint" style="margin:6px 0 0">${(picNew||c.img)?`<img src="api/image?id=${picNew||c.img}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:8px">`:''}The email shows one picture. Clicking it opens the web app with the lead's code.</p></div>`}
  else $('kPrev').innerHTML=''}
 let picNew=null;
+function cardMsg(c){
+ if(c.ch==='email')return [$('kS')?$('kS').value:c.subject,$('kBody')?$('kBody').value:c.body].filter(Boolean).join('. ');
+ const ps=[0,1,2].map(i=>$('kP'+i)?$('kP'+i).value:(c.parts||[])[i]||'');return ps.filter(Boolean).join(' / ')}
 function renderPic(){
  const c=S.cards[ck],el=$('kPic');if(!c||!el)return;
  if(c.ch==='rcs'){el.hidden=true;return}el.hidden=false;
  const shown=picNew||c.img,src=shown?`api/image?id=${shown}`:'header.png';
  el.innerHTML=`<h3 style="margin:0">Picture</h3><img src="${src}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;background:var(--surface-2)">
   <p class="hint" style="margin:0">${picNew?'New picture. It is only used once you press Use this picture.':c.img?'This picture is used for this card.':'No picture of its own: the standard Amuwa banner is used.'}</p>
-  <div class="field"><label for="kPicIdea">What should the picture show? (optional)</label><input class="input" id="kPicIdea" maxlength="300" placeholder="For example: a shop owner happy to see customers find the shop on a phone"><span class="hint">The AI draws a flat illustration. It cannot write words on the picture.</span></div>
+  <div class="field"><label for="kPicIdea">Extra idea for the picture (optional)</label><input class="input" id="kPicIdea" maxlength="300" placeholder="Leave empty: the AI reads your message and draws that situation"><span class="hint">The AI draws a flat illustration. It cannot write words on the picture.</span></div>
   <p class="hint" id="kPicMsg" style="margin:0" hidden></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="kPicMake">${picNew||c.img?'Make again':'Make image'}</button>${picNew?'<button type="button" class="btn primary" id="kPicUse">Use this picture</button>':''}${c.img&&!picNew?'<button type="button" class="btn danger" id="kPicRm">Remove picture</button>':''}</div>`;
  $('kPicMake').onclick=async()=>{
   const m=$('kPicMsg');
   if(SERVER!=='ok'){m.hidden=false;m.textContent='Enter the password first (Campaign plan > Change password).';return}
   $('kPicMake').disabled=true;$('kPicMake').textContent='Drawing… about a minute';m.hidden=true;
-  try{const r=await api('image',{prompt:$('kPicIdea').value,title:$('kT')?$('kT').value:c.title,stage:c.stage,day:c.day,channel:c.ch});if(!r.ok)throw new Error(r.error||'No picture');picNew=r.id;const idea=$('kPicIdea').value;renderPic();$('kPicIdea').value=idea}
+  try{const r=await api('image',{prompt:$('kPicIdea').value,message:cardMsg(c),title:$('kT')?$('kT').value:c.title,stage:c.stage,day:c.day,channel:c.ch});if(!r.ok)throw new Error(r.error||'No picture');picNew=r.id;const idea=$('kPicIdea').value;renderPic();$('kPicIdea').value=idea}
   catch(e){$('kPicMake').disabled=false;$('kPicMake').textContent='Make image';m.hidden=false;m.textContent=e.message||'The picture could not be made'}};
  if($('kPicUse'))$('kPicUse').onclick=()=>{c.img=picNew;picNew=null;ev('system',`Picture set for ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]}`);save();renderPic();kPreview()};
  if($('kPicRm'))$('kPicRm').onclick=()=>{delete c.img;save();renderPic();kPreview()}}
@@ -849,7 +853,8 @@ $('kAi').onclick=async()=>{
  const m=$('kAiMsg'),btn=$('kAi'),c=S.cards[ck];
  if(SERVER!=='ok'){m.hidden=false;m.style.color='var(--bad)';m.textContent='Enter the password first (Campaign plan > Change password).';return}
  btn.disabled=true;m.hidden=false;m.style.color='var(--muted)';m.textContent='Writing…';
- try{await aiCard(ck);openCard(ck,true);$('kSt').value='draft';$('kAiMsg').hidden=false;$('kAiMsg').style.color='var(--good)';$('kAiMsg').textContent='Written as a draft. Read it, edit if you like, then Save and approve.'}
+ try{const alsoPic=$('kAlsoPic')&&$('kAlsoPic').checked;await aiCard(ck);openCard(ck,true);$('kSt').value='draft';$('kAiMsg').hidden=false;$('kAiMsg').style.color='var(--good)';$('kAiMsg').textContent='Written as a draft. Read it, edit if you like, then Save and approve.';
+  if(alsoPic&&SERVER==='ok'){const c=S.cards[ck];m.textContent='Written. Now drawing a matching picture…';try{const pr=await api('image',{prompt:'',message:cardMsg(c),title:c.title,stage:c.stage,day:c.day,channel:c.ch});if(pr.ok){picNew=pr.id;renderPic();kPreview();$('kAiMsg').textContent='Written and drawn. Read it, press Use this picture if you like it, then Save and approve.'}else throw new Error(pr.error)}catch(e2){$('kAiMsg').style.color='var(--bad)';$('kAiMsg').textContent='Written, but the picture failed: '+(e2.message||'try Make image')}}}
  catch(e){m.style.color='var(--bad)';m.textContent=String(e.message||'The AI could not write it')}
  btn.disabled=false}
 const doReset=()=>confirmBox('Reset the demo?','All demo leads, cards and settings go back to the starting sample.',()=>{try{localStorage.removeItem(KEY)}catch(e){}sel=null;$('dlgLead').close();live=false;S=null;init();show();refresh()});

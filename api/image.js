@@ -34,7 +34,10 @@ const TECH = [
   "Use only simple shapes, paths, gradients and groups. NO <text> elements, no letters or numbers anywhere, no <image>, no <style>, no <script>, no external links or fonts.",
 ];
 
+function topic0(b) { return BRIEF[b.stage] ? `Moment in the flow: ${BRIEF[b.stage]}.` : ""; }
 function userPrompt(b) {
+  const msg = String(b.message || "").replace(/\s+/g, " ").trim().slice(0, 700);
+  if (msg && !String(b.prompt || "").trim()) return [`Draw ONE picture that matches this message to a small business owner, so the picture and the words feel like one piece: "${msg}"`, "How to read it: the FIRST line is the hook, so draw that exact everyday situation (the scene the reader instantly recognises, e.g. a customer searching on a phone, an unanswered chat, an empty shop front). If a later line gives a tip, you may add one small visual hint of it. Show the problem or the moment, not an advertisement.", topic0(b), ...TECH, "Clear single focal point, a simple friendly flat-style scene, soft cream background with warm walnut and amber accents. No text, no logos."].filter(Boolean).join("\n");
   const idea = String(b.prompt || "").replace(/\s+/g, " ").trim().slice(0, 600);
   const topic = [`Message title: "${String(b.title || "").slice(0, 80)}".`, BRIEF[b.stage] ? `Moment: ${BRIEF[b.stage]}.` : ""].filter(Boolean).join(" ");
   if (idea) return [`The brief: ${idea}`, topic, ...TECH, "Follow the brief exactly: its subject, scene, colours, mood and style win. If the brief wants words or letters, leave that area clean (words cannot be drawn here)."].join("\n");
@@ -92,3 +95,4 @@ module.exports = async (req, res) => {
   }
 };
 module.exports.checkSvg = checkSvg;
+module.exports.userPrompt = userPrompt;
