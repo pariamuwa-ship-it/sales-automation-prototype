@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/prototype.css">
 <link rel="stylesheet" href="css/extra.css">
 <link rel="stylesheet" href="css/design.css">
+<link rel="stylesheet" href="css/proto-ui.css">
 <style>
 [hidden]{display:none!important}
 body{margin:0}
@@ -59,7 +60,7 @@ body{margin:0}
  <div class="side-head"><button class="side-toggle menu-btn" id="sbTog" aria-label="Hide sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="pi-arrow" d="M15.5 10 13.5 12l2 2"/></svg></button></div>
  <div class="brand"><div class="brand-mark"><img class="logo-mark" src="logo.png" alt="Amuwa Corporation logo"></div><div><b>Amuwa</b><small>Sales automation prototype</small></div></div>
  <nav class="nav" id="nav"></nav>
- <div class="side-note">Leads you add send real messages when a channel is connected. The flow runs while this page is open. The 13 sample leads are never sent anything. Data stays in this browser.<button id="resetDemo">Reset demo data</button></div>
+ <div class="side-note">Keep this page open while leads run. The 13 sample leads are never messaged. Your data stays in this browser.<button id="resetDemo">Reset demo data</button></div>
 </aside>
 <div class="scrim" id="scrim" hidden></div>
 <div class="main">
@@ -68,7 +69,7 @@ body{margin:0}
   <div class="lsearch" id="lsBox" role="search">
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
    <label class="sr" for="q">Find a lead</label>
-   <input id="q" class="input" type="search" autocomplete="off" placeholder="Find a lead: name, business, phone">
+   <input id="q" class="input" type="search" autocomplete="off" placeholder="Find a lead">
    <ul class="lsearch-list" id="qres" hidden></ul>
   </div>
   <div class="grow"></div>
@@ -220,7 +221,7 @@ function fill(t,l){return String(t).replace(/\{name\}/g,l.name.split(' ')[0]).re
 
 function blank(){return{v:1,leads:[],events:[],cards:{},tl:JSON.parse(JSON.stringify(DEF_TL)),services:DEF_SERVICES.map(n=>({n,hidden:false})),stepMs:120000,mode:'live',pausedAt:0,readAt:0,dnc:[],batches:[
  {id:'b1',name:'Batch 01 · Dec',kind:'monthly',start:now()-86400000*3,triggered:true},
- {id:'drip',name:'Manual leads · welcome flow',kind:'drip',start:now()-86400000*20,triggered:true},
+ {id:'drip',name:'Leads added by hand',kind:'drip',start:now()-86400000*20,triggered:true},
  {id:'web',name:'Web app leads · conversation',kind:'drip',start:now()-86400000*20,triggered:true}]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const x=JSON.parse(r);if(x&&x.v===1)return x}}catch(e){}return null}
@@ -355,12 +356,12 @@ function realList(){return ['whatsapp','ai_call','email'].filter(k=>REAL[k])}
 function refreshBand(){
  const n={whatsapp:'WhatsApp',ai_call:'AI call',email:'Email'};const on=realList(),off=['whatsapp','ai_call','email'].filter(k=>!REAL[k]);
  let t='';
- if(SERVER==='ok')t=on.length?`Real sending on: ${on.map(k=>n[k]).join(', ')}${off.length?` · simulated: ${off.map(k=>n[k]).join(', ')}`:''}`:'Connected, but no channel is set up: everything is simulated';
- else if(SERVER==='password')t='Password needed: everything is simulated';
- else if(SERVER==='nopw')t='DEMO_PASSWORD is not set: everything is simulated';
- else if(SERVER==='none')t='No server found: everything is simulated';
+ if(SERVER==='ok')t=on.length?`Live: ${on.map(k=>n[k]).join(', ')}${off.length?` · test only: ${off.map(k=>n[k]).join(', ')}`:''}`:'Connected, no channel set up yet: nothing is really sent';
+ else if(SERVER==='password')t='Enter the password to send for real';
+ else if(SERVER==='nopw')t='Sending is not set up yet (no password on the server)';
+ else if(SERVER==='none')t='Running offline: nothing is really sent';
  else t='Checking the connection…';
- $('realBand').innerHTML='<b>Prototype</b> · '+esc(t);
+ $('realBand').innerHTML='<b>Prototype</b> · '+esc(t);$('realBand').title=t;
  const note=$('realNote');if(note)note.innerHTML=on.length?`<b>This lead gets real messages:</b> ${on.map(k=>n[k]).join(', ')}. WhatsApp at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then the rest of the flow. Keep this page open. Make the lead reply with the buttons in its panel.`:`Simulated: WhatsApp at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then the rest of the flow. Make the lead reply with the buttons in its panel.`}
 async function realSend(l,s,c){
  const key=`${l.id}:${s.id}`,lead={id:l.id,name:l.name,phone:digits(l.phone),business:l.business,email:l.email};
@@ -401,8 +402,8 @@ const CHICON={whatsapp:'msg',ai_call:'phone',email:'mail',rcs:'rcs',meta:'meta',
 const SRCICON={meta_ads:'meta',whatsapp:'msg',rcs:'rcs',email:'mail',ai_call:'phone',telecaller:'phone',web_app:'grid',website:'web',manual:'upload',csv:'upload'};
 const TINT={meta_ads:'#3F6A94',whatsapp:'#3F7D5A',rcs:'#7A5A86',email:'#A8742A',ai_call:'#2F7F82',telecaller:'#B05F46',web_app:'#5A66A6',website:'#6E7A55',manual:'#7A6650',csv:'#7A6650'};
 const STAGEPILL={awareness:'info',conversation:'warn',conversion:'good',closed:'bad',onboarded:'good'};
-let navHtml='',srcOpen=true;
-try{if(localStorage.getItem('amuwa.sources.open')==='0')srcOpen=false}catch(e){}
+let navHtml='',srcOpen=false;
+try{if(localStorage.getItem('amuwa.sources.open2')==='1')srcOpen=true}catch(e){}
 
 function renderNav(){
  const nr=S.leads.filter(l=>l.attention).length;
@@ -420,7 +421,7 @@ function where(l){
  if(!l.steps.length)return`${SL[l.stage]} · not started`;
  return SL[l.stage]}
 function stepText(s){return s.ch==='close'?'Close if no reply':`${CHL[s.ch]} · Day ${s.day}${s.welcome?' + welcome':''}`}
-function dueSub(s){return s.status==='held'?`<span class="pill warn">Held</span> ${esc(s.note)}`:`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span> · ${tm(s.dueAt)}`}
+function dueSub(s){return s.status==='held'?`<span class="pill warn">On hold</span> ${esc(s.note)}`:`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span> · ${tm(s.dueAt)}`}
 function nextCell(l){const s=nextStep(l);
  if(!s){const m=l.stage==='closed'?'Nothing (closed)':l.onboarded?'Onboarded':l.source==='csv'&&!l.steps.length?'Waiting for Trigger':'Nothing scheduled';return`<span class="hint">${m}</span>`}
  return `${esc(stepText(s))}<small class="sub">${dueSub(s)}</small>`}
@@ -437,8 +438,8 @@ function matches(l,ignoreStage){
 /* leads */
 const STAGE_INFO={awareness:['Awareness contacts','Leads we have reached out to who have not replied yet.'],conversation:['Engagement','Leads who replied or used the web app. Talk to them.'],conversion:['Qualification','Leads ready to buy. They have not paid yet.'],onboarded:['Onboarded','Leads who paid. No more messages go to them.'],review:['Needs review','Their reply is not clearly a yes or a no, so nothing is sent until you decide.'],closed:['Closed','Leads who said no, opted out or never replied.']};
 function viewLeads(){
- $('view').innerHTML=`${head('Leads',`<button class="btn" id="bAdd">${ic('plus')} Add lead</button><button class="btn primary" id="bCsv">${ic('upload')} Upload CSV</button>`)}
- <p class="hint" style="margin:0 0 12px">Add a lead and start the flow: WhatsApp goes at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then every next step of the Timeline, ${ivLabel()} apart. Make the lead reply with the buttons in their panel.</p>
+ $('view').innerHTML=`${head('Leads',`<button class="btn primary" id="bAdd">${ic('plus')} Add lead</button><button class="btn" id="bCsv">${ic('upload')} Upload CSV</button>`)}
+ <p class="hint" style="margin:0 0 12px">Add a lead to start the flow. Steps go ${ivLabel()} apart.</p>
  <section aria-label="Lead sources" class="enter" style="margin:0 0 12px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:${srcOpen?8:0}px"><h2 class="sec-t" style="margin:0">Where leads come from</h2><button class="btn sm ghost" id="srcTog" aria-expanded="${srcOpen}">${srcOpen?'Hide':'Show'}</button><button class="btn sm ghost" id="srcClr" hidden>Clear source filter</button></div><div id="srcs"></div></section>
  <nav class="stage-tabs" id="tabs" aria-label="Stage lists"></nav>
  <div class="stage-head"><div class="stage-title"><h2 id="stT"></h2><p class="hint" id="stD"></p></div>
@@ -448,7 +449,7 @@ function viewLeads(){
  <section class="panel enter" id="ltab"></section>`;
  $('lbatch').value=filt.batch;$('lrep').value=filt.reply;
  $('bAdd').onclick=openAdd;$('bCsv').onclick=()=>$('dlgCsv').showModal();
- $('srcTog').onclick=()=>{srcOpen=!srcOpen;try{localStorage.setItem('amuwa.sources.open',srcOpen?'1':'0')}catch(e){}viewLeads()};
+ $('srcTog').onclick=()=>{srcOpen=!srcOpen;try{localStorage.setItem('amuwa.sources.open2',srcOpen?'1':'0')}catch(e){}viewLeads()};
  $('srcClr').onclick=()=>{filt.src='';updLeads()};
  $('lq').oninput=e=>{filt.q=e.target.value;updLeads()};
  $('lbatch').onchange=e=>{filt.batch=e.target.value;updLeads()};
@@ -518,7 +519,7 @@ function renderPanel(){
   ${l.lastReply&&l.eng!=='review'?`<section aria-label="Their last reply"><h3>Their last reply</h3><p style="margin:0 0 4px;white-space:pre-wrap;word-break:break-word">“${esc(l.lastReply.text)}”</p><small class="hint">${ago(l.lastReply.at)}</small></section>`:''}
   ${cyc?`<section aria-label="Campaign cycle"><h3 style="margin:0 0 2px">${SL[l.stage]||'Closed'} · WhatsApp days</h3><small class="hint" style="display:block;margin-bottom:8px">${l.batch?esc(S.batches.find(b=>b.id===l.batch)?.name||''):'Not in a batch'}</small><ol class="cy-strip">${cyc}</ol></section>`:''}
   <section><h3>Contact</h3><dl class="kv" style="display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0">
-   ${kv('Phone',esc(fmtPhone(l.phone)))}${kv('Email',esc(l.email)||'—')}${kv('Service',esc(l.service)||'—')}${kv('Source',`<span class="src">${ic(SRCICON[l.source])}${esc(SRCL[l.source]||l.source)}</span>`)}${kv('Group',l.eng==='engaged'?'Engaged':l.eng==='review'?'Needs review':'Unengaged')}${kv('Consent',l.consent==='in'?'Opted in':l.consent==='out'?'Opted out':'Pending')}</dl></section>
+   ${kv('Phone',esc(fmtPhone(l.phone)))}${kv('Email',esc(l.email)||'—')}${kv('Service',esc(l.service)||'—')}${kv('Source',`<span class="src">${ic(SRCICON[l.source])}${esc(SRCL[l.source]||l.source)}</span>`)}${kv('Group',l.eng==='engaged'?'Engaged':l.eng==='review'?'Needs review':'Not interested yet')}${kv('Consent',l.consent==='in'?'Opted in':l.consent==='out'?'Opted out':'Pending')}</dl></section>
   <section><h3>Simulate their reply</h3><div class="lead-sim"><button class="btn sm" data-r="yes" ${simD}>Yes</button><button class="btn sm" data-r="no" ${simD}>No</button><button class="btn sm" data-r="unclear" ${simD}>Unclear reply</button><button class="btn sm" data-r="automated" ${simD}>Shop auto-reply</button><button class="btn sm" data-r="stop" ${l.consent==='out'?'disabled':''}>STOP</button><button class="btn sm primary" data-r="paid" ${!canAct?'disabled':''}>Paid</button></div></section>
   <section><h3>Flow</h3>${flow.length?`<ol class="jr">${flow.map(s=>`<li class="jr-item step-${s===nx&&s.status==='waiting'?'next':s.status==='done'?'sent':s.status}"><span class="jr-dot" aria-hidden="true">${ic(CHICON[s.ch]||'info')}</span><div><b>${s.ch==='reply'?'Their reply':`${SL[s.stage]} · ${esc(stepText(s))}`}</b>${s.ch==='reply'?`<div class="hint">“${esc(s.text)}”</div>`:''}${s.note?`<small class="jr-effect">${esc(s.note)}</small>`:''}<small class="jr-meta">${s.status==='failed'?`Failed · <button class="linkbtn" data-retry="${s.id}">Try again</button>`:s.status==='waiting'?`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span>`:s.status==='held'?'Held':s.status==='sent'||s.status==='done'?tm(s.doneAt):esc(s.status)}</small></div></li>`).join('')}</ol>`:'<p class="hint">Nothing scheduled.</p>'}</section>
   <section><h3>What they received</h3>${l.msgs.length?`<div class="chat-b">${l.msgs.map(m=>`<div class="wa-bubble ${m.me?'me':''}">${m.title?`<b class="bt">${esc(m.title)}</b>`:''}${esc(m.text)}${m.btn?'<div class="wa-btn2"><span>Yes</span><span>No</span></div>':''}<small>${m.me?CHL[m.ch]:'Their reply'} · ${tm(m.at)}</small></div>`).join('')}</div>`:'<p class="hint" style="margin:0">Nothing yet.</p>'}</section>
@@ -547,7 +548,7 @@ function viewContent(){
  const days=[...new Set(cards.map(c=>c.day))].sort((a,b)=>a-b);
  const written=cards.filter(c=>c.status!=='missing').length;
  const lbl=chs.find(c=>c[0]===ctab)[1];
- const rows=STAGES.filter(st=>cards.some(c=>c.stage===st)).map(st=>`<tr><th scope="row">${SL[st]}</th>${days.map(d=>{const c=cards.find(x=>x.stage===st&&x.day===d);return c?`<td><button type="button" class="pg-slot ${c.status}" data-k="${c.k}" title="${esc(c.title)} · ${STATUS[c.status]}"><span>${esc(c.title)}</span><small>${STATUS[c.status]}</small></button></td>`:`<td><span class="pg-none" aria-hidden="true">·</span></td>`}).join('')}</tr>`).join('');
+ const rows=STAGES.filter(st=>cards.some(c=>c.stage===st)).map(st=>`<tr><th scope="row">${SL[st]}</th>${days.map(d=>{const c=cards.find(x=>x.stage===st&&x.day===d);return c?`<td><button type="button" class="pg-slot ${c.status}" data-k="${c.k}" title="${esc(c.title)} · ${STATUS[c.status]}"><span class="pg-day">Day ${d}</span><span>${esc(c.title)}</span><small>${STATUS[c.status]}</small></button></td>`:`<td><span class="pg-none" aria-hidden="true">·</span></td>`}).join('')}</tr>`).join('');
  $('view').innerHTML=`${head('Content plan',`<button class="btn primary" id="addCard">${ic('plus')} Add content</button><button class="btn" id="wrAll">${ic('edit')} Write empty cards with AI</button><button class="btn" id="apAll">${ic('check')} Approve all ready cards</button>`)}
  <p class="hint" style="margin:0 0 12px">Messages for every day of the Timeline. A day whose card is not approved is held for that lead until you approve it.</p>
  <nav class="stage-tabs" id="ctabs" aria-label="Channels">${chs.map(c=>`<button data-c="${c[0]}" aria-pressed="${ctab===c[0]}">${c[1]}</button>`).join('')}</nav>
@@ -627,19 +628,22 @@ function viewCampaigns(){
  $('view').querySelectorAll('[data-trig]').forEach(b=>b.onclick=()=>{const bt=S.batches.find(x=>x.id===b.dataset.trig);const ls=S.leads.filter(l=>l.batch===bt.id&&!l.steps.length&&l.consent==='in');confirmBox(`Trigger ${bt.name}?`,`${ls.length} people start ${SL[bt.startStage||'awareness']} now: WhatsApp at once, then the AI call and the email, ${ivLabel()} apart.${realList().length?' Real messages go to these numbers.':''}`,()=>{const t=now();bt.triggered=true;bt.start=t;ls.forEach(l=>{if(bt.startStage&&bt.startStage!=='awareness'){l.eng='engaged';startStage(l,bt.startStage,t)}else startStage(l,'awareness',t,{welcome:true})});ev('system',`${bt.name} triggered: ${ls.length} leads started`);commit()})})}
 
 /* timeline */
+let tmore=false;
 function viewTimeline(){
+ const SHOW=CH.filter(c=>tmore||SENDS[c]||Object.values(tdraft||S.tl).some(st=>Object.values(st).some(a=>a.includes(c))));
  if(!tdraft)tdraft=JSON.parse(JSON.stringify(S.tl));
  const changed=JSON.stringify(tdraft)!==JSON.stringify(S.tl);
  const pend=[];for(const st of STAGES)for(let d=1;d<=21;d++)for(const ch of CH){const a=(tdraft[st][d]||[]).includes(ch),b=(S.tl[st][d]||[]).includes(ch);if(a!==b)pend.push(`${SL[st]} Day ${d}: ${CHL[ch]} ${a?'added':'removed'}`)}
  $('view').innerHTML=`${head('Timeline')}
- <div class="tl-page"><div class="lg-alert info tl-banner">${ic('info')}<span>One schedule for the whole app: for each stage, choose which channel goes on which day. In the prototype the days run in order, ${ivLabel()} apart; the first WhatsApp, AI call and email of a stage go first. RCS, Meta Ads and Crocodial calls are planned only (not sent yet). Awareness Day 1 on WhatsApp always goes.</span></div>
+ <div class="tl-page"><div class="lg-alert info tl-banner">${ic('info')}<span>One schedule for the whole app: for each stage, choose which channel goes on which day. In the prototype the days run in order, ${ivLabel()} apart; the first WhatsApp, AI call and email of a stage go first. Awareness Day 1 on WhatsApp always goes.</span></div>
  <div class="tl-top"><div class="seg" role="group" aria-label="Stage" id="tts">${STAGES.map(s=>`<button data-s="${s}" aria-pressed="${tstage===s}">${SL[s]}</button>`).join('')}</div><span class="hint">${Object.values(tdraft[tstage]).flat().filter(c=>SENDS[c]).length} sends in ${SL[tstage]}</span></div>
- <div class="tl-legend" aria-label="Channels">${CH.map(c=>`<span class="tl-leg ${SENDS[c]?'':'later'}">${ic(CHICON[c])} ${CHL[c]}${SENDS[c]?'':'<i> · not sent yet</i>'}</span>`).join('')}</div>
- <ol class="tl-days" aria-label="${SL[tstage]} days">${Array.from({length:21},(_,i)=>i+1).map(d=>{const on=tdraft[tstage][d]||[];return`<li class="tl-day ${on.length?'has':''}"><span class="tl-dn">Day ${d}</span><span class="tl-chs">${CH.map(ch=>{const lock=tstage==='awareness'&&d===1&&ch==='whatsapp';return`<button type="button" class="tl-ch ${SENDS[ch]?'':'later'}" data-d="${d}" data-ch="${ch}" aria-pressed="${on.includes(ch)}" ${lock?'disabled title="Always on: starts the flow"':`title="${CHL[ch]} on Day ${d}"`}>${ic(CHICON[ch])}<span>${CHL[ch]}</span></button>`}).join('')}</span></li>`}).join('')}</ol>
+ <div class="tl-legend" aria-label="Channels">${SHOW.map(c=>`<span class="tl-leg ${SENDS[c]?'':'later'}">${ic(CHICON[c])} ${CHL[c]}${SENDS[c]?'':'<i> · not sent yet</i>'}</span>`).join('')}<button type="button" class="btn sm ghost tl-more" id="tMore">${tmore?'Hide planned channels':'More channels (RCS, Meta Ads, Crocodial call)'}</button></div>
+ <ol class="tl-days" aria-label="${SL[tstage]} days">${Array.from({length:21},(_,i)=>i+1).map(d=>{const on=tdraft[tstage][d]||[];return`<li class="tl-day ${on.length?'has':''}"><span class="tl-dn">Day ${d}</span><span class="tl-chs">${SHOW.map(ch=>{const lock=tstage==='awareness'&&d===1&&ch==='whatsapp';return`<button type="button" class="tl-ch ${SENDS[ch]?'':'later'}" data-d="${d}" data-ch="${ch}" aria-pressed="${on.includes(ch)}" ${lock?'disabled title="Always on: starts the flow"':`title="${CHL[ch]} on Day ${d}"`}>${ic(CHICON[ch])}<span>${CHL[ch]}</span></button>`}).join('')}</span></li>`}).join('')}</ol>
  <div class="tl-actions"><button class="btn primary" id="tSave" ${changed?'':'disabled'}>${ic('check')} Save timeline</button>${changed?'<button class="btn" id="tUndo">Undo changes</button>':''}<button class="btn" id="tReset">Back to today\'s flow</button><button class="btn" id="tQuick">First step only</button></div>
  ${pend.length?`<section class="panel tl-pending" aria-label="Changes"><h3>Not saved yet (${pend.length})</h3><p class="hint">Saving applies to leads that start a stage after now. New WhatsApp and email days get an empty card to write and approve in Content plan.</p><ul>${pend.slice(0,40).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></section>`:''}</div>`;
  $('tts').querySelectorAll('button').forEach(b=>b.onclick=()=>{tstage=b.dataset.s;viewTimeline()});
  $('view').querySelectorAll('.tl-ch').forEach(b=>b.onclick=()=>{const d=b.dataset.d,ch=b.dataset.ch,a=tdraft[tstage][d]||[];tdraft[tstage][d]=a.includes(ch)?a.filter(x=>x!==ch):[...a,ch];if(!tdraft[tstage][d].length)delete tdraft[tstage][d];viewTimeline()});
+ $('tMore').onclick=()=>{tmore=!tmore;viewTimeline()};
  if($('tUndo'))$('tUndo').onclick=()=>{tdraft=null;viewTimeline()};
  $('tReset').onclick=()=>{tdraft=JSON.parse(JSON.stringify(DEF_TL));viewTimeline()};
  $('tQuick').onclick=()=>{const t=JSON.parse(JSON.stringify(DEF_TL));for(const st of STAGES)t[st]={};t.awareness={1:['whatsapp'],2:['ai_call'],4:['email']};tdraft=t;viewTimeline()};
@@ -834,7 +838,7 @@ setInterval(pollReplies,10000);setTimeout(pollReplies,3000);
 
 /* new version check: when a new deploy is live, the page reloads itself (saved data is kept in this browser) */
 let verSeen=null,verPending=false;
-async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
+async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','css/proto-ui.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
 function busyNow(){const a=document.activeElement;return S.leads.some(l=>l.steps.some(x=>x.status==='sending'))||!!document.querySelector('dialog[open]')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 async function verCheck(){const v=await verNow();if(v===null||!v.replace(/\|/g,''))return;if(verSeen===null){verSeen=v;return}
  if(v!==verSeen){if(!busyNow()){save();location.reload()}else if(!verPending){verPending=true;toast('A new version is ready. It loads when you close the open window.','system')}}}

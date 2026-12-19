@@ -1,0 +1,32 @@
+/* Prototype-only layout fixes (kept apart so copying extra.css from the main app never overwrites them). */
+.tl-more{display:inline-flex;align-items:center;gap:6px}
+.pg-slot .pg-day{display:none}
+/* phone */
+@media (max-width:700px){
+  /* top banner: one calm line */
+  #band{flex-wrap:nowrap;font-size:12.5px;padding:8px 10px}
+  #band > span:nth-child(3){display:none}
+  #band #realBand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  /* search: show the hint */
+  .lsearch .input::placeholder{color:var(--muted);opacity:.85}
+  .gsearch input::placeholder{color:var(--muted)}
+  /* tabs: one row you can swipe */
+  .stage-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:2px}
+  .stage-tabs::-webkit-scrollbar{display:none}
+  .stage-tabs button{flex:0 0 auto;white-space:nowrap;padding:10px 12px}
+  /* timeline: names back on the chips */
+  .tl-ch span{display:inline !important}
+  .tl-chs{display:flex;flex-wrap:wrap;gap:6px}
+  .tl-ch{width:auto !important;height:auto !important;border-radius:999px !important;padding:6px 10px !important;gap:6px;font-size:12.5px}
+  .tl-day{flex-direction:column;align-items:stretch;gap:6px}
+  /* content plan grid: a readable list, one stage block at a time */
+  .pg-table,.pg-table tbody,.pg-table tr,.pg-table td,.pg-table th{display:block;width:100%}
+  .pg-table thead{display:none}
+  .pg-table tr{margin:0 0 16px;border:1px solid var(--line);border-radius:14px;padding:10px 10px 4px;background:var(--card-a,transparent)}
+  .pg-table th[scope=row]{padding:2px 2px 8px;text-align:left;font-size:15px}
+  .pg-table td{padding:0 0 8px;border:0}
+  .pg-table td:has(.pg-none){display:none}
+  .pg-slot{width:100%;display:flex !important;align-items:center;justify-content:space-between;gap:10px;text-align:left;min-height:48px}
+  .pg-slot .pg-day{display:inline-block;font-weight:700;font-size:12px;opacity:.75;min-width:44px}
+  .pg-slot span:not(.pg-day){flex:1}
+}
