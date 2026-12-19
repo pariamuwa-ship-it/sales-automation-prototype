@@ -1,0 +1,56 @@
+/* Prototype colour scheme: deep indigo on a clean white workspace, teal accent.
+   Only colour tokens change here; layout stays as it is. Loaded last. */
+:root{
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F5F6FA; --line:#E3E7F0; --line-2:#CDD4E4;
+  --ink:#111A33; --ink-2:#38435F; --muted:#586482;
+  --brand:#2E3DBF; --brand-2:#5160DB; --brand-soft:#E8EBFC; --on-brand:#FFFFFF;
+  --accent:#0E9F94; --accent-soft:#DDF5F2;
+  --good:#1F7A4D; --good-soft:#E0F3E9; --warn:#A5600E; --warn-soft:#FDF0D8; --bad:#C23A32; --bad-soft:#FCE5E2;
+  --info:#2C62B5; --info-soft:#E3ECFA;
+  --p-good-bg:#E0F3E9; --p-good-ink:#1B5E3C; --p-warn-bg:#FDF0D8; --p-warn-ink:#84500C; --p-bad:#C23A32; --p-def-bg:#EDF0F8; --p-def-ink:#38435F; --p-info-bg:#E3ECFA; --p-info-ink:#23508F;
+  --side-bg:#111A3D; --side-ink:#EEF1FF; --side-muted:#A9B3DA; --side-line:rgba(255,255,255,.1);
+  --side-hover:rgba(255,255,255,.08); --side-active-bg:#FFFFFF; --side-active-ink:#111A3D; --side-badge-bg:#14B8A6; --side-badge-ink:#06201C;
+  --st1:#2E3DBF; --st2:#0E9F94; --st3:#1F7A4D; --st4:#2C62B5;
+  --mint:#E0F3E9; --powder:#E3ECFA; --coral:#FDF0D8;
+  --shadow:0 1px 2px rgba(17,26,51,.06);
+  --slice-1:#2E3DBF; --slice-2:#0E9F94; --slice-3:#1F7A4D; --slice-4:#E2A33A; --slice-5:#C8D0E2;
+  --res-pos:#1F7A4D; --res-stop:#C23A32; --res-dec:#E2A33A; --res-none:#C8D0E2; --res-fail:#7C86A2; --heat:#2E3DBF;
+  --pop:0 12px 32px rgba(17,26,51,.18);
+  --sh:0 1px 3px rgba(17,26,51,.07),0 8px 22px rgba(17,26,51,.08);
+  --block-muted:#C8D0E2;
+}
+@media (prefers-color-scheme:dark){
+ :root:not([data-theme="light"]){
+  --bg:#0C1122; --surface:#151B33; --surface-2:#1E2644; --line:#2A3354; --line-2:#3F4A72;
+  --ink:#EEF1FF; --ink-2:#C9D0EC; --muted:#A3AED3;
+  --brand:#8E9BFF; --brand-2:#B2BBFF; --brand-soft:#232C57; --on-brand:#0C1122;
+  --accent:#2DD4BF; --accent-soft:#12332F;
+  --good:#6FD39B; --good-soft:#153324; --warn:#F0BC6A; --warn-soft:#3A2C14; --bad:#FF8F85; --bad-soft:#3E1F1E;
+  --info:#8DB6F5; --info-soft:#18284A;
+  --p-good-bg:#15332A; --p-good-ink:#9BE3B8; --p-warn-bg:#3A2C14; --p-warn-ink:#F3CC8A; --p-bad:#FF8F85; --p-def-bg:#1E2644; --p-def-ink:#C9D0EC; --p-info-bg:#18284A; --p-info-ink:#B3CDF7;
+  --side-bg:#080C1A; --side-ink:#EEF1FF; --side-muted:#8E99C4; --side-active-bg:#8E9BFF; --side-active-ink:#0C1122; --side-badge-bg:#2DD4BF; --side-badge-ink:#06201C;
+  --st1:#8E9BFF; --st2:#2DD4BF; --st3:#6FD39B; --st4:#8DB6F5;
+  --mint:#15332A; --powder:#18284A; --coral:#3A2C14;
+  --slice-1:#8E9BFF; --slice-2:#2DD4BF; --slice-3:#6FD39B; --slice-4:#F0BC6A; --slice-5:#3F4A72;
+  --res-pos:#6FD39B; --res-stop:#FF8F85; --res-dec:#F0BC6A; --res-none:#3F4A72; --res-fail:#5A6590; --heat:#8E9BFF;
+  --block-ink:#0C1122; --block-muted:#3F4A72;
+ }
+}
+:root[data-theme="dark"]{
+  --bg:#0C1122; --surface:#151B33; --surface-2:#1E2644; --line:#2A3354; --line-2:#3F4A72;
+  --ink:#EEF1FF; --ink-2:#C9D0EC; --muted:#A3AED3;
+  --brand:#8E9BFF; --brand-2:#B2BBFF; --brand-soft:#232C57; --on-brand:#0C1122;
+  --accent:#2DD4BF; --accent-soft:#12332F;
+  --good:#6FD39B; --good-soft:#15332A; --warn:#F0BC6A; --warn-soft:#3A2C14; --bad:#FF8F85; --bad-soft:#3E1F1E;
+  --info:#8DB6F5; --info-soft:#18284A;
+  --p-good-bg:#15332A; --p-good-ink:#9BE3B8; --p-warn-bg:#3A2C14; --p-warn-ink:#F3CC8A; --p-bad:#FF8F85; --p-def-bg:#1E2644; --p-def-ink:#C9D0EC; --p-info-bg:#18284A; --p-info-ink:#B3CDF7;
+  --side-bg:#080C1A; --side-ink:#EEF1FF; --side-muted:#8E99C4; --side-active-bg:#8E9BFF; --side-active-ink:#0C1122; --side-badge-bg:#2DD4BF; --side-badge-ink:#06201C;
+  --st1:#8E9BFF; --st2:#2DD4BF; --st3:#6FD39B; --st4:#8DB6F5;
+  --mint:#15332A; --powder:#18284A; --coral:#3A2C14;
+  --slice-1:#8E9BFF; --slice-2:#2DD4BF; --slice-3:#6FD39B; --slice-4:#F0BC6A; --slice-5:#3F4A72;
+  --res-pos:#6FD39B; --res-stop:#FF8F85; --res-dec:#F0BC6A; --res-none:#3F4A72; --res-fail:#5A6590; --heat:#8E9BFF;
+  --block-ink:#0C1122; --block-muted:#3F4A72;
+}
+/* white workspace: cards keep a thin border so they still stand out */
+:root:not([data-theme="dark"]) .panel,:root:not([data-theme="dark"]) .kpi,:root:not([data-theme="dark"]) .table-wrap{border:1px solid var(--line);box-shadow:none}
+:root:not([data-theme="dark"]) #band{background:#F5F6FA}

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/extra.css">
 <link rel="stylesheet" href="css/design.css">
 <link rel="stylesheet" href="css/proto-ui.css">
+<link rel="stylesheet" href="css/theme-indigo.css">
 <style>
 [hidden]{display:none!important}
 body{margin:0}
@@ -197,7 +198,7 @@ const WA={
 const EM={4:['Business insight','Why customers cannot find {business} online'],8:['How the services work','How the services work, in 3 pictures'],11:['After the call','Thanks for your time on the call, {name}'],18:['Final reminder','One last note for {business}']};
 const BIZ=['Sharma Sweets','Patil Hardware','Joshi Clinic','Shaikh Travels','Rao Bakery','Mehta Electronics','Kulkarni Classes','Khan Footwear','Desai Interiors','Singh Motors','Iyer Tiffins','Ali Opticals','Nair Spa','Gupta Traders'];
 
-let S=null, cur='leads', sel=null, filt={stage:'awareness',src:'',q:'',reply:'',batch:''}, ctab='whatsapp', tstage='awareness', tdraft=null, live=false;
+let S=null, cur='leads', sel=null, filt={stage:'awareness',src:'',q:'',reply:'',batch:'',quick:''}, ctab='whatsapp', tstage='awareness', tdraft=null, live=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -427,9 +428,27 @@ function nextCell(l){const s=nextStep(l);
  return `${esc(stepText(s))}<small class="sub">${dueSub(s)}</small>`}
 function tabOf(l){if(l.stage==='closed')return'closed';if(l.onboarded)return'onboarded';return l.stage}
 function replyOf(l){const k=l.lastReply?.kind;return k==='yes'||k==='paid'?'yes':k==='no'?'no':k==='unclear'?'other':k==='stop'?'stop':'none'}
+const dayEnd=()=>{const d=new Date(now());d.setHours(23,59,59,999);return d.getTime()};
+const QUICK={all:['All leads',()=>true],replies:['New replies',l=>!!l.attention],today:['Due today',l=>{const s=nextStep(l);return !!s&&s.status==='waiting'&&s.dueAt<=dayEnd()}],hold:['On hold',l=>{const s=nextStep(l);return (!!s&&s.status==='held')||l.steps.some(x=>x.status==='failed')}]};
+function lastAct(l){
+ const sent=l.steps.filter(s=>s.status==='sent'&&s.ch!=='reply').sort((a,b)=>(b.sentAt||b.doneAt||0)-(a.sentAt||a.doneAt||0))[0];
+ const st=sent&&(sent.sentAt||sent.doneAt||0),rt=l.lastReply?.at||0;
+ if(rt&&rt>=(st||0))return `${l.lastReply.kind==='yes'?'Said Yes':l.lastReply.kind==='no'?'Said No':l.lastReply.kind==='stop'?'Typed STOP':'Replied'}<small class="sub">${ago(rt)}</small>`;
+ if(sent)return `${esc(CHL[sent.ch])} sent<small class="sub">${ago(st||l.createdAt)}</small>`;
+ return `Added<small class="sub">${ago(l.createdAt)}</small>`}
+function statusPill(l){
+ if(l.stage==='closed')return '<span class="pill plain">Closed</span>';
+ if(l.onboarded)return '<span class="pill good">Paid</span>';
+ if(l.eng==='review')return '<span class="pill warn">Needs review</span>';
+ const s=nextStep(l);
+ if(l.steps.some(x=>x.status==='failed'))return '<span class="pill warn">Failed step</span>';
+ if(!s)return `<span class="pill plain">${l.source==='csv'&&!l.steps.length?'Waiting for Trigger':'Nothing scheduled'}</span>`;
+ if(s.status==='held')return '<span class="pill warn">On hold</span>';
+ return '<span class="pill info">Scheduled</span>'}
 function matches(l,ignoreStage){
  if(filt.src&&(filt.src==='manual'?!['manual','csv'].includes(l.source):l.source!==filt.src))return false;
  if(filt.batch&&l.batch!==filt.batch)return false;
+ if(filt.quick&&!QUICK[filt.quick][1](l))return false;
  if(filt.reply&&replyOf(l)!==filt.reply)return false;
  if(filt.q){const q=filt.q.toLowerCase();if(![l.name,l.business,l.city,l.email,l.phone].join(' ').toLowerCase().includes(q))return false}
  if(!ignoreStage){if(filt.stage==='review')return l.eng==='review'&&l.stage!=='closed';if(tabOf(l)!==filt.stage)return false}
@@ -437,26 +456,29 @@ function matches(l,ignoreStage){
 
 /* leads */
 const STAGE_INFO={awareness:['Awareness contacts','Leads we have reached out to who have not replied yet.'],conversation:['Engagement','Leads who replied or used the web app. Talk to them.'],conversion:['Qualification','Leads ready to buy. They have not paid yet.'],onboarded:['Onboarded','Leads who paid. No more messages go to them.'],review:['Needs review','Their reply is not clearly a yes or a no, so nothing is sent until you decide.'],closed:['Closed','Leads who said no, opted out or never replied.']};
+const PAGE=30;let lshow=PAGE;
 let onb=true;try{if(localStorage.getItem('amuwa.onb.done')==='1')onb=false}catch(e){}
 function viewLeads(){
- $('view').innerHTML=`${head('Leads',`<button class="btn primary" id="bAdd">${ic('plus')} Add lead</button><button class="btn" id="bCsv">${ic('upload')} Upload CSV</button>`)}
- <p class="hint" style="margin:0 0 12px">Add a lead to start the flow. Steps go ${ivLabel()} apart.</p>
+ $('view').innerHTML=`${head('Leads',`<span class="hint" id="lCount"></span><button class="btn primary" id="bAdd">${ic('plus')} Add lead</button><button class="btn" id="bCsv">${ic('upload')} Upload CSV</button><button class="btn" id="bGuide">${ic('book')} Quick guide</button>`)}
 ${onb?`<section class="onb enter" aria-label="Start here"><div><b>Start here</b><ol><li>Press <b>Add lead</b> and enter a phone number you can test with.</li><li>Watch the steps go out: WhatsApp, then the AI call, then the email.</li><li>Open the lead and press <b>Yes</b> or <b>No</b> to see it move to the next stage.</li></ol></div><button class="btn sm ghost" id="onbX">Got it</button></section>`:''}
- <section aria-label="Lead sources" class="enter" style="margin:0 0 12px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:${srcOpen?8:0}px"><h2 class="sec-t" style="margin:0">Where leads come from</h2><button class="btn sm ghost" id="srcTog" aria-expanded="${srcOpen}">${srcOpen?'Hide':'Show'}</button><button class="btn sm ghost" id="srcClr" hidden>Clear source filter</button></div><div id="srcs"></div></section>
+ <section aria-label="Lead sources" class="enter" style="margin:0 0 12px" hidden><div style="display:flex;align-items:center;gap:8px;margin-bottom:${srcOpen?8:0}px"><h2 class="sec-t" style="margin:0">Where leads come from</h2><button class="btn sm ghost" id="srcTog" aria-expanded="${srcOpen}">${srcOpen?'Hide':'Show'}</button><button class="btn sm ghost" id="srcClr" hidden>Clear source filter</button></div><div id="srcs"></div></section>
+ <div class="qf" id="qf" role="group" aria-label="Quick filters"></div>
  <nav class="stage-tabs" id="tabs" aria-label="Stage lists"></nav>
  <div class="stage-head"><div class="stage-title"><h2 id="stT"></h2><p class="hint" id="stD"></p></div>
   <div class="search">${ic('search')}<label class="sr" for="lq">Search this list</label><input class="input" id="lq" type="search" placeholder="Search this list" value="${esc(filt.q)}"></div>
+  <select class="input" id="lsrc" aria-label="Source"><option value="">Source: all</option>${[['meta_ads','Meta Ads'],['whatsapp','WhatsApp'],['telecaller','Crocodial'],['web_app','Web app'],['manual','Manual entry / upload']].map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>
   <select class="input" id="lbatch" aria-label="Batch"><option value="">Batch: all</option>${S.batches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
   <select class="input" id="lrep" aria-label="Filter by their reply"><option value="">Their reply: all</option><option value="yes">Replied YES</option><option value="no">Replied NO</option><option value="other">Replied other</option><option value="stop">Typed STOP</option><option value="none">Has not replied</option></select></div>
  <section class="panel enter" id="ltab"></section>`;
- $('lbatch').value=filt.batch;$('lrep').value=filt.reply;
+ $('lbatch').value=filt.batch;$('lsrc').value=filt.src;$('bGuide').onclick=()=>{onb=true;try{localStorage.removeItem('amuwa.onb.done')}catch(e){}viewLeads()};
+ $('lsrc').onchange=e=>{filt.src=e.target.value;lshow=PAGE;updLeads()};$('lrep').value=filt.reply;
  $('bAdd').onclick=openAdd;$('bCsv').onclick=()=>$('dlgCsv').showModal();
 $('onbX')&&($('onbX').onclick=()=>{onb=false;try{localStorage.setItem('amuwa.onb.done','1')}catch(e){}viewLeads()});
  $('srcTog').onclick=()=>{srcOpen=!srcOpen;try{localStorage.setItem('amuwa.sources.open2',srcOpen?'1':'0')}catch(e){}viewLeads()};
  $('srcClr').onclick=()=>{filt.src='';updLeads()};
- $('lq').oninput=e=>{filt.q=e.target.value;updLeads()};
- $('lbatch').onchange=e=>{filt.batch=e.target.value;updLeads()};
- $('lrep').onchange=e=>{filt.reply=e.target.value;updLeads()};
+ $('lq').oninput=e=>{filt.q=e.target.value;lshow=PAGE;updLeads()};
+ $('lbatch').onchange=e=>{filt.batch=e.target.value;lshow=PAGE;updLeads()};
+ $('lrep').onchange=e=>{filt.reply=e.target.value;lshow=PAGE;updLeads()};
  updLeads()}
 function updLeads(){
  if(!$('ltab'))return;
@@ -476,21 +498,28 @@ function updLeads(){
  $('srcs').querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{filt.src=filt.src===b.dataset.src?'':b.dataset.src;updLeads()});
  const tabs=[['awareness','Awareness'],['conversation','Engagement'],['conversion','Qualification'],['onboarded','Onboarded'],['review','Needs review'],['closed','Closed']];
  $('tabs').innerHTML=tabs.map(([k,n])=>`<button aria-pressed="${filt.stage===k}" data-t="${k}">${n} <span class="num">${S.leads.filter(l=>matches(l,true)&&(k==='review'?l.eng==='review'&&l.stage!=='closed':tabOf(l)===k)).length}</span></button>`).join('');
- $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt.stage=b.dataset.t;updLeads()});
+ $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt.stage=b.dataset.t;lshow=PAGE;updLeads()});
+ const keep=filt.quick;filt.quick='';const qc=k=>S.leads.filter(l=>matches(l,true)&&QUICK[k][1](l)).length;filt.quick=keep;
+ $('qf').innerHTML=Object.entries(QUICK).map(([k,[n]])=>`<button type="button" class="qf-p" data-q="${k==='all'?'':k}" aria-pressed="${(filt.quick||'')===(k==='all'?'':k)}">${n} <span class="num">${qc(k)}</span></button>`).join('');
+ $('qf').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt.quick=b.dataset.q;lshow=PAGE;updLeads()});
  $('stT').textContent=STAGE_INFO[filt.stage][0];$('stD').textContent=STAGE_INFO[filt.stage][1];
- const rows=S.leads.filter(l=>matches(l)).sort((a,b)=>b.createdAt-a.createdAt);
+ const allRows=S.leads.filter(l=>matches(l)).sort((a,b)=>b.createdAt-a.createdAt);
+ const rows=allRows.slice(0,lshow);
  const st=filt.stage;
  const srcCell=l=>`${esc(SRCL[l.source]||l.source)}${l.batch?`<small class="sub">${esc(S.batches.find(b=>b.id===l.batch)?.name||'')}</small>`:''}`;
+ const UNI=[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Last activity',lastAct],['Next action',nextCell],['Status',statusPill]];
  const COLS={
-  awareness:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Source',srcCell],['Messages sent',l=>`${sentIn(l,'awareness')}`],['Next message',nextCell],['Added',l=>ago(l.createdAt)]],
-  conversation:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Source',srcCell],['Their last message',l=>l.lastReply?`“${esc(String(l.lastReply.text).slice(0,60))}”<small class="sub">${ago(l.lastReply.at)}</small>`:'<span class="hint">None yet</span>'],['Next step',nextCell],['Interested in',l=>esc(l.service)||'<span class="hint">Not set</span>']],
-  conversion:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Interested in',l=>esc(l.service)||'<span class="hint">Not set</span>'],['Next message',nextCell],['Paid',l=>l.paid?'<span class="pill good">Paid</span>':'<span class="pill plain">Not yet</span>']],
+  awareness:UNI,conversation:UNI,conversion:UNI,
   onboarded:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Interested in',l=>esc(l.service)||'<span class="hint">Not set</span>'],['Paid',()=>'<span class="pill good">Paid</span>']],
   review:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Their reply',l=>`“${esc(String(l.lastReply?.text||'').slice(0,70))}”`],['Source',srcCell],['Added',l=>ago(l.createdAt)]],
   closed:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Why closed',l=>esc(l.closedReason)],['Closed on',l=>l.closedAt?ago(l.closedAt):'']]}[st];
- $('ltab').innerHTML=rows.length?`<div class="table-wrap"><table class="stage-table"><thead><tr>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(l=>`<tr data-id="${l.id}" style="cursor:pointer">${COLS.map((c,i)=>i===0?`<td><div class="who"><span class="av" aria-hidden="true">${esc(initials(l.name))}</span><div><button class="linkbtn" data-id="${l.id}">${esc(l.name)}</button>${l.attention?'<span class="pill plain new-reply">New reply</span>':''}<small>${esc(fmtPhone(l.phone))}</small></div></div></td>`:`<td>${c[1](l)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="table-foot" style="padding:10px 16px"><span class="hint">${rows.length} lead${rows.length===1?'':'s'}</span></div>`
+ const sy=($('ltab').querySelector('.table-wrap')||{}).scrollTop||0;
+ $('lCount').textContent=`${rows.length} of ${allRows.length} lead${allRows.length===1?'':'s'}`;
+ $('ltab').innerHTML=rows.length?`<div class="table-wrap lscroll"><table class="stage-table"><thead><tr>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(l=>`<tr data-id="${l.id}" style="cursor:pointer">${COLS.map((c,i)=>i===0?`<td><div class="who"><span class="av" aria-hidden="true">${esc(initials(l.name))}</span><div><button class="linkbtn" data-id="${l.id}">${esc(l.name)}</button>${l.attention?'<span class="pill plain new-reply">New reply</span>':''}<small>${esc(fmtPhone(l.phone))}</small></div></div></td>`:`<td>${c[1](l)}</td>`).join('')}</tr>`).join('')}</tbody></table>${allRows.length>rows.length?`<div class="showmore"><button type="button" class="btn" id="lMore">Show more ${ic('down')}</button><small class="hint">${allRows.length-rows.length} more lead${allRows.length-rows.length===1?'':'s'} in ${esc(STAGE_INFO[st][0])}</small></div>`:''}</div><div class="table-foot" style="padding:10px 16px"><span class="hint">Showing ${rows.length} of ${allRows.length} in ${esc(STAGE_INFO[st][0])}${allRows.length>rows.length?'. Press Show more for the next '+PAGE:''}</span></div>`
   :`<div class="empty"><b>${filt.q||filt.src||filt.reply||filt.batch?'No leads match':`No leads in ${STAGE_INFO[st][0]} yet`}</b>${filt.q||filt.src||filt.reply||filt.batch?'<div style="margin-top:10px"><button class="btn sm" id="clrF">Show all leads</button></div>':''}</div>`;
- const cf=$('clrF');if(cf)cf.onclick=()=>{filt.q=filt.src=filt.reply=filt.batch='';viewLeads()};
+ const sw=$('ltab').querySelector('.table-wrap');if(sw)sw.scrollTop=sy;
+ const mb=$('lMore');if(mb)mb.onclick=()=>{lshow+=PAGE;updLeads()};
+ const cf=$('clrF');if(cf)cf.onclick=()=>{filt.q=filt.src=filt.reply=filt.batch=filt.quick='';lshow=PAGE;viewLeads()};
  $('ltab').querySelectorAll('tr[data-id]').forEach(r=>r.onclick=()=>openLead(r.dataset.id))}
 
 /* add lead wizard */
@@ -843,7 +872,7 @@ setInterval(pollReplies,10000);setTimeout(pollReplies,3000);
 
 /* new version check: when a new deploy is live, the page reloads itself (saved data is kept in this browser) */
 let verSeen=null,verPending=false;
-async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','css/proto-ui.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
+async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','css/proto-ui.css','css/theme-indigo.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
 function busyNow(){const a=document.activeElement;return S.leads.some(l=>l.steps.some(x=>x.status==='sending'))||!!document.querySelector('dialog[open]')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 async function verCheck(){const v=await verNow();if(v===null||!v.replace(/\|/g,''))return;if(verSeen===null){verSeen=v;return}
  if(v!==verSeen){if(!busyNow()){save();location.reload()}else if(!verPending){verPending=true;toast('A new version is ready. It loads when you close the open window.','system')}}}

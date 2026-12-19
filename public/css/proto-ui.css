@@ -37,7 +37,26 @@
 .onb ol{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.55}
 /* text that is easier to read */
 .hint{font-size:13.5px}
-:root:not([data-theme="dark"]){--muted:#65584B}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#B5A798}}
 .input::placeholder,.pg-slot small{opacity:1}
 .stage-tabs .num,.pill,.pg-slot small{font-size:12.5px}
+
+/* Leads: small filter pills, scrolling list, Show more */
+.qf{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.qf-p{font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);cursor:pointer}
+.qf-p .num{font-size:11.5px;padding:0 6px;border-radius:6px;background:var(--surface-2)}
+.qf-p[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+.stage-head{align-items:center}
+.stage-head .stage-title h2{font-size:18px}
+.lscroll{max-height:calc(100vh - 360px);min-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.lscroll thead th{position:sticky;top:0;background:var(--surface);z-index:2;box-shadow:0 1px 0 var(--line)}
+.showmore{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px}
+.showmore .btn{border:2px solid var(--brand);color:var(--brand);padding:9px 26px}
+@media (max-width:700px){
+  .lscroll{max-height:none;border:0}
+  .stage-table thead{display:none}
+  .stage-table,.stage-table tbody{display:block}
+  .stage-table tr{display:flex;flex-wrap:wrap;gap:4px 14px;padding:12px 4px;border-bottom:1px solid var(--line)}
+  .stage-table td{display:block;padding:0;border:0}
+  .stage-table td:first-child{flex:1 0 100%}
+  .stage-table td:nth-child(3){display:none}
+}
