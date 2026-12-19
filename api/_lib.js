@@ -4,6 +4,16 @@ const crypto = require("crypto");
 const clean = (s) => String(s == null ? "" : s).replace(/https?:\/\/\S+/g, "[link]").replace(/\s+/g, " ").trim().slice(0, 240);
 const env = (k) => (process.env[k] || "").trim();
 
+// The sender address for emails. Resend wants "a@b.com" or "Name <a@b.com>"; a value pasted into Vercel often has quotes,
+// angle brackets without a name, or "Name a@b.com". Tidy those; return "" when no address can be read from it.
+function fromAddress(raw) {
+  let v = String(raw || "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
+  const m = /^(.*?)<\s*([^<>\s@]+@[^<>\s@]+\.[^<>\s@]+)\s*>$/.exec(v) || /^(.*?)\s*([^<>\s@"']+@[^<>\s@"']+\.[^<>\s@"']+)$/.exec(v);
+  if (!m) return "";
+  const name = m[1].replace(/["<>]/g, "").trim();
+  return name ? `${name} <${m[2]}>` : m[2];
+}
+
 function authorised(req) {
   const want = env("DEMO_PASSWORD");
   if (!want) return false;
@@ -79,4 +89,4 @@ async function claude(key, body, timeoutMs) {
   return { ok: true, status: r.status, message: "", text, stop: (j && j.stop_reason) || "" };
 }
 
-module.exports = { claude, clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, allowedNumber, cleanVar, readPanelAnswer, imageUrl, webAppLink };
+module.exports = { claude, clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, allowedNumber, cleanVar, readPanelAnswer, imageUrl, webAppLink, fromAddress };

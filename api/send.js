@@ -54,8 +54,9 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 // Email = the subject and one clickable picture (as in the main app), plus a short note so it is not an empty mail.
 async function email(req, b) {
-  const key = L.env("RESEND_API_KEY"), from = L.env("EMAIL_FROM_ADDRESS");
-  if (!key || !from) return { ok: false, error: "The email service is not set up" };
+  const key = L.env("RESEND_API_KEY"), rawFrom = L.env("EMAIL_FROM_ADDRESS"), from = L.fromAddress(rawFrom);
+  if (!key || !rawFrom) return { ok: false, error: "The email service is not set up" };
+  if (!from) return { ok: false, error: "The sender address (EMAIL_FROM_ADDRESS in Vercel) is not a valid email. Use hello@yourdomain.com or Name <hello@yourdomain.com>" };
   const to = String(b.lead.email || "").trim();
   if (!/^\S+@\S+\.\S+$/.test(to)) return { ok: false, error: "This lead has no valid email address" };
   const link = L.webAppLink(b.lead.id);
@@ -63,7 +64,10 @@ async function email(req, b) {
   const html = `<div style="max-width:600px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#241A12"><a href="${esc(link)}"><img src="${esc(L.imageUrl(req, b.image))}" alt="${esc(subject)}" style="width:100%;border:0;display:block"></a><p style="font-size:15px;line-height:1.5">${esc(String(b.body || ""))}</p><p style="font-size:12px;color:#75685B">This is a test message from the Sales automation prototype. Reply with STOP and you will not get more.</p></div>`;
   const text = `${subject}\n\n${b.body || ""}\n\n${link}\n\nTest message. Reply with STOP to stop.`;
   const r = await post("https://api.resend.com/emails", { authorization: `Bearer ${key}`, "Idempotency-Key": String(b.key || "").slice(0, 200) }, { from, to: [to], subject, html, text });
-  if (r.status < 200 || r.status >= 300) return { ok: false, error: L.clean(r.text) || `Resend answered ${r.status}` };
+  if (r.status < 200 || r.status >= 300) {
+    let why = ""; try { why = JSON.parse(r.text).message || ""; } catch { /* not JSON */ }
+    return { ok: false, error: L.clean(why || r.text) || `Resend answered ${r.status}` };
+  }
   let id = null; try { id = JSON.parse(r.text).id; } catch { /* not JSON */ }
   return { ok: true, ref: id };
 }
