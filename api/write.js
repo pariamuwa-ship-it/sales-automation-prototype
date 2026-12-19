@@ -37,7 +37,7 @@ function build(b) {
     "4. One idea per part. No stacked claims, no list of services in one sentence, no fancy words. At most one emoji in the whole message.",
     "5. Do not claim to have already done something for them, and do not promise results.",
   );
-  const guide = String(b.guide || "").replace(/[\r\t]+/g, " ").trim().slice(0, 1500);
+  const guide = String(b.guide || "").replace(/[\r\t]+/g, " ").trim().slice(0, 4000);
   if (guide) rules.push("The team's WRITING GUIDE (follow it; it beats the house style where they differ, but never the rules above about names, guessing the business, prices or promises):\n" + guide);
   const ex = (Array.isArray(b.examples) ? b.examples : []).slice(0, 3).map((e) => ch === "email" ? `Subject: ${cut(e.subject, 80)} | Note: ${cut(e.body, 200)}` : (Array.isArray(e.parts) ? e.parts.map((p) => cut(p, 260)).join(" / ") : "")).filter(Boolean);
   if (ex.length) rules.push("APPROVED EXAMPLES from the same team (match their voice and length; do NOT copy their sentences):\n" + ex.map((x, i) => `${i + 1}. ${x}`).join("\n"));

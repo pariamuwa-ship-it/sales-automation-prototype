@@ -135,7 +135,7 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
     <div class="field"><label for="kLen">Length</label><select class="input" id="kLen"><option value="short">Short (one line each)</option><option value="full">Longer</option></select></div>
     <div class="field"><label for="kStyle">Style</label><select class="input" id="kStyle"><option value="usual">Usual</option><option value="funny">Funny</option><option value="warm">Warm</option><option value="professional">Professional</option><option value="direct">Direct</option></select></div></div>
    <div class="field"><label for="kExtra">Extra instructions (optional)</label><input class="input" id="kExtra" maxlength="300" placeholder="For example: mention festival season"></div>
-   <div class="field"><label for="kGuide">Writing guide (the AI follows this for every card)</label><textarea class="input" id="kGuide" rows="3" maxlength="1500" placeholder="For example: We speak like a friendly Pune shopkeeper. Never say 'dear customer'. Always end with Yes dabaiye."></textarea><p class="hint" style="margin:4px 0 0">The AI also learns from the cards you have already approved.</p></div>
+   <p class="hint" style="margin:0">The AI follows your <a href="#guide" id="kGuideLink">Writing guide</a> and learns from the cards you have approved.</p>
    <p class="hint" id="kAiMsg" style="margin:0" hidden></p>
    <div><button type="button" class="btn" id="kAi">Write with AI</button></div></section>
   <section id="kPrev"></section>
@@ -398,8 +398,8 @@ const ic=n=>`<span class="icn" aria-hidden="true">${(window.ICONS||{})[n]||''}</
 const initials=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';
 const head=(title,tools)=>`<div class="page-head enter"><h1>${esc(title)}</h1>${tools?`<div class="head-tools">${tools}</div>`:''}</div>`;
 const STATUS={approved:'Approved',draft:'Draft',in_review:'In review',missing:'Empty'};
-const NAVG=[['Pipeline',[['leads','Leads','kanban'],['report','Report','chart']]],['Outreach',[['content','Content plan','doc'],['campaigns','Campaign plan','cal'],['timeline','Timeline','loop']]],['Setup',[['services','Services','grid'],['integrations','Integrations','plug']]]];
-const TITLES={leads:'Leads',report:'Report',content:'Content plan',campaigns:'Campaign plan',timeline:'Timeline',analytics:'Messages and replies',services:'Services',integrations:'Integrations'};
+const NAVG=[['Pipeline',[['leads','Leads','kanban'],['report','Report','chart']]],['Outreach',[['content','Content plan','doc'],['campaigns','Campaign plan','cal'],['timeline','Timeline','loop']]],['Setup',[['guide','Writing guide','edit'],['services','Services','grid'],['integrations','Integrations','plug']]]];
+const TITLES={leads:'Leads',report:'Report',content:'Content plan',campaigns:'Campaign plan',timeline:'Timeline',analytics:'Messages and replies',guide:'Writing guide',services:'Services',integrations:'Integrations'};
 const CHICON={whatsapp:'msg',ai_call:'phone',email:'mail',rcs:'rcs',meta:'meta',crocodial:'phone',reply:'user',close:'x'};
 const SRCICON={meta_ads:'meta',whatsapp:'msg',rcs:'rcs',email:'mail',ai_call:'phone',telecaller:'phone',web_app:'grid',website:'web',manual:'upload',csv:'upload'};
 const TINT={meta_ads:'#3F6A94',whatsapp:'#3F7D5A',rcs:'#7A5A86',email:'#A8742A',ai_call:'#2F7F82',telecaller:'#B05F46',web_app:'#5A66A6',website:'#6E7A55',manual:'#7A6650',csv:'#7A6650'};
@@ -626,7 +626,7 @@ function renderPic(){
   catch(e){$('kPicMake').disabled=false;$('kPicMake').textContent='Make image';m.hidden=false;m.textContent=e.message||'The picture could not be made'}};
  if($('kPicUse'))$('kPicUse').onclick=()=>{c.img=picNew;picNew=null;ev('system',`Picture set for ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]}`);save();renderPic();kPreview()};
  if($('kPicRm'))$('kPicRm').onclick=()=>{delete c.img;save();renderPic();kPreview()}}
-function openCard(k,keep){ck=k;const c=S.cards[k];$('kGuide').value=S.guide||'';$('kGuide').oninput=e=>{S.guide=e.target.value;save()};const o=keep?[$('kLang').value,$('kStyle').value,$('kExtra').value,$('kLen').value]:null;$('kTitle').textContent=c.title;$('kSub').textContent=`${CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;
+function openCard(k,keep){ck=k;const c=S.cards[k];$('kGuideLink').onclick=()=>{$('dlgCard').close()};const o=keep?[$('kLang').value,$('kStyle').value,$('kExtra').value,$('kLen').value]:null;$('kTitle').textContent=c.title;$('kSub').textContent=`${CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;
  $('kBody').innerHTML=`<div class="field"><label for="kT">Card name</label><input class="input" id="kT" value="${esc(c.title)}"></div>${c.ch==='email'?`<div class="field"><label for="kS">Subject line</label><input class="input" id="kS" value="${esc(c.subject)}"></div><div class="field"><label for="kB">Note</label><textarea class="input" id="kB" rows="4">${esc(c.body)}</textarea></div>`:(c.parts||['']).map((p,i)=>`<div class="field"><label for="kP${i}">${c.ch==='whatsapp'?`Part ${i+1}`:'Message'}</label><textarea class="input" id="kP${i}" rows="3" maxlength="250">${esc(p)}</textarea>${c.ch==='whatsapp'?'<span class="hint">Up to 250 letters</span>':''}</div>`).join('')}
  <div class="field"><label for="kSt">Status</label><select class="input" id="kSt"><option value="draft">Draft</option><option value="in_review">In review</option><option value="approved">Approved</option></select><span class="hint">Use {name} and {business}: they are filled in for each lead.</span></div>`;
  $('kSt').value=c.status==='missing'?'draft':c.status;if(o){$('kLang').value=o[0];$('kStyle').value=o[1];$('kExtra').value=o[2];$('kLen').value=o[3]}else{$('kAiMsg').hidden=true;$('kExtra').value=''}
@@ -736,6 +736,23 @@ function viewReport(){
  $('view').querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{rpRange=b.dataset.rg;viewReport()})}
 
 /* services */
+const GUIDE_MAX=4000;
+const GUIDE_IDEAS=['Talk like a friendly Pune shopkeeper, not a company.','Never say "dear customer" or "valued".','Always end WhatsApp messages with "Yes dabaiye".','Keep every sentence under 12 words.','Use "aap", never "tum". Warm, not pushy.','Never mention price, discount or offers.'];
+function viewGuide(){
+ const ok=Object.values(S.cards).filter(c=>c.status==='approved'&&(c.ch==='email'?c.subject&&c.subject.trim():c.parts&&c.parts.every(p=>p.trim()))).length;
+ $('view').innerHTML=`${head('Writing guide')}
+ <section class="panel enter"><div class="panel-b">
+  <p style="margin:0 0 10px">Standing rules for the AI writer, in plain words. It follows them every time it writes a card, for every channel and stage. Instructions you type for one card in <b>Content plan</b> win over this guide for that card.</p>
+  <label class="sr" for="gTxt">Writing guide</label>
+  <textarea class="input" id="gTxt" rows="12" maxlength="${GUIDE_MAX}" placeholder="Write your rules here, one per line.">${esc(S.guide||'')}</textarea>
+  <div style="display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="gSave">${ic('check')} Save guide</button><span class="hint" id="gCount"></span><span class="hint" id="gSaved" hidden>Saved. Used from the next card the AI writes.</span></div>
+ </div></section>
+ <section class="panel enter"><div class="panel-h"><h2>Ideas to add</h2></div><div class="panel-b"><div style="display:flex;flex-wrap:wrap;gap:8px">${GUIDE_IDEAS.map((t,i)=>`<button type="button" class="qf-p" data-gi="${i}">+ ${esc(t)}</button>`).join('')}</div></div></section>
+ <section class="panel enter"><div class="panel-h"><h2>What else the AI learns from</h2></div><div class="panel-b"><p style="margin:0"><b>${ok}</b> approved card${ok===1?'':'s'}: up to 3 of them are shown to the AI as examples of your voice each time it writes. It matches their style and never copies their sentences.</p><p class="hint" style="margin:8px 0 0">Always on, whatever you write here: never greet the person by name again (the template already does), never guess their kind of business, no prices or promises, simple spoken Hinglish.</p></div></section>`;
+ const t=$('gTxt'),cnt=()=>{$('gCount').textContent=`${t.value.length} of ${GUIDE_MAX} letters`};cnt();
+ t.oninput=()=>{cnt();$('gSaved').hidden=true};
+ $('gSave').onclick=()=>{S.guide=t.value.slice(0,GUIDE_MAX);save();ev('system','Writing guide saved');$('gSaved').hidden=false};
+ $('view').querySelectorAll('[data-gi]').forEach(b=>b.onclick=()=>{const v=GUIDE_IDEAS[+b.dataset.gi];if(!t.value.includes(v)){t.value=(t.value.trim()?t.value.trim()+'\n':'')+v;cnt();$('gSaved').hidden=true}})}
 function viewServices(){
  $('view').innerHTML=`${head('Services')}
  <p class="hint" style="margin:0 0 12px">What Amuwa sells. These appear in Add lead. Hidden services stay on old leads.</p>
@@ -757,7 +774,7 @@ function viewIntegrations(){
   const r=addLead({name,source:k,phone:'9'+String(Math.floor(Math.random()*1e9)).padStart(9,'0'),business:name.split(' ')[1]+' '+['Store','Studio','Foods','Clinic'][Math.floor(Math.random()*4)],city:'Pune',email:name.split(' ')[0].toLowerCase()+'@example.com',service:S.services[Math.floor(Math.random()*S.services.length)].n});
   commit();if(r.lead)toast(`${name} arrived from ${SRCL[k]}`,'system')})}
 
-const VIEWS={leads:viewLeads,report:viewReport,content:viewContent,campaigns:viewCampaigns,timeline:viewTimeline,analytics:viewAnalytics,services:viewServices,integrations:viewIntegrations};
+const VIEWS={leads:viewLeads,report:viewReport,content:viewContent,campaigns:viewCampaigns,timeline:viewTimeline,analytics:viewAnalytics,guide:viewGuide,services:viewServices,integrations:viewIntegrations};
 function show(){cur=(location.hash||'#leads').slice(1);if(!VIEWS[cur])cur='leads';if(cur!=='timeline')tdraft=null;document.title=`${TITLES[cur]} · Amuwa Sales Automation Prototype`;renderNav();VIEWS[cur]();$('side').classList.remove('open');$('scrim').hidden=true;window.scrollTo(0,0);$('content').scrollTop=0}
 function refresh(){renderNav();renderBell();if(typeof refreshBand==='function'&&SERVER!=='checking')refreshBand();$('ivText').textContent=ivLabel();$('modeBand').textContent=S.mode==='off'?' · Sending paused':'';
  if(cur==='leads')updLeads();else if(cur==='campaigns'||cur==='analytics'||cur==='services'||cur==='report')VIEWS[cur]();else if(cur==='content'&&!$('dlgCard').open)viewContent();
