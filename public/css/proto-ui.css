@@ -30,3 +30,14 @@
   .pg-slot .pg-day{display:inline-block;font-weight:700;font-size:12px;opacity:.75;min-width:44px}
   .pg-slot span:not(.pg-day){flex:1}
 }
+
+/* Report switch and start-here card */
+.rp-switch{margin:0 0 14px}
+.onb{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--brand-soft,var(--surface-2))}
+.onb ol{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.55}
+/* text that is easier to read */
+.hint{font-size:13.5px}
+:root:not([data-theme="dark"]){--muted:#65584B}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#B5A798}}
+.input::placeholder,.pg-slot small{opacity:1}
+.stage-tabs .num,.pill,.pg-slot small{font-size:12.5px}

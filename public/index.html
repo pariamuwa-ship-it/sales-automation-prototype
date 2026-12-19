@@ -396,8 +396,8 @@ const ic=n=>`<span class="icn" aria-hidden="true">${(window.ICONS||{})[n]||''}</
 const initials=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';
 const head=(title,tools)=>`<div class="page-head enter"><h1>${esc(title)}</h1>${tools?`<div class="head-tools">${tools}</div>`:''}</div>`;
 const STATUS={approved:'Approved',draft:'Draft',in_review:'In review',missing:'Empty'};
-const NAVG=[['Pipeline',[['leads','Leads','kanban'],['report','Report','chart']]],['Outreach',[['content','Content plan','doc'],['campaigns','Campaign plan','cal'],['timeline','Timeline','loop']]],['Insights',[['analytics','Analytics reports','chart']]],['Setup',[['services','Services','grid'],['integrations','Integrations','plug']]]];
-const TITLES={leads:'Leads',report:'Report',content:'Content plan',campaigns:'Campaign plan',timeline:'Timeline',analytics:'Analytics reports',services:'Services',integrations:'Integrations'};
+const NAVG=[['Pipeline',[['leads','Leads','kanban'],['report','Report','chart']]],['Outreach',[['content','Content plan','doc'],['campaigns','Campaign plan','cal'],['timeline','Timeline','loop']]],['Setup',[['services','Services','grid'],['integrations','Integrations','plug']]]];
+const TITLES={leads:'Leads',report:'Report',content:'Content plan',campaigns:'Campaign plan',timeline:'Timeline',analytics:'Messages and replies',services:'Services',integrations:'Integrations'};
 const CHICON={whatsapp:'msg',ai_call:'phone',email:'mail',rcs:'rcs',meta:'meta',crocodial:'phone',reply:'user',close:'x'};
 const SRCICON={meta_ads:'meta',whatsapp:'msg',rcs:'rcs',email:'mail',ai_call:'phone',telecaller:'phone',web_app:'grid',website:'web',manual:'upload',csv:'upload'};
 const TINT={meta_ads:'#3F6A94',whatsapp:'#3F7D5A',rcs:'#7A5A86',email:'#A8742A',ai_call:'#2F7F82',telecaller:'#B05F46',web_app:'#5A66A6',website:'#6E7A55',manual:'#7A6650',csv:'#7A6650'};
@@ -407,7 +407,7 @@ try{if(localStorage.getItem('amuwa.sources.open2')==='1')srcOpen=true}catch(e){}
 
 function renderNav(){
  const nr=S.leads.filter(l=>l.attention).length;
- const h=NAVG.map(([g,items])=>`<div class="nav-label">${g}</div>`+items.map(([k,n,i])=>`<a href="#${k}" ${cur===k?'aria-current="page"':''}>${ic(i)}<span>${n}</span>${k==='leads'&&nr?`<b class="nav-badge" aria-label="${nr} new replies">${nr>99?'99+':nr}</b>`:''}</a>`+(k==='content'&&cur==='content'?`<div class="nav-sub">${[['whatsapp','WhatsApp'],['email','Email'],['rcs','RCS']].map(([c,l])=>`<button type="button" data-ch="${c}" aria-pressed="${ctab===c}">${l}</button>`).join('')}</div>`:'')).join('')).join('');
+ const h=NAVG.map(([g,items])=>`<div class="nav-label">${g}</div>`+items.map(([k,n,i])=>`<a href="#${k}" ${cur===k||(k==='report'&&cur==='analytics')?'aria-current="page"':''}>${ic(i)}<span>${n}</span>${k==='leads'&&nr?`<b class="nav-badge" aria-label="${nr} new replies">${nr>99?'99+':nr}</b>`:''}</a>`+(k==='content'&&cur==='content'?`<div class="nav-sub">${[['whatsapp','WhatsApp'],['email','Email'],['rcs','RCS']].map(([c,l])=>`<button type="button" data-ch="${c}" aria-pressed="${ctab===c}">${l}</button>`).join('')}</div>`:'')).join('')).join('');
  if(h!==navHtml){navHtml=h;$('nav').innerHTML='<span class="nav-ind" id="navInd"></span>'+h;
   $('nav').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{ctab=b.dataset.ch;viewContent();renderNav()})}
  const a=$('nav').querySelector('a[aria-current="page"]'),ind=$('navInd');
@@ -437,9 +437,11 @@ function matches(l,ignoreStage){
 
 /* leads */
 const STAGE_INFO={awareness:['Awareness contacts','Leads we have reached out to who have not replied yet.'],conversation:['Engagement','Leads who replied or used the web app. Talk to them.'],conversion:['Qualification','Leads ready to buy. They have not paid yet.'],onboarded:['Onboarded','Leads who paid. No more messages go to them.'],review:['Needs review','Their reply is not clearly a yes or a no, so nothing is sent until you decide.'],closed:['Closed','Leads who said no, opted out or never replied.']};
+let onb=true;try{if(localStorage.getItem('amuwa.onb.done')==='1')onb=false}catch(e){}
 function viewLeads(){
  $('view').innerHTML=`${head('Leads',`<button class="btn primary" id="bAdd">${ic('plus')} Add lead</button><button class="btn" id="bCsv">${ic('upload')} Upload CSV</button>`)}
  <p class="hint" style="margin:0 0 12px">Add a lead to start the flow. Steps go ${ivLabel()} apart.</p>
+${onb?`<section class="onb enter" aria-label="Start here"><div><b>Start here</b><ol><li>Press <b>Add lead</b> and enter a phone number you can test with.</li><li>Watch the steps go out: WhatsApp, then the AI call, then the email.</li><li>Open the lead and press <b>Yes</b> or <b>No</b> to see it move to the next stage.</li></ol></div><button class="btn sm ghost" id="onbX">Got it</button></section>`:''}
  <section aria-label="Lead sources" class="enter" style="margin:0 0 12px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:${srcOpen?8:0}px"><h2 class="sec-t" style="margin:0">Where leads come from</h2><button class="btn sm ghost" id="srcTog" aria-expanded="${srcOpen}">${srcOpen?'Hide':'Show'}</button><button class="btn sm ghost" id="srcClr" hidden>Clear source filter</button></div><div id="srcs"></div></section>
  <nav class="stage-tabs" id="tabs" aria-label="Stage lists"></nav>
  <div class="stage-head"><div class="stage-title"><h2 id="stT"></h2><p class="hint" id="stD"></p></div>
@@ -449,6 +451,7 @@ function viewLeads(){
  <section class="panel enter" id="ltab"></section>`;
  $('lbatch').value=filt.batch;$('lrep').value=filt.reply;
  $('bAdd').onclick=openAdd;$('bCsv').onclick=()=>$('dlgCsv').showModal();
+$('onbX')&&($('onbX').onclick=()=>{onb=false;try{localStorage.setItem('amuwa.onb.done','1')}catch(e){}viewLeads()});
  $('srcTog').onclick=()=>{srcOpen=!srcOpen;try{localStorage.setItem('amuwa.sources.open2',srcOpen?'1':'0')}catch(e){}viewLeads()};
  $('srcClr').onclick=()=>{filt.src='';updLeads()};
  $('lq').oninput=e=>{filt.q=e.target.value;updLeads()};
@@ -661,7 +664,7 @@ function viewAnalytics(){
  const ch=[['WhatsApp',sent('whatsapp')],['AI calls',sent('ai_call')],['Emails',sent('email')]];
  const calls=L.reduce((a,l)=>a+l.steps.filter(s=>s.ch==='ai_call'&&s.status==='sent'&&s.note.startsWith('Answered')).length,0);
  const kp=[['Leads',L.length,'in this browser'],['Messages sent',sent('whatsapp'),'WhatsApp'],['AI calls answered',`${calls}/${sent('ai_call')}`,'of calls made'],['Emails sent',sent('email'),'Awareness emails'],['Closed',L.filter(l=>l.stage==='closed').length,'no longer messaged']];
- $('view').innerHTML=`${head('Campaign analytics',`<span class="hint">Counted live from the leads in this browser</span>`)}
+ $('view').innerHTML=`${head('Report',`<span class="hint">Counted live from the leads in this browser</span>`)}${rpSwitch('analytics')}
  <section class="panel enter"><div class="panel-b"><h2 style="margin:0;font-size:20px">${rep.Yes} of ${L.length} leads said Yes; ${L.filter(l=>l.onboarded).length} paid</h2><p class="hint" style="margin:4px 0 0">Real counts only: nothing here is invented.</p></div></section>
  <div class="kpis">${kp.map(k=>`<div class="kpi"><div class="k">${k[0]}</div><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('')}</div>
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
@@ -674,6 +677,8 @@ function viewAnalytics(){
 const RP_STAGES=[['awareness','Awareness','New, no reply yet','#3F6A94'],['engagement','Engagement','Replied or used the web app','#7A5A86'],['qualification','Qualification','Ready to buy','#A8742A'],['win','Win','Paid','#3F7D5A'],['lost','Lost','Closed or opted out','#8C6A62']];
 let rpBy='all',rpRange='30';
 function rpStage(l){if(l.stage==='closed')return'lost';if(l.stage==='conversion')return l.onboarded?'win':'qualification';if(l.stage==='conversation')return'engagement';return'awareness'}
+function rpSwitch(on){return `<div class="seg rp-switch" role="group" aria-label="Report view">${[['report','Leads by stage'],['analytics','Messages and replies']].map(([k,l])=>`<button type="button" data-rps="${k}" aria-pressed="${on===k}">${l}</button>`).join('')}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rps]');if(b)location.hash='#'+b.dataset.rps});
 function viewReport(){
  const day0=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x.getTime()};
  const from=rpBy==='days'&&rpRange!=='all'?(rpRange==='today'?day0(now()):day0(now()-(Number(rpRange)-1)*864e5)):0;
@@ -691,7 +696,7 @@ function viewReport(){
  const pct=(n,t)=>t?Math.round(n/t*100):0,total=L.length;
  const MODES=[['all','All'],['days','By days'],['product','By product'],['source','By lead source']],RANGES=[['today','Today'],['7','7 days'],['30','30 days'],['all','All time']];
  const FH={days:'Day joined',product:'Product',source:'Lead source'};
- $('view').innerHTML=`${head('Report')}
+ $('view').innerHTML=`${head('Report')}${rpSwitch('report')}
  <div class="rp-bar"><div class="seg" role="group" aria-label="Look at">${MODES.map(([k,n])=>`<button aria-pressed="${rpBy===k}" data-by="${k}">${n}</button>`).join('')}</div>
  ${rpBy==='days'?`<div class="rp-chips" role="group" aria-label="Days">${RANGES.map(([k,n])=>`<button class="rp-chip" aria-pressed="${rpRange===k}" data-rg="${k}">${n}</button>`).join('')}</div>`:''}</div>
  <div class="rp-cards" aria-label="Leads by stage">${RP_STAGES.map(([k,n,note,c])=>`<div class="rp-card" style="--c:${c}"><span class="rp-l">${n}</span><b class="rp-v num">${counts[k]}</b><span class="rp-n">${note}${total?` · ${pct(counts[k],total)}%`:''}</span><span class="rp-tr" aria-hidden="true"><i style="width:${pct(counts[k],total)}%"></i></span></div>`).join('')}</div>
