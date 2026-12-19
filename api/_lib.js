@@ -62,4 +62,21 @@ const originOf = (req) => `https://${req.headers["x-forwarded-host"] || req.head
 const imageUrl = (req, id) => (id && /^[a-f0-9]{16,40}$/.test(String(id)) ? `${originOf(req)}/api/image?id=${id}` : env("IMAGE_URL") || `${originOf(req)}/header.png`);
 const webAppLink = (id) => `${env("WEB_APP_URL") || "https://customer-qualification.pages.dev/"}${(env("WEB_APP_URL") || "https://customer-qualification.pages.dev/").includes("?") ? "&" : "?"}lead=${encodeURIComponent(id)}`;
 
-module.exports = { clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, allowedNumber, cleanVar, readPanelAnswer, imageUrl, webAppLink };
+
+// One call to Claude. Thinking is switched off (it can use up the room meant for the answer); if the service
+// does not accept that setting, the same call is repeated without it. Returns {ok, status, message, text, stop}.
+async function claude(key, body, timeoutMs) {
+  const send = (b) => fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify(b), signal: AbortSignal.timeout(timeoutMs || 45000),
+  });
+  let r = await send({ ...body, thinking: { type: "disabled" } });
+  let raw = await r.text();
+  if (r.status === 400 && /thinking/i.test(raw)) { r = await send(body); raw = await r.text(); }
+  let j = null; try { j = JSON.parse(raw); } catch { /* not JSON */ }
+  if (!r.ok) return { ok: false, status: r.status, message: (j && j.error && j.error.message) || "", text: "", stop: "" };
+  const text = ((j && j.content) || []).filter((c) => c.type === "text" || c.text).map((c) => c.text || "").join("");
+  return { ok: true, status: r.status, message: "", text, stop: (j && j.stop_reason) || "" };
+}
+
+module.exports = { claude, clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, allowedNumber, cleanVar, readPanelAnswer, imageUrl, webAppLink };

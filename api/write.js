@@ -38,7 +38,7 @@ function build(b) {
 const cut = (s, n) => { s = String(s || "").replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").trim(); if (s.length <= n) return s; const t = s.slice(0, n); const i = Math.max(t.lastIndexOf(". "), t.lastIndexOf("? "), t.lastIndexOf("! "), t.lastIndexOf(" ")); return (i > n * 0.5 ? t.slice(0, i) : t).trim(); };
 
 function parse(text, channel, full) {
-  const m = String(text).match(/\{[\s\S]*\}/);
+  const m = String(text).match(/\{\s*"[\s\S]*\}/);
   if (!m) throw new Error("The AI did not answer in the expected form");
   const o = JSON.parse(m[0]);
   if (channel === "email") {
@@ -62,16 +62,14 @@ module.exports = async (req, res) => {
   if (!["awareness", "conversation", "conversion"].includes(b.stage) || !(Number(b.day) >= 1 && Number(b.day) <= 21)) return res.status(400).json({ ok: false, error: "Unknown stage or day" });
   const channel = b.channel === "email" ? "email" : "whatsapp";
   try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: L.env("ANTHROPIC_MODEL") || "claude-sonnet-5-5", max_tokens: 700, system: build({ ...b, channel }), messages: [{ role: "user", content: "Write it now." }] }),
-      signal: AbortSignal.timeout(45000),
-    });
-    const text = await r.text();
-    if (!r.ok) return res.status(200).json({ ok: false, error: L.clean(`The AI answered ${r.status}. ${(() => { try { return JSON.parse(text).error.message; } catch { return ""; } })()}`) });
-    const out = JSON.parse(text).content.map((c) => c.text || "").join("");
-    return res.status(200).json({ ok: true, ...parse(out, channel, b.length === "full") });
+    let lastErr = "The AI did not answer in the expected form";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const r = await L.claude(key, { model: L.env("ANTHROPIC_MODEL") || "claude-sonnet-5-5", max_tokens: 1500, system: build({ ...b, channel }), messages: [{ role: "user", content: "Write it now. Answer with the JSON only." }] }, 40000);
+      if (!r.ok) return res.status(200).json({ ok: false, error: L.clean(`The AI answered ${r.status}. ${r.message}`) });
+      try { return res.status(200).json({ ok: true, ...parse(r.text, channel, b.length === "full") }); }
+      catch (e) { lastErr = `${e.message}${r.stop ? ` (${r.stop})` : ""}${r.text ? `: "${L.clean(r.text).slice(0, 90)}"` : " (empty answer)"}`; }
+    }
+    return res.status(200).json({ ok: false, error: L.clean(lastErr) });
   } catch (e) {
     return res.status(200).json({ ok: false, error: L.clean(e && e.name === "TimeoutError" ? "The AI did not answer in time" : e && e.message ? e.message : "Could not reach the AI") });
   }

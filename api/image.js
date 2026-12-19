@@ -41,23 +41,21 @@ function userPrompt(b) {
     "Rich but calm composition: a soft cream background, one clear main subject centred, a few supporting shapes, soft shadows via gradients, warm walnut brown and amber accents. Characters, if any, are simple friendly flat figures without detailed faces."].join("\n");
 }
 
-async function draw(key, b) {
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: L.env("ANTHROPIC_MODEL") || "claude-sonnet-5-5", max_tokens: 8000, system: SYSTEM, messages: [{ role: "user", content: userPrompt(b) }] }),
-    signal: AbortSignal.timeout(55000),
-  });
-  const text = await r.text();
+async function draw(key, b, simpler) {
+  const extra = simpler ? "\nMake it MUCH simpler: at most 25 shapes, no tiny details, so the whole drawing is short." : "\nKeep it compact: about 40 shapes at most and under 7000 characters in total.";
+  const r = await L.claude(key, { model: L.env("ANTHROPIC_MODEL") || "claude-sonnet-5-5", max_tokens: 12000, system: SYSTEM, messages: [{ role: "user", content: userPrompt(b) + extra }] }, 55000);
   if (!r.ok) {
-    let msg = ""; try { msg = JSON.parse(text).error.message; } catch { /* not JSON */ }
+    const msg = r.message || "";
     if (r.status === 401) throw new Error("The AI key in Vercel (ANTHROPIC_API_KEY) is missing or wrong.");
     if (r.status === 402 || /credit balance|billing/i.test(msg)) throw new Error("The AI account has no credit left.");
     if (r.status === 429 || r.status === 529 || r.status >= 500) throw new Error("The AI service is busy for a moment. Try again in a minute.");
     throw new Error(L.clean(`The AI answered ${r.status}. ${msg}`));
   }
-  const j = JSON.parse(text);
-  if (j.stop_reason === "max_tokens") throw new Error("The drawing came back unfinished. Try again, or use a simpler idea.");
-  return j.content.map((c) => c.text || "").join("");
+  if (r.stop === "max_tokens") {
+    if (!simpler) return draw(key, b, true);
+    throw new Error("The drawing came back unfinished twice. Try a simpler idea.");
+  }
+  return r.text;
 }
 
 module.exports = async (req, res) => {
