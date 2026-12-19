@@ -455,7 +455,7 @@ function matches(l,ignoreStage){
  return true}
 
 /* leads */
-const STAGE_INFO={awareness:['Awareness contacts','Leads we have reached out to who have not replied yet.'],conversation:['Engagement','Leads who replied or used the web app. Talk to them.'],conversion:['Qualification','Leads ready to buy. They have not paid yet.'],onboarded:['Onboarded','Leads who paid. No more messages go to them.'],review:['Needs review','Their reply is not clearly a yes or a no, so nothing is sent until you decide.'],closed:['Closed','Leads who said no, opted out or never replied.']};
+const STAGE_INFO={awareness:['Awareness contacts','Leads we have reached out to who have not replied yet.'],conversation:['Engagement','Leads who replied or used the web app. Talk to them.'],conversion:['Qualification','Leads ready to buy. They have not paid yet.'],onboarded:['Win','Leads who paid. No more messages go to them.'],review:['Needs review','Their reply is not clearly a yes or a no, so nothing is sent until you decide.'],closed:['Closed','Leads who said no, opted out or never replied.']};
 const PAGE=30;let lshow=PAGE;
 let onb=true;try{if(localStorage.getItem('amuwa.onb.done')==='1')onb=false}catch(e){}
 function viewLeads(){
@@ -496,7 +496,7 @@ function updLeads(){
   const sel=!isCh&&filt.src===k;
   return `<div class="panel src-card tint${sel?' on':''}" style="--c:${TINT[k]||'#7A6650'};padding:9px 11px;gap:3px">${isCh?`<div style="display:flex;flex-direction:column;gap:2px;width:100%">${body}</div>`:`<button type="button" data-src="${k}" aria-pressed="${sel}">${body}</button>`}</div>`}).join('')}</div>`;
  $('srcs').querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{filt.src=filt.src===b.dataset.src?'':b.dataset.src;updLeads()});
- const tabs=[['awareness','Awareness'],['conversation','Engagement'],['conversion','Qualification'],['onboarded','Onboarded'],['review','Needs review'],['closed','Closed']];
+ const tabs=[['awareness','Awareness'],['conversation','Engagement'],['conversion','Qualification'],['onboarded','Win'],['review','Needs review'],['closed','Closed']];
  $('tabs').innerHTML=tabs.map(([k,n])=>`<button aria-pressed="${filt.stage===k}" data-t="${k}">${n} <span class="num">${S.leads.filter(l=>matches(l,true)&&(k==='review'?l.eng==='review'&&l.stage!=='closed':tabOf(l)===k)).length}</span></button>`).join('');
  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt.stage=b.dataset.t;lshow=PAGE;updLeads()});
  const keep=filt.quick;filt.quick='';const qc=k=>S.leads.filter(l=>matches(l,true)&&QUICK[k][1](l)).length;filt.quick=keep;
