@@ -29,6 +29,18 @@ function build(b) {
   ];
   if (b.style && b.style !== "usual") rules.push(`Style: ${String(b.style).slice(0, 40)}.`);
   if (b.extra) rules.push(`Extra instructions from the team: ${String(b.extra).slice(0, 500)}`);
+  rules.push(
+    "HOUSE RULES (always):",
+    "1. The WhatsApp template already starts with \"Hello {name},\" and the email already greets the person, so NEVER start by greeting or naming them again (no Namaste/Hello/Hi + name). You may use {business} at most once.",
+    "2. NEVER guess what kind of business the reader runs (no clinic, salon, shop, restaurant...). Speak to small business owners in general, or use {business} only as their name.",
+    "3. Write natural, simple Hinglish the way an Indian small-business owner speaks and types: short everyday words, no textbook Hindi, no word-by-word translation of English. Read it aloud: if it sounds odd, rewrite it.",
+    "4. One idea per part. No stacked claims, no list of services in one sentence, no fancy words. At most one emoji in the whole message.",
+    "5. Do not claim to have already done something for them, and do not promise results.",
+  );
+  const guide = String(b.guide || "").replace(/[\r\t]+/g, " ").trim().slice(0, 1500);
+  if (guide) rules.push("The team's WRITING GUIDE (follow it; it beats the house style where they differ, but never the rules above about names, guessing the business, prices or promises):\n" + guide);
+  const ex = (Array.isArray(b.examples) ? b.examples : []).slice(0, 3).map((e) => ch === "email" ? `Subject: ${cut(e.subject, 80)} | Note: ${cut(e.body, 200)}` : (Array.isArray(e.parts) ? e.parts.map((p) => cut(p, 260)).join(" / ") : "")).filter(Boolean);
+  if (ex.length) rules.push("APPROVED EXAMPLES from the same team (match their voice and length; do NOT copy their sentences):\n" + ex.map((x, i) => `${i + 1}. ${x}`).join("\n"));
   const short = b.length !== "full";
   if (ch === "whatsapp") rules.push(short ? "Write exactly 3 parts. Keep it SHORT: each part is one sentence of at most 90 characters, with no line breaks, easy to read at a glance. Part 3 ends with a short call to action (for example: Yes dabaiye). At most 1 emoji per part." : "Write exactly 3 parts. Each part is one short paragraph of at most 230 characters, with no line breaks. Part 3 may end with a call to action (for example: Yes dabaiye). Emojis are fine, at most 2 per part.", 'Answer with JSON only, no other text: {"parts":["...","...","..."]}');
   else rules.push(short ? "Write a subject line (at most 60 characters) and ONE short sentence (at most 120 characters) for the note under a picture. The picture and the button come from the template, so do not describe them." : "Write a subject line (at most 70 characters) and 2 to 3 short sentences for the note under a picture. The picture and the button come from the template, so do not describe them.", 'Answer with JSON only, no other text: {"subject":"...","body":"..."}');

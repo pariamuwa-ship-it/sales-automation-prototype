@@ -30,6 +30,7 @@ function toPng(svg) {
 const SYSTEM = "You are an illustrator who draws clean, modern flat-style vector illustrations as SVG code for marketing messages. You answer with ONE complete <svg> element and nothing else (no explanation, no code fences).";
 const TECH = [
   'Draw it as SVG with viewBox="0 0 1200 800" and width="1200" height="800".',
+  "Never assume what kind of business it is: a plain small shopfront, a phone and a map pin are fine, but no medical crosses, no salon, restaurant or other specific trade unless the brief asks for it.",
   "Use only simple shapes, paths, gradients and groups. NO <text> elements, no letters or numbers anywhere, no <image>, no <style>, no <script>, no external links or fonts.",
 ];
 
