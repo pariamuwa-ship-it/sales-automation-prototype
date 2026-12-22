@@ -463,7 +463,7 @@ function matches(l,ignoreStage){
  if(filt.batch&&l.batch!==filt.batch)return false;
  if(filt.quick&&!QUICK[filt.quick][1](l))return false;
  if(filt.reply&&replyOf(l)!==filt.reply)return false;
- if(filt.q){const q=filt.q.toLowerCase();if(![l.name,l.business,l.city,l.email,l.phone].join(' ').toLowerCase().includes(q))return false}
+ if(filt.q){const q=filt.q.toLowerCase();if(![l.name,l.business,l.city,l.email,l.phone,l.industry==='other'?l.industryOther:(LIB_IND.find(x=>x[0]===l.industry)||[])[1]].join(' ').toLowerCase().includes(q))return false}
  if(!ignoreStage){if(filt.stage==='review')return l.eng==='review'&&l.stage!=='closed';if(tabOf(l)!==filt.stage)return false}
  return true}
 
@@ -520,12 +520,13 @@ function updLeads(){
  const rows=allRows.slice(0,lshow);
  const st=filt.stage;
  const srcCell=l=>`${esc(SRCL[l.source]||l.source)}${l.batch?`<small class="sub">${esc(S.batches.find(b=>b.id===l.batch)?.name||'')}</small>`:''}`;
- const UNI=[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Last activity',lastAct],['Next action',nextCell],['Status',statusPill]];
+ const indCell=l=>{if(!l.industry)return'<span class="hint">Not set</span>';const n=l.industry==='other'?`Other: ${esc(l.industryOther||'')}`:esc((LIB_IND.find(x=>x[0]===l.industry)||[])[1]||l.industry),c=l.category?(LIB_CAT.find(x=>x[0]===l.category)||[])[1]:'';return`${n}${c?`<small class="sub">${esc(c)}</small>`:''}`};
+ const UNI=[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Industry',indCell],['Last activity',lastAct],['Next action',nextCell],['Status',statusPill]];
  const COLS={
   awareness:UNI,conversation:UNI,conversion:UNI,
-  onboarded:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Interested in',l=>esc(l.service)||'<span class="hint">Not set</span>'],['Paid',()=>'<span class="pill good">Paid</span>']],
-  review:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Their reply',l=>`“${esc(String(l.lastReply?.text||'').slice(0,70))}”`],['Source',srcCell],['Added',l=>ago(l.createdAt)]],
-  closed:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Why closed',l=>esc(l.closedReason)],['Closed on',l=>l.closedAt?ago(l.closedAt):'']]}[st];
+  onboarded:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Industry',indCell],['Interested in',l=>esc(l.service)||'<span class="hint">Not set</span>'],['Paid',()=>'<span class="pill good">Paid</span>']],
+  review:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Industry',indCell],['Their reply',l=>`“${esc(String(l.lastReply?.text||'').slice(0,70))}”`],['Source',srcCell],['Added',l=>ago(l.createdAt)]],
+  closed:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Industry',indCell],['Why closed',l=>esc(l.closedReason)],['Closed on',l=>l.closedAt?ago(l.closedAt):'']]}[st];
  const sy=($('ltab').querySelector('.table-wrap')||{}).scrollTop||0;
  $('lCount').textContent=`${rows.length} of ${allRows.length} lead${allRows.length===1?'':'s'}`;
  $('ltab').innerHTML=rows.length?`<div class="table-wrap lscroll"><table class="stage-table"><thead><tr>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(l=>`<tr data-id="${l.id}" style="cursor:pointer">${COLS.map((c,i)=>i===0?`<td><div class="who"><span class="av" aria-hidden="true">${esc(initials(l.name))}</span><div><button class="linkbtn" data-id="${l.id}">${esc(l.name)}</button>${l.attention?'<span class="pill plain new-reply">New reply</span>':''}<small>${esc(fmtPhone(l.phone,l.cc))}</small></div></div></td>`:`<td>${c[1](l)}</td>`).join('')}</tr>`).join('')}</tbody></table>${allRows.length>rows.length?`<div class="showmore"><button type="button" class="btn" id="lMore">Show more ${ic('down')}</button><small class="hint">${allRows.length-rows.length} more lead${allRows.length-rows.length===1?'':'s'} in ${esc(STAGE_INFO[st][0])}</small></div>`:''}</div><div class="table-foot" style="padding:10px 16px"><span class="hint">Showing ${rows.length} of ${allRows.length} in ${esc(STAGE_INFO[st][0])}${allRows.length>rows.length?'. Press Show more for the next '+PAGE:''}</span></div>`
