@@ -335,7 +335,7 @@ function seed(){
 
 function init(){S=load();if(!S){S=blank();ensureCards();seed();live=false;tick()}
  else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){if(s.status==='sending'){s.status='failed';s.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}}
- S.lastTick=now();ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
+ S.lastTick=now();S.lib=S.lib||{};ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
 
 
 /* ---------- real sending (through this app's own server, which holds the keys) ---------- */
@@ -399,8 +399,8 @@ const ic=n=>`<span class="icn" aria-hidden="true">${(window.ICONS||{})[n]||''}</
 const initials=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';
 const head=(title,tools)=>`<div class="page-head enter"><h1>${esc(title)}</h1>${tools?`<div class="head-tools">${tools}</div>`:''}</div>`;
 const STATUS={approved:'Approved',draft:'Draft',in_review:'In review',missing:'Empty'};
-const NAVG=[['Pipeline',[['leads','Leads','kanban'],['report','Report','chart']]],['Outreach',[['content','Content plan','doc'],['campaigns','Campaign plan','cal'],['timeline','Timeline','loop']]],['Setup',[['guide','Writing guide','edit'],['services','Services','grid'],['integrations','Integrations','plug']]]];
-const TITLES={leads:'Leads',report:'Report',content:'Content plan',campaigns:'Campaign plan',timeline:'Timeline',analytics:'Messages and replies',guide:'Writing guide',services:'Services',integrations:'Integrations'};
+const NAVG=[['Pipeline',[['leads','Leads','kanban'],['report','Report','chart']]],['Outreach',[['content','Content plan','doc'],['library','Message library','book'],['campaigns','Campaign plan','cal'],['timeline','Timeline','loop']]],['Setup',[['guide','Writing guide','edit'],['services','Services','grid'],['integrations','Integrations','plug']]]];
+const TITLES={leads:'Leads',report:'Report',content:'Content plan',library:'Message library',campaigns:'Campaign plan',timeline:'Timeline',analytics:'Messages and replies',guide:'Writing guide',services:'Services',integrations:'Integrations'};
 const CHICON={whatsapp:'msg',ai_call:'phone',email:'mail',rcs:'rcs',meta:'meta',crocodial:'phone',reply:'user',close:'x'};
 const SRCICON={meta_ads:'meta',whatsapp:'msg',rcs:'rcs',email:'mail',ai_call:'phone',telecaller:'phone',web_app:'grid',website:'web',manual:'upload',csv:'upload'};
 const TINT={meta_ads:'#3F6A94',whatsapp:'#3F7D5A',rcs:'#7A5A86',email:'#A8742A',ai_call:'#2F7F82',telecaller:'#B05F46',web_app:'#5A66A6',website:'#6E7A55',manual:'#7A6650',csv:'#7A6650'};
@@ -602,7 +602,7 @@ function viewContent(){
  $('view').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>openCard(b.dataset.k))}
 let ck=null;
 function kPreview(){
- const c=S.cards[ck];if(!c||!$('kPrev'))return;
+ const c=cardAt(ck);if(!c||!$('kPrev'))return;
  const nm='Asha',biz='Rao Traders';
  const f=t=>String(t).replace(/\{name\}/g,nm).replace(/\{business\}/g,biz).replace(/\{id\}/g,'lead-code');
  if(c.ch==='whatsapp'){const ps=[0,1,2].map(i=>$('kP'+i)?$('kP'+i).value:'');
@@ -614,7 +614,7 @@ function cardMsg(c){
  if(c.ch==='email')return [$('kS')?$('kS').value:c.subject,$('kBody')?$('kBody').value:c.body].filter(Boolean).join('. ');
  const ps=[0,1,2].map(i=>$('kP'+i)?$('kP'+i).value:(c.parts||[])[i]||'');return ps.filter(Boolean).join(' / ')}
 function renderPic(){
- const c=S.cards[ck],el=$('kPic');if(!c||!el)return;
+ const c=cardAt(ck),el=$('kPic');if(!c||!el)return;
  if(c.ch==='rcs'){el.hidden=true;return}el.hidden=false;
  const shown=picNew||c.img,src=shown?`api/image?id=${shown}`:'header.png';
  el.innerHTML=`<h3 style="margin:0">Picture</h3><img src="${src}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;background:var(--surface-2)">
@@ -630,11 +630,62 @@ function renderPic(){
   catch(e){$('kPicMake').disabled=false;$('kPicMake').textContent='Make image';m.hidden=false;m.textContent=e.message||'The picture could not be made'}};
  if($('kPicUse'))$('kPicUse').onclick=()=>{c.img=picNew;picNew=null;ev('system',`Picture set for ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]}`);save();renderPic();kPreview()};
  if($('kPicRm'))$('kPicRm').onclick=()=>{delete c.img;save();renderPic();kPreview()}}
-function openCard(k,keep){ck=k;const c=S.cards[k];$('kGuideLink').onclick=()=>{$('dlgCard').close()};const o=keep?[$('kLang').value,$('kStyle').value,$('kExtra').value,$('kLen').value]:null;$('kTitle').textContent=c.title;$('kSub').textContent=`${CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;
+function openCard(k,keep){ck=k;const c=cardAt(k);$('kGuideLink').onclick=()=>{$('dlgCard').close()};const o=keep?[$('kLang').value,$('kStyle').value,$('kExtra').value,$('kLen').value]:null;$('kTitle').textContent=c.title;$('kSub').textContent=c.lib?`${libName(...c.lib.split('|'))} · ${SL[c.stage]} · Day ${c.day}`:`${CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;$('kDel').hidden=!!c.lib;
  $('kBody').innerHTML=`<div class="field"><label for="kT">Card name</label><input class="input" id="kT" value="${esc(c.title)}"></div>${c.ch==='email'?`<div class="field"><label for="kS">Subject line</label><input class="input" id="kS" value="${esc(c.subject)}"></div><div class="field"><label for="kB">Note</label><textarea class="input" id="kB" rows="4">${esc(c.body)}</textarea></div>`:(c.parts||['']).map((p,i)=>`<div class="field"><label for="kP${i}">${c.ch==='whatsapp'?`Part ${i+1}`:'Message'}</label><textarea class="input" id="kP${i}" rows="3" maxlength="250">${esc(p)}</textarea>${c.ch==='whatsapp'?'<span class="hint">Up to 250 letters</span>':''}</div>`).join('')}
  <div class="field"><label for="kSt">Status</label><select class="input" id="kSt"><option value="draft">Draft</option><option value="in_review">In review</option><option value="approved">Approved</option></select><span class="hint">Use {name} and {business}: they are filled in for each lead.</span></div>`;
  $('kSt').value=c.status==='missing'?'draft':c.status;if(o){$('kLang').value=o[0];$('kStyle').value=o[1];$('kExtra').value=o[2];$('kLen').value=o[3]}else{$('kAiMsg').hidden=true;$('kExtra').value=''}
  if(!keep)picNew=null;$('kBody').oninput=kPreview;kPreview();renderPic();if(!$('dlgCard').open)$('dlgCard').showModal()}
+
+/* ---------- Message library: one set of WhatsApp messages for each kind of business and each kind of seller ---------- */
+const LIB_IND=[['clothing','Clothing and saree shop'],['salon','Salon and beauty'],['food','Restaurant, cafe and sweets'],['grocery','Grocery and supermarket'],['health','Clinic and health'],['jewellery','Jewellery'],['electronics','Electronics and mobile'],['education','Education and coaching'],['fitness','Gym and fitness'],['property','Real estate and construction'],['auto','Auto and vehicles'],['home','Furniture and home'],['services','Professional services']];
+const LIB_CAT=[['manufacturer','Manufacturer'],['wholesaler','Wholesaler'],['retailer','Retailer']];
+const libName=(i,c)=>i==='general'?'General · any business':`${(LIB_IND.find(x=>x[0]===i)||[])[1]||i} · ${(LIB_CAT.find(x=>x[0]===c)||[])[1]||c}`;
+let libSel=null;
+/* the WhatsApp days that are on the Timeline: a set has one card for each */
+const libDays=()=>{const o=[];for(const st of STAGES)for(const d of Object.keys(S.tl[st]).map(Number).sort((a,b)=>a-b))if((S.tl[st][d]||[]).includes('whatsapp'))o.push([st,d]);return o};
+const libKeyOf=(i,c,st,d)=>`lib|${i}|${c}|${st}|${d}`;
+function cardAt(k){if(String(k).startsWith('lib|')){const [,i,c,st,d]=k.split('|');const z=(S.lib||{})[i+'|'+c];return z?z.cards[st+'_'+d]||null:null}return S.cards[k]}
+/* a set is made the first time it is opened; days added on the Timeline later get an empty card */
+function libSet(i,c,make){const k=i+'|'+c;if(!S.lib[k]){if(!make)return null;S.lib[k]={cards:{}}}
+ const z=S.lib[k];for(const [st,d] of libDays()){const n=st+'_'+d;if(!z.cards[n]){const w=WA[st]&&WA[st][d];z.cards[n]={ch:'whatsapp',stage:st,day:d,title:w?w[0]:`${SL[st]} · Day ${d}`,parts:['','',''],status:'missing',lib:k}}}return z}
+function libStat(i,c){const z=S.lib[i+'|'+c];if(!z)return null;const cs=libDays().map(([st,d])=>z.cards[st+'_'+d]).filter(Boolean);return{total:cs.length,approved:cs.filter(x=>x.status==='approved').length,written:cs.filter(x=>x.status!=='missing').length}}
+/* what the AI is told about who will read the card (nothing for the General set) */
+function libAudience(c){if(!c||!c.lib)return{};const [i,k]=c.lib.split('|');return{industry:i==='general'?'':i,category:k==='any'?'':k}}
+const libReady=c=>c.parts.every(p=>p.trim());
+function libCell(i,c){const st=libStat(i,c);const cls=!st?'missing':st.total&&st.approved===st.total?'approved':st.written?'draft':'missing';
+ const sub=!st?'Open to start':st.approved?'approved':st.written?'written, not approved':'empty';
+ return `<button type="button" class="pg-slot ${cls}" data-set="${i}|${c}"><span>${st?`${st.approved} of ${st.total}`:'Not started'}</span><small>${sub}</small></button>`}
+function viewLibrary(){
+ if(libSel)return viewLibSet();
+ $('view').innerHTML=`${head('Message library')}
+ <p class="hint" style="margin:0 0 12px">One set of messages for each kind of business and each kind of seller. When this is connected to sending, a lead will get the set that fits it; if that set has no approved messages yet, it gets the general set.</p>
+ <section class="panel enter" style="padding:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b>General set</b><span class="hint">for any business: used when a pair has nothing approved yet</span><span class="grow"></span><button class="btn" id="libFill" type="button">Fill from my current messages</button><div style="min-width:150px">${libCell('general','any')}</div></section>
+ <section class="panel enter pg" style="margin-top:12px" aria-label="Sets"><div class="table-wrap"><table class="pg-table"><thead><tr><th scope="col">Kind of business</th>${LIB_CAT.map(c=>`<th scope="col">${c[1]}</th>`).join('')}</tr></thead><tbody>${LIB_IND.map(i=>`<tr><th scope="row">${esc(i[1])}</th>${LIB_CAT.map(c=>`<td>${libCell(i[0],c[0])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+ $('view').querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const [i,c]=b.dataset.set.split('|');libSet(i,c,true);libSel=b.dataset.set;save();viewLibrary()});
+ $('libFill').onclick=()=>{const z=libSet('general','any',true);let n=0;
+  for(const [st,d] of libDays()){const t=z.cards[st+'_'+d],src=S.cards[cardKey('whatsapp',st,d)];
+   if(t&&t.status==='missing'&&src&&src.status==='approved'&&src.parts&&src.parts.every(p=>p.trim())){t.title=src.title;t.parts=[...src.parts];if(src.img)t.img=src.img;t.status='approved';n++}}
+  toast(n?`${n} approved messages copied into the General set`:'Nothing to copy: the General set already has words, or no approved messages exist yet','system');commit();viewLibrary()}}
+function viewLibSet(){
+ const [i,c]=libSel.split('|'),z=libSet(i,c,true),st0=libStat(i,c);
+ const days=[...new Set(libDays().map(x=>x[1]))].sort((a,b)=>a-b);
+ const cards=libDays().map(([st,d])=>({k:libKeyOf(i,c,st,d),...z.cards[st+'_'+d]}));
+ const rows=STAGES.filter(st=>cards.some(x=>x.stage===st)).map(st=>`<tr><th scope="row">${SL[st]}</th>${days.map(d=>{const x=cards.find(y=>y.stage===st&&y.day===d);return x?`<td><button type="button" class="pg-slot ${x.status}" data-k="${x.k}" title="${esc(x.title)} · ${STATUS[x.status]}"><span class="pg-day">Day ${d}</span><span>${esc(x.title)}</span><small>${STATUS[x.status]}</small></button></td>`:`<td><span class="pg-none" aria-hidden="true">·</span></td>`}).join('')}</tr>`).join('');
+ $('view').innerHTML=`${head(libName(i,c),`<button class="btn" id="libBack" type="button">← Message library</button><button class="btn" id="libWr" type="button">${ic('edit')} Write empty cards with AI</button><button class="btn" id="libAp" type="button">${ic('check')} Approve all ready cards</button>`)}
+ <p class="hint" style="margin:0 0 12px">${i==='general'?'Used for any business that has no approved message of its own.':'The AI writes for this kind of business and seller only.'} You read each card and approve it; nothing is sent from the library yet.</p>
+ <section class="panel enter pg" aria-label="${esc(libName(i,c))}"><div class="pg-head"><b>${ic('msg')}WhatsApp</b><span class="hint">${st0.approved} of ${st0.total} approved</span><span class="pg-key" aria-label="Colours"><i class="pg-dot missing"></i>Empty <i class="pg-dot draft"></i>Draft <i class="pg-dot in_review"></i>In review <i class="pg-dot approved"></i>Approved</span></div>
+ ${cards.length?`<div class="table-wrap"><table class="pg-table"><thead><tr><th scope="col">Stage</th>${days.map(d=>`<th scope="col">Day ${d}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p class="hint" style="margin:10px 0 0">Click a slot to write, edit or approve it. The days follow the Timeline.</p>`:`<p class="hint">No WhatsApp days are on the Timeline. Add some there.</p>`}</section>`;
+ $('libBack').onclick=()=>{libSel=null;viewLibrary()};
+ $('view').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>openCard(b.dataset.k));
+ $('libAp').onclick=()=>{let n=0;for(const x of Object.values(z.cards))if(x.status!=='approved'&&libReady(x)){x.status='approved';n++}toast(n?`${n} cards approved`:'No card with words is waiting','system');commit();viewLibrary()};
+ $('libWr').onclick=async()=>{
+  if(SERVER!=='ok'){toast('Enter the password first (Campaign plan > Change password)','close');return}
+  const todo=Object.values(z.cards).filter(x=>x.status==='missing');
+  if(!todo.length){toast('No empty cards in this set','system');return}
+  $('libWr').disabled=true;let ok=0,fail='';
+  for(const x of todo){$('libWr').textContent=`Writing ${ok+1} of ${todo.length}…`;
+   try{const r=await api('write',{channel:'whatsapp',stage:x.stage,day:x.day,title:x.title,language:'hinglish',style:'usual',extra:'',...libAudience(x),...aiTrain(x)});if(!r.ok)throw new Error(r.error||'The AI could not write it');x.parts=r.parts;x.status='draft';ok++;save()}catch(e){fail=e.message;break}}
+  toast(fail?`${ok} written, then stopped: ${fail}`:`${ok} cards written as drafts. Read them, then approve.`,fail?'close':'system');commit();viewLibrary()}}
 
 /* campaign plan */
 function viewCampaigns(){
@@ -778,7 +829,7 @@ function viewIntegrations(){
   const r=addLead({name,source:k,phone:'9'+String(Math.floor(Math.random()*1e9)).padStart(9,'0'),business:name.split(' ')[1]+' '+['Store','Studio','Foods','Clinic'][Math.floor(Math.random()*4)],city:'Pune',email:name.split(' ')[0].toLowerCase()+'@example.com',service:S.services[Math.floor(Math.random()*S.services.length)].n});
   commit();if(r.lead)toast(`${name} arrived from ${SRCL[k]}`,'system')})}
 
-const VIEWS={leads:viewLeads,report:viewReport,content:viewContent,campaigns:viewCampaigns,timeline:viewTimeline,analytics:viewAnalytics,guide:viewGuide,services:viewServices,integrations:viewIntegrations};
+const VIEWS={leads:viewLeads,report:viewReport,content:viewContent,library:viewLibrary,campaigns:viewCampaigns,timeline:viewTimeline,analytics:viewAnalytics,guide:viewGuide,services:viewServices,integrations:viewIntegrations};
 function show(){cur=(location.hash||'#leads').slice(1);if(!VIEWS[cur])cur='leads';if(cur!=='timeline')tdraft=null;document.title=`${TITLES[cur]} · Amuwa Sales Automation Prototype`;renderNav();VIEWS[cur]();$('side').classList.remove('open');$('scrim').hidden=true;window.scrollTo(0,0);$('content').scrollTop=0}
 function refresh(){renderNav();renderBell();if(typeof refreshBand==='function'&&SERVER!=='checking')refreshBand();$('ivText').textContent=ivLabel();$('modeBand').textContent=S.mode==='off'?' · Sending paused':'';
  if(cur==='leads')updLeads();else if(cur==='campaigns'||cur==='analytics'||cur==='services'||cur==='report')VIEWS[cur]();else if(cur==='content'&&!$('dlgCard').open)viewContent();
@@ -826,35 +877,35 @@ $('fCsv').onsubmit=e=>{e.preventDefault();const lines=$('cText').value.split(/\r
  const b={id:uid(),name:`Upload · ${$('cName').value.trim()||'list'} · ${new Date().toLocaleDateString([],{day:'numeric',month:'short'})}`,kind:'upload',start:now(),triggered:false,startStage:$('cStage').value};S.batches.push(b);
  let ok=0,dup=0,bad=0;for(const ln of lines.slice(hasH?1:0)){const c=ln.split(',').map(x=>x.trim());const r=addLead({name:c[ix('name')]||'No name',phone:c[ix('phone')]||'',business:c[ix('business')]||'',city:c[ix('city')]||'',source:'csv',batch:b.id});if(r.err){r.lead?dup++:bad++}else ok++}
  $('dlgCsv').close();ev('system',`${b.name}: ${ok} new lead${ok===1?'':'s'}${dup?`, ${dup} already leads`:''}${bad?`, ${bad} rows without a valid phone`:''}`);toast(`${ok} leads uploaded. Trigger them in Campaign plan.`,'system');location.hash='#campaigns';commit()};
-$('fCard').onsubmit=e=>{e.preventDefault();const c=S.cards[ck];c.title=$('kT').value.trim()||c.title;if(c.ch==='email'){c.subject=$('kS').value.trim();c.body=$('kB').value.trim()}else c.parts=c.parts.map((p,i)=>$('kP'+i).value.trim());
+$('fCard').onsubmit=e=>{e.preventDefault();const c=cardAt(ck);c.title=$('kT').value.trim()||c.title;if(c.ch==='email'){c.subject=$('kS').value.trim();c.body=$('kB').value.trim()}else c.parts=c.parts.map((p,i)=>$('kP'+i).value.trim());
  const st=$('kSt').value;const ok=c.ch==='whatsapp'?c.parts.every(p=>p):c.ch==='email'?!!c.subject:!!c.parts[0];
  if(st==='approved'&&!ok){toast(c.ch==='whatsapp'?'Write all 3 parts before approving':'Write the words before approving','close');return}
- c.status=st;$('dlgCard').close();ev('system',`Card ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} saved as ${st.replace('_',' ')}`);commit()};
-$('kDel').onclick=()=>{const c=S.cards[ck];if(!c)return;
+ c.status=st;$('dlgCard').close();if(!c.lib)ev('system',`Card ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} saved as ${st.replace('_',' ')}`);commit();if(c.lib&&cur==='library')viewLibrary()};
+$('kDel').onclick=()=>{const c=cardAt(ck);if(!c||c.lib)return;
  if(c.stage==='awareness'&&c.day===1&&c.ch==='whatsapp'){toast('Awareness Day 1 on WhatsApp starts the flow, so it stays. Use Clear the words and write a new message.','close');return}
  if(!confirm(`Remove ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} from the Timeline? Leads already running keep their waiting steps.`))return;
  const a=(S.tl[c.stage][c.day]||[]).filter(x=>x!==c.ch);if(a.length)S.tl[c.stage][c.day]=a;else delete S.tl[c.stage][c.day];
  tdraft=null;$('dlgCard').close();ev('system',`${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} removed from the Timeline`);toast('Card removed','system');commit()};
-$('kClear').onclick=()=>{const c=S.cards[ck];if(!c)return;$('kBody').querySelectorAll('textarea,input').forEach(i=>{if(i.id!=='kT')i.value=''});$('kSt').value='draft';kPreview()};
+$('kClear').onclick=()=>{const c=cardAt(ck);if(!c)return;$('kBody').querySelectorAll('textarea,input').forEach(i=>{if(i.id!=='kT')i.value=''});$('kSt').value='draft';kPreview()};
 $('nDay').innerHTML=Array.from({length:21},(_,i)=>`<option value="${i+1}">Day ${i+1}</option>`).join('');
 $('fNew').onsubmit=e=>{e.preventDefault();const ch=$('nCh').value,st=$('nSt').value,d=+$('nDay').value;
  const a=S.tl[st][d]||[];if(a.includes(ch)){toast('That day already has this channel','close');return}
  S.tl[st][d]=[...a,ch];tdraft=null;ensureCards();$('dlgNew').close();ctab=ch;ev('system',`${SL[st]} Day ${d} ${CHL[ch]} added to the Timeline`);commit();viewContent();renderNav();openCard(cardKey(ch,st,d))};
 function aiTrain(c){
- const ex=Object.values(S.cards).filter(x=>x!==c&&x.ch===c.ch&&x.status==='approved'&&(c.ch==='email'?x.subject&&x.subject.trim():x.parts&&x.parts.every(p=>p.trim()))).sort((a,b)=>(b.stage===c.stage)-(a.stage===c.stage)).slice(0,3).map(x=>c.ch==='email'?{subject:x.subject,body:x.body}:{parts:x.parts});
+ const pool=Object.values(S.cards).concat(...Object.values(S.lib||{}).map(z=>Object.values(z.cards)));const ex=pool.filter(x=>x!==c&&x.ch===c.ch&&x.status==='approved'&&(c.ch==='email'?x.subject&&x.subject.trim():x.parts&&x.parts.every(p=>p.trim()))).sort((a,b)=>((b.lib||'')===(c.lib||''))-((a.lib||'')===(c.lib||''))||(b.stage===c.stage)-(a.stage===c.stage)).slice(0,3).map(x=>c.ch==='email'?{subject:x.subject,body:x.body}:{parts:x.parts});
  return{guide:S.guide||'',examples:ex}}
 async function aiCard(k){
- const c=S.cards[k];
- const r=await api('write',{channel:c.ch,stage:c.stage,day:c.day,title:c.title,language:$('kLang').value,style:$('kStyle').value,length:$('kLen').value,extra:$('kExtra').value.trim(),...aiTrain(c)});
+ const c=cardAt(k);
+ const r=await api('write',{channel:c.ch,stage:c.stage,day:c.day,title:c.title,language:$('kLang').value,style:$('kStyle').value,length:$('kLen').value,extra:$('kExtra').value.trim(),...libAudience(c),...aiTrain(c)});
  if(!r.ok)throw new Error(r.error||'The AI could not write it');
  if(c.ch==='email'){c.subject=r.subject;c.body=r.body}else c.parts=r.parts;
  return r}
 $('kAi').onclick=async()=>{
- const m=$('kAiMsg'),btn=$('kAi'),c=S.cards[ck];
+ const m=$('kAiMsg'),btn=$('kAi'),c=cardAt(ck);
  if(SERVER!=='ok'){m.hidden=false;m.style.color='var(--bad)';m.textContent='Enter the password first (Campaign plan > Change password).';return}
  btn.disabled=true;m.hidden=false;m.style.color='var(--muted)';m.textContent='Writing…';
  try{const alsoPic=$('kAlsoPic')&&$('kAlsoPic').checked;await aiCard(ck);openCard(ck,true);$('kSt').value='draft';$('kAiMsg').hidden=false;$('kAiMsg').style.color='var(--good)';$('kAiMsg').textContent='Written as a draft. Read it, edit if you like, then Save and approve.';
-  if(alsoPic&&SERVER==='ok'){const c=S.cards[ck];m.textContent='Written. Now drawing a matching picture…';try{const pr=await api('image',{prompt:'',message:cardMsg(c),title:c.title,stage:c.stage,day:c.day,channel:c.ch});if(pr.ok){picNew=pr.id;renderPic();kPreview();$('kAiMsg').textContent='Written and drawn. Read it, press Use this picture if you like it, then Save and approve.'}else throw new Error(pr.error)}catch(e2){$('kAiMsg').style.color='var(--bad)';$('kAiMsg').textContent='Written, but the picture failed: '+(e2.message||'try Make image')}}}
+  if(alsoPic&&SERVER==='ok'){const c=cardAt(ck);m.textContent='Written. Now drawing a matching picture…';try{const pr=await api('image',{prompt:'',message:cardMsg(c),title:c.title,stage:c.stage,day:c.day,channel:c.ch});if(pr.ok){picNew=pr.id;renderPic();kPreview();$('kAiMsg').textContent='Written and drawn. Read it, press Use this picture if you like it, then Save and approve.'}else throw new Error(pr.error)}catch(e2){$('kAiMsg').style.color='var(--bad)';$('kAiMsg').textContent='Written, but the picture failed: '+(e2.message||'try Make image')}}}
  catch(e){m.style.color='var(--bad)';m.textContent=String(e.message||'The AI could not write it')}
  btn.disabled=false}
 const doReset=()=>confirmBox('Reset the demo?','All demo leads, cards and settings go back to the starting sample.',()=>{try{localStorage.removeItem(KEY)}catch(e){}sel=null;$('dlgLead').close();live=false;S=null;init();show();refresh()});

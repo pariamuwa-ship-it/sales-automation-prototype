@@ -1,4 +1,5 @@
 const L = require("./_lib");
+const I = require("./_industry");
 
 // Writes the words of ONE card with Claude. Only the card's place in the flow is sent: never a lead's name, number or email.
 const STAGE_BRIEF = {
@@ -16,6 +17,13 @@ const STAGE_BRIEF = {
 };
 const LANG = { hinglish: "Hinglish (Hindi written in English letters)", english: "simple English", hindi: "Hindi in Devanagari", marathi: "Marathi in Devanagari" };
 
+// Message library cards are written for ONE kind of business and kind of seller. Without them the writer must not guess the reader's trade.
+function audience(b) {
+  const ind = I.industryName(b.industry), cat = I.category(b.category);
+  if (!ind) return "2. NEVER guess what kind of business the reader runs (no clinic, salon, shop, restaurant...). Speak to small business owners in general, or use {business} only as their name.";
+  return `2. Every reader of this message runs a business of this kind: ${ind}${cat ? `, and is a ${cat.name.toLowerCase()} (${cat.how})` : ""}. Speak to that trade and its everyday situations in simple words. Do not mention other trades. Never invent numbers, results or customer stories.`;
+}
+
 function build(b) {
   const ch = b.channel === "email" ? "email" : "whatsapp";
   const brief = (STAGE_BRIEF[b.stage] || {})[Number(b.day)] || "";
@@ -32,7 +40,7 @@ function build(b) {
   rules.push(
     "HOUSE RULES (always):",
     "1. The WhatsApp template already starts with \"Hello {name},\" and the email already greets the person, so NEVER start by greeting or naming them again (no Namaste/Hello/Hi + name). You may use {business} at most once.",
-    "2. NEVER guess what kind of business the reader runs (no clinic, salon, shop, restaurant...). Speak to small business owners in general, or use {business} only as their name.",
+    audience(b),
     "3. Write natural, simple Hinglish the way an Indian small-business owner speaks and types: short everyday words, no textbook Hindi, no word-by-word translation of English. Read it aloud: if it sounds odd, rewrite it.",
     "4. One idea per part. No stacked claims, no list of services in one sentence, no fancy words. At most one emoji in the whole message.",
     "5. Do not claim to have already done something for them, and do not promise results.",

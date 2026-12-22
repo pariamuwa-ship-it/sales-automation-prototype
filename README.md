@@ -23,6 +23,9 @@ Safety: without `DEMO_PASSWORD` nothing real is sent. Set `TEST_NUMBERS` (10-dig
 - `BOLIFY_API_KEY`, `BOLIFY_ASSISTANT_ID`, `BOLIFY_DIALER_ID`, `BOLIFY_EARLY_CALL_ASSISTANT_ID`: the same as the main app (`Bolify_API_KEY` is also accepted as the key's name).
 - `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`: the same as the main app.
 
+## Message library
+**Message library** (Outreach, under Content plan) is one set of WhatsApp messages for each kind of business (13) and each kind of seller (Manufacturer, Wholesaler, Retailer), plus a General set. A set is made the first time you open it, with one card for each WhatsApp day on the Timeline. Open a card to write it, use **Write with AI** (the AI is told the kind of business and seller, and only ours from the fixed list), then approve it; **Write empty cards with AI** and **Approve all ready cards** do a whole set. **Fill from my current messages** copies the approved Content plan messages into the empty cards of the General set. Sets are kept in this browser (`lib` in the saved data) and are **not used for sending yet**: leads still get the Content plan messages.
+
 ## Writing cards with AI
 In **Content plan**, open a card and press **Write with AI** (pick language and style, add extra instructions if you like). It writes the words as a draft for you to read, edit and approve. **Write empty cards with AI** fills every empty card of the open channel (for example a new day you added on the Timeline). Needs `ANTHROPIC_API_KEY` in Vercel (make a new key for this app). Only the card's stage, day and title go to the AI, never a lead's name, number or email. Each card costs a few paise.
 
