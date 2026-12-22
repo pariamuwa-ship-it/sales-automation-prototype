@@ -6,7 +6,7 @@ await p.fill('#pwIn','wrong');await p.click('#fPw .btn.primary');await p.waitFor
 await p.fill('#pwIn','pw123');await p.click('#fPw .btn.primary');await p.waitForTimeout(400);
 console.log('band after pw:',await p.textContent('#realBand'));
 await p.clock.runFor(2000);
-await p.click('#bAdd');await p.fill('#aName','Real Tester');await p.fill('#aPhone','9876543210');await p.click('#wzNext');await p.selectOption('#aInd','other');await p.fill('#aOther','Pet shop');await p.fill('#aEmail','real@example.com');await p.click('#wzNext');
+await p.click('#bAdd');await p.fill('#aName','Real Tester');await p.fill('#aPhone','9876543210');await p.click('#wzNext');await p.fill('#aIndQ','Pet shop');await p.click('#aBiz');await p.waitForTimeout(250);await p.fill('#aEmail','real@example.com');await p.click('#wzNext');
 console.log('note:',(await p.textContent('#realNote')).slice(0,90));
 await p.click('#wzAdd');
 const st=()=>p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('amuwa_sales_proto_v1'));const l=s.leads.find(x=>x.name==='Real Tester');return l.steps.filter(x=>['sent','failed','sending'].includes(x.status)).map(x=>x.ch+x.day+':'+x.status).join(' ')});

@@ -52,6 +52,11 @@ body{margin:0}
 .cardprev{background:var(--surface-2);border-radius:var(--r-md);padding:12px}
 .cardprev img{width:100%;border-radius:10px;display:block;margin-bottom:8px}
 .lead-sim{display:flex;gap:8px;flex-wrap:wrap}
+.cbx{position:relative}
+.cbx-list{position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:230px;overflow:auto;margin:0;padding:4px;list-style:none;background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:40}
+.cbx-list li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}
+.cbx-list li.on,.cbx-list li:hover{background:var(--brand-soft)}
+.cbx-list li.none{cursor:default;color:var(--muted);background:none}
 @media (max-width:640px){.abar{grid-template-columns:90px minmax(0,1fr) 36px}}
 </style>
 </head>
@@ -99,9 +104,9 @@ body{margin:0}
    <div class="field"><label for="aPhone">Phone</label><input class="input" id="aPhone" inputmode="tel" placeholder="98000 12345" autocomplete="off"></div></div></div>
   <div class="wz" data-s="2" hidden><p class="wq">Their business</p><div class="form-grid">
    <div class="field"><label for="aBiz">Business</label><input class="input" id="aBiz" autocomplete="off"></div>
-   <div class="field"><label for="aCity">City</label><input class="input" id="aCity" value="Pune"></div>
+   <div class="field"><label for="aCity">City</label><div class="cbx"><input class="input" id="aCity" value="Pune" autocomplete="off" placeholder="Search or type a city"><ul class="cbx-list" id="aCityList" role="listbox" hidden></ul></div></div>
    <div class="field"><label for="aEmail">Email</label><input class="input" id="aEmail" type="email" autocomplete="off" placeholder="Needed for the email step"></div>
-   <div class="field"><label for="aInd">Kind of business</label><select class="input" id="aInd"></select><span class="hint">Pick the closest one: they get the messages written for it.</span></div>
+   <div class="field"><label for="aIndQ">Kind of business</label><div class="cbx"><input class="input" id="aIndQ" autocomplete="off" role="combobox" aria-autocomplete="list" placeholder="Search: clothing, salon, restaurant…"><ul class="cbx-list" id="aIndList" role="listbox" hidden></ul></div><select id="aInd" hidden tabindex="-1" aria-hidden="true"></select><span class="hint">Pick from the list (typing "fashion" finds clothing). They get the messages written for it.</span></div>
    <div class="field" id="aOtherBox" hidden><label for="aOther">Which industry?</label><input class="input" id="aOther" maxlength="60" autocomplete="off" placeholder="For example: Pet shop"><span class="hint">If we have no messages for it yet, they get the common messages.</span></div>
    <div class="field"><label for="aCat">Kind of seller</label><select class="input" id="aCat"></select></div></div></div>
   <div class="wz" data-s="3" hidden><p class="wq">Where did they come from?</p><div class="form-grid">
@@ -939,8 +944,41 @@ $('meReset').onclick=()=>{$('meMenu').hidden=true;doReset()};
 /* boot */
 init();
 $('aSrc').innerHTML=SOURCES.filter(s=>s[0]!=='csv').map(s=>`<option value="${s[0]}" ${s[0]==='manual'?'selected':''}>${s[1]}</option>`).join('');
-function fillInd(){$('aInd').innerHTML='<option value="" disabled selected>Choose their kind of business…</option>'+LIB_IND.map(i=>`<option value="${i[0]}">${esc(i[1])}</option>`).join('')+'<option value="other">Other…</option>';$('aOtherBox').hidden=true;$('aInd').onchange=()=>{$('aOtherBox').hidden=$('aInd').value!=='other';if(!$('aOtherBox').hidden)$('aOther').focus()};$('aCat').innerHTML='<option value="">Not sure</option>'+LIB_CAT.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}
+function fillInd(){$('aInd').innerHTML='<option value="" selected>—</option>'+LIB_IND.map(i=>`<option value="${i[0]}">${esc(i[1])}</option>`).join('')+'<option value="other">Other…</option>';$('aInd').value='';$('aIndQ').value='';$('aOther').value='';$('aOtherBox').hidden=true;$('aCat').innerHTML='<option value="">Not sure</option>'+LIB_CAT.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}
+
+/* ---------- search-as-you-type lists (kind of business, city) ---------- */
+const LIB_SYN={clothing:'fashion garment garments apparel boutique textile saree sarees cloth clothes ladies kids menswear',salon:'beauty spa parlour parlor cosmetics hair makeup',food:'restaurant cafe sweets bakery hotel catering dhaba snacks',grocery:'kirana supermarket general store provision mart',health:'clinic doctor hospital pharmacy medical dental dentist chemist',jewellery:'jewelry gold silver ornaments diamond',electronics:'mobile phone gadgets computer laptop appliances',education:'coaching classes school tuition academy institute training',fitness:'gym yoga sports health club',property:'real estate builder construction developer flats',auto:'car bike vehicle garage showroom automobile tyres',home:'furniture interior decor mattress curtains',services:'consultant lawyer ca accountant agency professional'};
+const CITIES=['Pune','Mumbai','Navi Mumbai','Thane','Nashik','Nagpur','Aurangabad','Solapur','Kolhapur','Amravati','Nanded','Sangli','Satara','Latur','Ahmednagar','Jalgaon','Dhule','Akola','Pimpri-Chinchwad','Kalyan-Dombivli','Vasai-Virar','Bhiwandi','Malegaon','Ulhasnagar','Delhi','Noida','Gurugram','Faridabad','Ghaziabad','Bengaluru','Mysuru','Mangaluru','Hubballi-Dharwad','Belagavi','Hyderabad','Warangal','Visakhapatnam','Vijayawada','Guntur','Nellore','Chennai','Coimbatore','Madurai','Tiruchirappalli','Salem','Tiruppur','Erode','Tirunelveli','Kochi','Thiruvananthapuram','Kozhikode','Kolkata','Howrah','Durgapur','Asansol','Siliguri','Ahmedabad','Surat','Vadodara','Rajkot','Bhavnagar','Jamnagar','Jaipur','Jodhpur','Udaipur','Kota','Bikaner','Ajmer','Lucknow','Kanpur','Agra','Varanasi','Meerut','Prayagraj','Bareilly','Aligarh','Moradabad','Gorakhpur','Saharanpur','Jhansi','Firozabad','Bhopal','Indore','Jabalpur','Gwalior','Ujjain','Patna','Gaya','Ranchi','Jamshedpur','Dhanbad','Bhubaneswar','Cuttack','Rourkela','Raipur','Bhilai','Guwahati','Chandigarh','Ludhiana','Amritsar','Jalandhar','Dehradun','Srinagar','Jammu','Goa'];
+function combo(inp,list,o){
+ let on=-1,cur=[];
+ const render=()=>{const q=normInd(inp.value);cur=o.items().filter(x=>!q||normInd(x.label+' '+(x.hay||'')).includes(q));const f=o.extra?o.extra(inp.value.trim(),cur):null;if(f)cur=cur.concat(f);
+  on=cur.length?0:-1;list.innerHTML=cur.map((x,i)=>`<li role="option" data-i="${i}" class="${i===on?'on':''}">${esc(x.label)}</li>`).join('')||'<li class="none">No match</li>';list.hidden=false};
+ const pick=i=>{const x=cur[i];if(!x)return;list.hidden=true;o.pick(x)};
+ inp.addEventListener('focus',render);
+ inp.addEventListener('input',()=>{if(o.typing)o.typing();render()});
+ inp.addEventListener('keydown',e=>{
+  if(list.hidden){if(e.key==='ArrowDown')render();return}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();on=Math.max(0,Math.min(cur.length-1,on+(e.key==='ArrowDown'?1:-1)));[...list.children].forEach((li,i)=>{li.classList.toggle('on',i===on);if(i===on)li.scrollIntoView({block:'nearest'})})}
+  else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();pick(on)}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();list.hidden=true}});
+ list.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
+ inp.addEventListener('blur',()=>setTimeout(()=>{list.hidden=true;if(o.blur)o.blur()},120))}
+function initCombos(){
+ const setInd=(v,label,other)=>{$('aInd').value=v;$('aIndQ').value=label;$('aOtherBox').hidden=v!=='other';if(v==='other'){$('aOther').value=other||'';if(!other)$('aOther').focus()}};
+ combo($('aIndQ'),$('aIndList'),{
+  items:()=>LIB_IND.map(i=>({v:i[0],label:i[1],hay:LIB_SYN[i[0]]})).concat([{v:'other',label:'Other…',hay:'other something else'}]),
+  extra:(t,cur)=>t&&!cur.some(x=>x.v!=='other')&&normInd(t)!=='other'?{v:'other',label:`Other: ${t}`,other:t}:null,
+  pick:x=>x.v==='other'?setInd('other',x.other?`Other: ${x.other}`:'Other…',x.other):setInd(x.v,x.label),
+  typing:()=>{$('aInd').value='';$('aOtherBox').hidden=true},
+  blur:()=>{const t=$('aIndQ').value.trim(),sel=$('aInd').value;
+   if(!t){if(sel!=='other')$('aInd').value='';return}
+   if(sel==='other'&&/^Other/i.test(t))return;
+   if(sel&&sel!=='other')return;
+   const q=normInd(t),m=LIB_IND.filter(i=>normInd(i[1]+' '+LIB_SYN[i[0]]).includes(q));
+   if(m.length)setInd(m[0][0],m[0][1]);else setInd('other',`Other: ${t}`,t)}});
+ combo($('aCity'),$('aCityList'),{items:()=>CITIES.map(c=>({v:c,label:c})),pick:x=>{$('aCity').value=x.v}})}
 function fillSvc(){$('aSvc').innerHTML='<option value="">No service yet</option>'+S.services.filter(s=>!s.hidden).map(s=>`<option>${esc(s.n)}</option>`).join('')}
+initCombos();
 window.addEventListener('hashchange',show);
 $('pwSkip').onclick=()=>{$('dlgPw').close();SERVER='password';REAL={};refreshBand()};
 $('fPw').onsubmit=async e=>{e.preventDefault();PW=$('pwIn').value;try{localStorage.setItem('amuwa_proto_pw',PW)}catch(x){}await loadStatus();if(SERVER==='ok'||SERVER==='nopw'){$('dlgPw').close();if(cur==='campaigns')viewCampaigns()}else $('pwErr').hidden=false};
