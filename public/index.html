@@ -100,7 +100,9 @@ body{margin:0}
   <div class="wz" data-s="2" hidden><p class="wq">Their business</p><div class="form-grid">
    <div class="field"><label for="aBiz">Business</label><input class="input" id="aBiz" autocomplete="off"></div>
    <div class="field"><label for="aCity">City</label><input class="input" id="aCity" value="Pune"></div>
-   <div class="field"><label for="aEmail">Email</label><input class="input" id="aEmail" type="email" autocomplete="off" placeholder="Needed for the email step"></div></div></div>
+   <div class="field"><label for="aEmail">Email</label><input class="input" id="aEmail" type="email" autocomplete="off" placeholder="Needed for the email step"></div>
+   <div class="field"><label for="aInd">Kind of business</label><select class="input" id="aInd"></select><span class="hint">They get the messages written for this kind of business.</span></div>
+   <div class="field"><label for="aCat">Kind of seller</label><select class="input" id="aCat"></select></div></div></div>
   <div class="wz" data-s="3" hidden><p class="wq">Where did they come from?</p><div class="form-grid">
    <div class="field"><label for="aSrc">Source</label><select class="input" id="aSrc"></select></div>
    <div class="field"><label for="aSvc">Service they need</label><select class="input" id="aSvc"></select></div></div>
@@ -282,12 +284,12 @@ function execute(l,s,t){
  if(l.eng==='review'){if(s.status!=='held'){s.status='held';s.note='Waiting: their reply needs review';return true}return false}
  if(l.consent!=='in'){s.status='skipped';s.note='Consent not confirmed';s.doneAt=t;return true}
  let c=null;
- if(s.ch==='whatsapp'||s.ch==='email'){c=S.cards[cardKey(s.ch,s.stage,s.day)];if(!cardReady(c)){if(s.status!=='held'){s.status='held';s.note='Card not approved yet (Content plan)';ev('held',`${l.name}: ${SL[s.stage]} Day ${s.day} ${CHL[s.ch]} held, card not approved`,l,t,'system');return true}return false}}
+ if(s.ch==='whatsapp'||s.ch==='email'){c=pickCard(l,s);if(!cardReady(c)){if(s.status!=='held'){s.status='held';s.note='Card not approved yet (Content plan)';ev('held',`${l.name}: ${SL[s.stage]} Day ${s.day} ${CHL[s.ch]} held, card not approved`,l,t,'system');return true}return false}}
  if(isReal(l,s.ch)){realSend(l,s,c);return true}
- s.status='sent';s.doneAt=t;s.note='';
+ s.status='sent';s.doneAt=t;s.note=s.set?`Messages for ${s.set}`:'';
  if(s.ch==='whatsapp'){
   if(s.welcome){l.msgs.push({me:true,at:t,ch:'whatsapp',title:'Welcome',text:`Namaste ${l.name.split(' ')[0]} ji! Amuwa Corporation mein aapka swagat hai. We Help The World To Find You.`})}
-  l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
+  l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
   ev('whatsapp',`WhatsApp ${s.welcome?'welcome + ':''}${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
  if(s.ch==='ai_call'){const ok=Math.random()<.65,sec=40+Math.floor(Math.random()*150);s.note=ok?`Answered · ${Math.floor(sec/60)}m ${sec%60}s`:'No answer';
   l.msgs.push({me:true,at:t,ch:'ai_call',title:`AI call · ${SL[s.stage]} Day ${s.day}`,text:ok?`Call answered (${Math.floor(sec/60)}m ${sec%60}s). ${s.stage==='awareness'&&s.day<10?'Questions script: asked how customers find them today.':'Usual script: explained the services and the web app.'}`:'Call not answered. No retry for this day.'});
@@ -310,7 +312,7 @@ function tick(){
   if(execute(l,s,now()))changed=true}
  return changed}
 
-function makeLead(o){const l={id:uid(),name:o.name,phone:o.phone,business:o.business||'',city:o.city||'',email:o.email||'',source:o.source||'manual',service:o.service||'',consent:o.consent||'in',stage:'awareness',eng:'unengaged',createdAt:o.at??now(),steps:[],msgs:[],hist:[],script:o.script||'none',batch:o.batch||null,noCount:0,demo:!!o.demo};
+function makeLead(o){const l={id:uid(),name:o.name,phone:o.phone,business:o.business||'',city:o.city||'',email:o.email||'',source:o.source||'manual',service:o.service||'',consent:o.consent||'in',stage:'awareness',eng:'unengaged',createdAt:o.at??now(),steps:[],msgs:[],hist:[],script:o.script||'none',industry:o.industry||'',category:o.category||'',batch:o.batch||null,noCount:0,demo:!!o.demo};
  hist(l,`Added from ${SRCL[l.source]}`,l.createdAt);return l}
 function addLead(o){
  const d=digits(o.phone);if(d.length!==10)return{err:'Enter a 10-digit phone number.'};
@@ -380,10 +382,10 @@ async function realSend(l,s,c){
   const t=now();
   if(r.busy){s.tries=(s.tries||0)+1;if(s.tries<=15){s.status='waiting';s.dueAt=t+60000;s.note=`Phone line busy: trying again in a minute (try ${s.tries})`;commit();return}throw new Error('The phone line stayed busy')}
   if(!r.ok)throw new Error(r.error||'Not sent');
-  s.status='sent';s.doneAt=t;s.note=s.ch==='ai_call'?`Call handed to Bolify (${r.script==='questions'?'questions script':'usual script'})`:'Sent for real';
+  s.status='sent';s.doneAt=t;s.note=s.ch==='ai_call'?`Call handed to Bolify (${r.script==='questions'?'questions script':'usual script'})`:('Sent for real'+(s.set?` · messages for ${s.set}`:''));
   if(s.ch==='whatsapp'){
    if(s.welcome)l.msgs.push({me:true,at:t,ch:'whatsapp',title:'Welcome',text:`Welcome message sent through the WhatsApp panel.`});
-   l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
+   l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
    ev('whatsapp',`WhatsApp ${s.welcome?'welcome + ':''}${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
   if(s.ch==='ai_call'){l.msgs.push({me:true,at:t,ch:'ai_call',title:`AI call · ${SL[s.stage]} Day ${s.day}`,text:`The AI caller was asked to ring ${fmtPhone(l.phone)}. What was said is in the Bolify dashboard.`});ev('ai_call',`AI call to ${l.name} started`,l,t,'ai_call')}
   if(s.ch==='email'){l.msgs.push({me:true,at:t,ch:'email',title:`Email · ${fill(c.subject,l)}`,text:`To ${l.email}. ${c.body}`});ev('email',`Email “${fill(c.subject,l)}” sent to ${l.name}`,l,t,'email')}
@@ -530,7 +532,7 @@ function wzShow(){document.querySelectorAll('#fAdd .wz').forEach(d=>d.hidden=+d.
 function wzCheck(){let m='';if(wz===1){if(!$('aName').value.trim())m='Enter the name.';else if(digits($('aPhone').value).length!==10)m='Enter a 10-digit phone number.';else{const ex=S.leads.find(x=>digits(x.phone)===digits($('aPhone').value));if(ex)m=`${ex.name} already has this number. One lead per person.`}}
  if(wz===2&&$('aEmail').value.trim()&&!/^\S+@\S+\.\S+$/.test($('aEmail').value.trim()))m='This email address does not look right.';
  $('wzErr').textContent=m;$('wzErr').hidden=!m;return !m}
-function openAdd(){fillSvc();refreshBand();$('fAdd').reset();$('aCity').value='Pune';wz=1;$('dlgAdd').showModal();wzShow()}
+function openAdd(){fillSvc();fillInd();refreshBand();$('fAdd').reset();$('aCity').value='Pune';wz=1;$('dlgAdd').showModal();wzShow()}
 
 /* lead drawer */
 function openLead(id){sel=id;const l=S.leads.find(x=>x.id===id);if(l&&l.attention){l.attention=false;save();renderNav()}renderPanel()}
@@ -553,7 +555,7 @@ function renderPanel(){
   ${l.lastReply&&l.eng!=='review'?`<section aria-label="Their last reply"><h3>Their last reply</h3><p style="margin:0 0 4px;white-space:pre-wrap;word-break:break-word">“${esc(l.lastReply.text)}”</p><small class="hint">${ago(l.lastReply.at)}</small></section>`:''}
   ${cyc?`<section aria-label="Campaign cycle"><h3 style="margin:0 0 2px">${SL[l.stage]||'Closed'} · WhatsApp days</h3><small class="hint" style="display:block;margin-bottom:8px">${l.batch?esc(S.batches.find(b=>b.id===l.batch)?.name||''):'Not in a batch'}</small><ol class="cy-strip">${cyc}</ol></section>`:''}
   <section><h3>Contact</h3><dl class="kv" style="display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0">
-   ${kv('Phone',esc(fmtPhone(l.phone)))}${kv('Email',esc(l.email)||'—')}${kv('Service',esc(l.service)||'—')}${kv('Source',`<span class="src">${ic(SRCICON[l.source])}${esc(SRCL[l.source]||l.source)}</span>`)}${kv('Group',l.eng==='engaged'?'Engaged':l.eng==='review'?'Needs review':'Not interested yet')}${kv('Consent',l.consent==='in'?'Opted in':l.consent==='out'?'Opted out':'Pending')}</dl></section>
+   ${kv('Phone',esc(fmtPhone(l.phone)))}${kv('Email',esc(l.email)||'—')}${kv('Service',esc(l.service)||'—')}${kv('Business type',esc(indLabel(l))||'—')}${kv('Source',`<span class="src">${ic(SRCICON[l.source])}${esc(SRCL[l.source]||l.source)}</span>`)}${kv('Group',l.eng==='engaged'?'Engaged':l.eng==='review'?'Needs review':'Not interested yet')}${kv('Consent',l.consent==='in'?'Opted in':l.consent==='out'?'Opted out':'Pending')}</dl></section>
   <section><h3>Simulate their reply</h3><div class="lead-sim"><button class="btn sm" data-r="yes" ${simD}>Yes</button><button class="btn sm" data-r="no" ${simD}>No</button><button class="btn sm" data-r="unclear" ${simD}>Unclear reply</button><button class="btn sm" data-r="automated" ${simD}>Shop auto-reply</button><button class="btn sm" data-r="stop" ${l.consent==='out'?'disabled':''}>STOP</button><button class="btn sm primary" data-r="paid" ${!canAct?'disabled':''}>Paid</button></div></section>
   <section><h3>Flow</h3>${flow.length?`<ol class="jr">${flow.map(s=>`<li class="jr-item step-${s===nx&&s.status==='waiting'?'next':s.status==='done'?'sent':s.status}"><span class="jr-dot" aria-hidden="true">${ic(CHICON[s.ch]||'info')}</span><div><b>${s.ch==='reply'?'Their reply':`${SL[s.stage]} · ${esc(stepText(s))}`}</b>${s.ch==='reply'?`<div class="hint">“${esc(s.text)}”</div>`:''}${s.note?`<small class="jr-effect">${esc(s.note)}</small>`:''}<small class="jr-meta">${s.status==='failed'?`Failed · <button class="linkbtn" data-retry="${s.id}">Try again</button>`:s.status==='waiting'?`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span>`:s.status==='held'?'Held':s.status==='sent'||s.status==='done'?tm(s.doneAt):esc(s.status)}</small></div></li>`).join('')}</ol>`:'<p class="hint">Nothing scheduled.</p>'}</section>
   <section><h3>What they received</h3>${l.msgs.length?`<div class="chat-b">${l.msgs.map(m=>`<div class="wa-bubble ${m.me?'me':''}">${m.title?`<b class="bt">${esc(m.title)}</b>`:''}${esc(m.text)}${m.btn?'<div class="wa-btn2"><span>Yes</span><span>No</span></div>':''}<small>${m.me?CHL[m.ch]:'Their reply'} · ${tm(m.at)}</small></div>`).join('')}</div>`:'<p class="hint" style="margin:0">Nothing yet.</p>'}</section>
@@ -652,6 +654,14 @@ function libStat(i,c){const z=S.lib[i+'|'+c];if(!z)return null;const cs=libDays(
 /* what the AI is told about who will read the card (nothing for the General set) */
 function libAudience(c){if(!c||!c.lib)return{};const [i,k]=c.lib.split('|');return{industry:i==='general'?'':i,category:k==='any'?'':k}}
 const libReady=c=>c.parts.every(p=>p.trim());
+/* A lead with a kind of business gets that set's approved card for the day; without a kind of seller, any seller's set of that business that has one. Then the General set. Then the Content plan card (as before). */
+function pickCard(l,s){
+ s.set='';
+ if(s.ch==='whatsapp'&&l.industry){
+  const pairs=(l.category?[[l.industry,l.category]]:LIB_CAT.map(c=>[l.industry,c[0]])).concat([['general','any']]);
+  for(const [i,c] of pairs){const z=S.lib[i+'|'+c],x=z&&z.cards[s.stage+'_'+s.day];if(x&&x.status==='approved'&&libReady(x)){s.set=libName(i,c);return x}}}
+ return S.cards[cardKey(s.ch,s.stage,s.day)]}
+const indLabel=l=>l.industry?`${(LIB_IND.find(x=>x[0]===l.industry)||[])[1]||l.industry}${l.category?' · '+((LIB_CAT.find(x=>x[0]===l.category)||[])[1]||''):''}`:''
 function libCell(i,c){const st=libStat(i,c);const cls=!st?'missing':st.total&&st.approved===st.total?'approved':st.written?'draft':'missing';
  const sub=!st?'Open to start':st.approved?'approved':st.written?'written, not approved':'empty';
  return `<button type="button" class="pg-slot ${cls}" data-set="${i}|${c}"><span>${st?`${st.approved} of ${st.total}`:'Not started'}</span><small>${sub}</small></button>`}
@@ -868,7 +878,7 @@ $('dlgLead').addEventListener('close',()=>{sel=null});
 $('wzNext').onclick=()=>{if(wzCheck()){wz++;wzShow()}};
 $('wzBack').onclick=()=>{wz--;wzShow()};
 $('fAdd').addEventListener('keydown',e=>{if(e.key==='Enter'&&wz<3&&e.target.tagName==='INPUT'){e.preventDefault();$('wzNext').click()}});
-$('fAdd').onsubmit=e=>{e.preventDefault();if(wz<3){$('wzNext').click();return}const r=addLead({name:$('aName').value.trim(),phone:$('aPhone').value,business:$('aBiz').value.trim(),city:$('aCity').value.trim(),email:$('aEmail').value.trim(),source:$('aSrc').value,service:$('aSvc').value,consent:'in',script:'none'});
+$('fAdd').onsubmit=e=>{e.preventDefault();if(wz<3){$('wzNext').click();return}const r=addLead({name:$('aName').value.trim(),phone:$('aPhone').value,business:$('aBiz').value.trim(),city:$('aCity').value.trim(),email:$('aEmail').value.trim(),source:$('aSrc').value,service:$('aSvc').value,industry:$('aInd').value,category:$('aCat').value,consent:'in',script:'none'});
  if(r.err&&!r.lead){toast(r.err,'close');return}if(r.err){toast(r.err,'close');$('dlgAdd').close();openLead(r.lead.id);return}
  $('dlgAdd').close();filt.stage=tabOf(r.lead);if(cur!=='leads')location.hash='#leads';commit();openLead(r.lead.id);if(S.mode==='off')toast('Sending is paused, so nothing will go out. Open Campaign plan and press Resume sending.','system')};
 $('cFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{$('cText').value=rd.result;if(!$('cName').value)$('cName').value=f.name.replace(/\.csv$/i,'')};rd.readAsText(f)};
@@ -923,6 +933,7 @@ $('meReset').onclick=()=>{$('meMenu').hidden=true;doReset()};
 /* boot */
 init();
 $('aSrc').innerHTML=SOURCES.filter(s=>s[0]!=='csv').map(s=>`<option value="${s[0]}" ${s[0]==='manual'?'selected':''}>${s[1]}</option>`).join('');
+function fillInd(){$('aInd').innerHTML='<option value="">Not sure (usual messages)</option>'+LIB_IND.map(i=>`<option value="${i[0]}">${esc(i[1])}</option>`).join('');$('aCat').innerHTML='<option value="">Not sure</option>'+LIB_CAT.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}
 function fillSvc(){$('aSvc').innerHTML='<option value="">No service yet</option>'+S.services.filter(s=>!s.hidden).map(s=>`<option>${esc(s.n)}</option>`).join('')}
 window.addEventListener('hashchange',show);
 $('pwSkip').onclick=()=>{$('dlgPw').close();SERVER='password';REAL={};refreshBand()};
