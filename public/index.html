@@ -104,7 +104,7 @@ body{margin:0}
    <div class="field"><label for="aName">Name</label><input class="input" id="aName" autocomplete="off"></div>
    <div class="field"><label for="aPhone">Phone number <span class="req">*</span></label><div class="phrow"><select class="input" id="aCc" aria-label="Country code"></select><input class="input" id="aPhone" inputmode="numeric" maxlength="14" placeholder="10-digit number" autocomplete="off"></div><span class="hint">10 digits, without the country code. Needed to send the WhatsApp messages and make the AI call.</span></div></div></div>
   <div class="wz" data-s="2" hidden><p class="wq">Their business</p><div class="form-grid">
-   <div class="field"><label for="aBiz">Business name</label><input class="input" id="aBiz" autocomplete="off"></div>
+   <div class="field"><label for="aBiz">Business name <span class="req">*</span></label><input class="input" id="aBiz" autocomplete="off" maxlength="80"></div>
    <div class="field"><label for="aCity">City</label><div class="cbx"><input class="input" id="aCity" value="Pune" autocomplete="off" placeholder="Search or type a city"><ul class="cbx-list" id="aCityList" role="listbox" hidden></ul></div></div>
    <div class="field"><label for="aEmail">Email</label><input class="input" id="aEmail" type="email" autocomplete="off" placeholder="Needed for the email step"></div>
    <div class="field"><label for="aIndQ">Kind of business</label><div class="cbx"><input class="input" id="aIndQ" autocomplete="off" role="combobox" aria-autocomplete="list" placeholder="Search: clothing, salon, restaurant…"><ul class="cbx-list" id="aIndList" role="listbox" hidden></ul></div><select id="aInd" hidden tabindex="-1" aria-hidden="true"></select><span class="hint">Pick from the list (typing "fashion" finds clothing). They get the messages written for it.</span></div>
@@ -540,7 +540,8 @@ let wz=1;
 function wzShow(){document.querySelectorAll('#fAdd .wz').forEach(d=>d.hidden=+d.dataset.s!==wz);$('wzN').textContent=`Step ${wz} of 3`;$('wzBar').style.width=Math.round(wz/3*100)+'%';$('wzBack').hidden=wz===1;$('wzNext').hidden=wz===3;$('wzAdd').hidden=wz!==3;$('wzErr').hidden=true;const f=document.querySelector(`#fAdd .wz[data-s="${wz}"] input,#fAdd .wz[data-s="${wz}"] select`);if(f)f.focus()}
 function wzCheck(){let m='';if(wz===1){if(!$('aName').value.trim())m='Enter the name.';else if(!$('aPhone').value.trim())m='The phone number is required.';else if(digits($('aPhone').value).length!==10||String($('aPhone').value).replace(/\D/g,'').length>10)m='Enter exactly 10 digits, without the country code (choose the country on the left).';else{const ex=S.leads.find(x=>digits(x.phone)===digits($('aPhone').value)&&ccOf(x)===$('aCc').value);if(ex)m=`${ex.name} already has this number. One lead per person.`}}
  if(wz===2)resolveInd();
- if(wz===2&&!$('aInd').value)m='Choose their kind of business (or Other).';
+ if(wz===2&&!$('aBiz').value.trim())m='The business name is required.';
+ else if(wz===2&&!$('aInd').value)m='Choose their kind of business (or Other).';
  else if(wz===2&&$('aInd').value==='other'&&!$('aOther').value.trim())m='Type their industry.';
  else if(wz===2&&$('aEmail').value.trim()&&!/^\S+@\S+\.\S+$/.test($('aEmail').value.trim()))m='This email address does not look right.';
  $('wzErr').textContent=m;$('wzErr').hidden=!m;return !m}
