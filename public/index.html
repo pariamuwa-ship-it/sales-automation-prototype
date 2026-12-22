@@ -101,7 +101,8 @@ body{margin:0}
    <div class="field"><label for="aBiz">Business</label><input class="input" id="aBiz" autocomplete="off"></div>
    <div class="field"><label for="aCity">City</label><input class="input" id="aCity" value="Pune"></div>
    <div class="field"><label for="aEmail">Email</label><input class="input" id="aEmail" type="email" autocomplete="off" placeholder="Needed for the email step"></div>
-   <div class="field"><label for="aInd">Kind of business</label><select class="input" id="aInd"></select><span class="hint">They get the messages written for this kind of business.</span></div>
+   <div class="field"><label for="aInd">Kind of business</label><select class="input" id="aInd"></select><span class="hint">Pick the closest one: they get the messages written for it.</span></div>
+   <div class="field" id="aOtherBox" hidden><label for="aOther">Which industry?</label><input class="input" id="aOther" maxlength="60" autocomplete="off" placeholder="For example: Pet shop"><span class="hint">If we have no messages for it yet, they get the common messages.</span></div>
    <div class="field"><label for="aCat">Kind of seller</label><select class="input" id="aCat"></select></div></div></div>
   <div class="wz" data-s="3" hidden><p class="wq">Where did they come from?</p><div class="form-grid">
    <div class="field"><label for="aSrc">Source</label><select class="input" id="aSrc"></select></div>
@@ -312,7 +313,7 @@ function tick(){
   if(execute(l,s,now()))changed=true}
  return changed}
 
-function makeLead(o){const l={id:uid(),name:o.name,phone:o.phone,business:o.business||'',city:o.city||'',email:o.email||'',source:o.source||'manual',service:o.service||'',consent:o.consent||'in',stage:'awareness',eng:'unengaged',createdAt:o.at??now(),steps:[],msgs:[],hist:[],script:o.script||'none',industry:o.industry||'',category:o.category||'',batch:o.batch||null,noCount:0,demo:!!o.demo};
+function makeLead(o){const l={id:uid(),name:o.name,phone:o.phone,business:o.business||'',city:o.city||'',email:o.email||'',source:o.source||'manual',service:o.service||'',consent:o.consent||'in',stage:'awareness',eng:'unengaged',createdAt:o.at??now(),steps:[],msgs:[],hist:[],script:o.script||'none',industry:o.industry||'',industryOther:o.industryOther||'',category:o.category||'',batch:o.batch||null,noCount:0,demo:!!o.demo};
  hist(l,`Added from ${SRCL[l.source]}`,l.createdAt);return l}
 function addLead(o){
  const d=digits(o.phone);if(d.length!==10)return{err:'Enter a 10-digit phone number.'};
@@ -530,7 +531,9 @@ function updLeads(){
 let wz=1;
 function wzShow(){document.querySelectorAll('#fAdd .wz').forEach(d=>d.hidden=+d.dataset.s!==wz);$('wzN').textContent=`Step ${wz} of 3`;$('wzBar').style.width=Math.round(wz/3*100)+'%';$('wzBack').hidden=wz===1;$('wzNext').hidden=wz===3;$('wzAdd').hidden=wz!==3;$('wzErr').hidden=true;const f=document.querySelector(`#fAdd .wz[data-s="${wz}"] input,#fAdd .wz[data-s="${wz}"] select`);if(f)f.focus()}
 function wzCheck(){let m='';if(wz===1){if(!$('aName').value.trim())m='Enter the name.';else if(digits($('aPhone').value).length!==10)m='Enter a 10-digit phone number.';else{const ex=S.leads.find(x=>digits(x.phone)===digits($('aPhone').value));if(ex)m=`${ex.name} already has this number. One lead per person.`}}
- if(wz===2&&$('aEmail').value.trim()&&!/^\S+@\S+\.\S+$/.test($('aEmail').value.trim()))m='This email address does not look right.';
+ if(wz===2&&!$('aInd').value)m='Choose their kind of business (or Other).';
+ else if(wz===2&&$('aInd').value==='other'&&!$('aOther').value.trim())m='Type their industry.';
+ else if(wz===2&&$('aEmail').value.trim()&&!/^\S+@\S+\.\S+$/.test($('aEmail').value.trim()))m='This email address does not look right.';
  $('wzErr').textContent=m;$('wzErr').hidden=!m;return !m}
 function openAdd(){fillSvc();fillInd();refreshBand();$('fAdd').reset();$('aCity').value='Pune';wz=1;$('dlgAdd').showModal();wzShow()}
 
@@ -655,13 +658,16 @@ function libStat(i,c){const z=S.lib[i+'|'+c];if(!z)return null;const cs=libDays(
 function libAudience(c){if(!c||!c.lib)return{};const [i,k]=c.lib.split('|');return{industry:i==='general'?'':i,category:k==='any'?'':k}}
 const libReady=c=>c.parts.every(p=>p.trim());
 /* A lead with a kind of business gets that set's approved card for the day; without a kind of seller, any seller's set of that business that has one. Then the General set. Then the Content plan card (as before). */
+/* "Other" leads typed their industry: it counts as one of ours only when it is exactly one of the library's names (then it is the same as choosing it); anything else gets the common (General) messages */
+const normInd=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function libIndustryOf(l){if(l.industry!=='other'){return l.industry}const t=normInd(l.industryOther);const m=t&&LIB_IND.find(i=>normInd(i[1])===t||normInd(i[0])===t);return m?m[0]:''}
 function pickCard(l,s){
  s.set='';
  if(s.ch==='whatsapp'&&l.industry){
-  const pairs=(l.category?[[l.industry,l.category]]:LIB_CAT.map(c=>[l.industry,c[0]])).concat([['general','any']]);
+  const ind=libIndustryOf(l),pairs=(ind?(l.category?[[ind,l.category]]:LIB_CAT.map(c=>[ind,c[0]])):[]).concat([['general','any']]);
   for(const [i,c] of pairs){const z=S.lib[i+'|'+c],x=z&&z.cards[s.stage+'_'+s.day];if(x&&x.status==='approved'&&libReady(x)){s.set=libName(i,c);return x}}}
  return S.cards[cardKey(s.ch,s.stage,s.day)]}
-const indLabel=l=>l.industry?`${(LIB_IND.find(x=>x[0]===l.industry)||[])[1]||l.industry}${l.category?' · '+((LIB_CAT.find(x=>x[0]===l.category)||[])[1]||''):''}`:''
+const indLabel=l=>l.industry==='other'?`Other: ${l.industryOther||''}${l.category?' · '+((LIB_CAT.find(x=>x[0]===l.category)||[])[1]||''):''}`:l.industry?`${(LIB_IND.find(x=>x[0]===l.industry)||[])[1]||l.industry}${l.category?' · '+((LIB_CAT.find(x=>x[0]===l.category)||[])[1]||''):''}`:''
 function libCell(i,c){const st=libStat(i,c);const cls=!st?'missing':st.total&&st.approved===st.total?'approved':st.written?'draft':'missing';
  const sub=!st?'Open to start':st.approved?'approved':st.written?'written, not approved':'empty';
  return `<button type="button" class="pg-slot ${cls}" data-set="${i}|${c}"><span>${st?`${st.approved} of ${st.total}`:'Not started'}</span><small>${sub}</small></button>`}
@@ -669,7 +675,7 @@ function viewLibrary(){
  if(libSel)return viewLibSet();
  $('view').innerHTML=`${head('Message library')}
  <p class="hint" style="margin:0 0 12px">One set of messages for each kind of business and each kind of seller. When this is connected to sending, a lead will get the set that fits it; if that set has no approved messages yet, it gets the general set.</p>
- <section class="panel enter" style="padding:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b>General set</b><span class="hint">for any business: used when a pair has nothing approved yet</span><span class="grow"></span><button class="btn" id="libFill" type="button">Fill from my current messages</button><div style="min-width:150px">${libCell('general','any')}</div></section>
+ <section class="panel enter" style="padding:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b>General set</b><span class="hint">the common messages: used for leads who choose Other, and when a pair has nothing approved yet</span><span class="grow"></span><button class="btn" id="libFill" type="button">Fill from my current messages</button><div style="min-width:150px">${libCell('general','any')}</div></section>
  <section class="panel enter pg" style="margin-top:12px" aria-label="Sets"><div class="table-wrap"><table class="pg-table"><thead><tr><th scope="col">Kind of business</th>${LIB_CAT.map(c=>`<th scope="col">${c[1]}</th>`).join('')}</tr></thead><tbody>${LIB_IND.map(i=>`<tr><th scope="row">${esc(i[1])}</th>${LIB_CAT.map(c=>`<td>${libCell(i[0],c[0])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
  $('view').querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const [i,c]=b.dataset.set.split('|');libSet(i,c,true);libSel=b.dataset.set;save();viewLibrary()});
  $('libFill').onclick=()=>{const z=libSet('general','any',true);let n=0;
@@ -878,7 +884,7 @@ $('dlgLead').addEventListener('close',()=>{sel=null});
 $('wzNext').onclick=()=>{if(wzCheck()){wz++;wzShow()}};
 $('wzBack').onclick=()=>{wz--;wzShow()};
 $('fAdd').addEventListener('keydown',e=>{if(e.key==='Enter'&&wz<3&&e.target.tagName==='INPUT'){e.preventDefault();$('wzNext').click()}});
-$('fAdd').onsubmit=e=>{e.preventDefault();if(wz<3){$('wzNext').click();return}const r=addLead({name:$('aName').value.trim(),phone:$('aPhone').value,business:$('aBiz').value.trim(),city:$('aCity').value.trim(),email:$('aEmail').value.trim(),source:$('aSrc').value,service:$('aSvc').value,industry:$('aInd').value,category:$('aCat').value,consent:'in',script:'none'});
+$('fAdd').onsubmit=e=>{e.preventDefault();if(wz<3){$('wzNext').click();return}const r=addLead({name:$('aName').value.trim(),phone:$('aPhone').value,business:$('aBiz').value.trim(),city:$('aCity').value.trim(),email:$('aEmail').value.trim(),source:$('aSrc').value,service:$('aSvc').value,industry:$('aInd').value,industryOther:$('aOther').value.trim(),category:$('aCat').value,consent:'in',script:'none'});
  if(r.err&&!r.lead){toast(r.err,'close');return}if(r.err){toast(r.err,'close');$('dlgAdd').close();openLead(r.lead.id);return}
  $('dlgAdd').close();filt.stage=tabOf(r.lead);if(cur!=='leads')location.hash='#leads';commit();openLead(r.lead.id);if(S.mode==='off')toast('Sending is paused, so nothing will go out. Open Campaign plan and press Resume sending.','system')};
 $('cFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{$('cText').value=rd.result;if(!$('cName').value)$('cName').value=f.name.replace(/\.csv$/i,'')};rd.readAsText(f)};
@@ -933,7 +939,7 @@ $('meReset').onclick=()=>{$('meMenu').hidden=true;doReset()};
 /* boot */
 init();
 $('aSrc').innerHTML=SOURCES.filter(s=>s[0]!=='csv').map(s=>`<option value="${s[0]}" ${s[0]==='manual'?'selected':''}>${s[1]}</option>`).join('');
-function fillInd(){$('aInd').innerHTML='<option value="">Not sure (usual messages)</option>'+LIB_IND.map(i=>`<option value="${i[0]}">${esc(i[1])}</option>`).join('');$('aCat').innerHTML='<option value="">Not sure</option>'+LIB_CAT.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}
+function fillInd(){$('aInd').innerHTML='<option value="" disabled selected>Choose their kind of business…</option>'+LIB_IND.map(i=>`<option value="${i[0]}">${esc(i[1])}</option>`).join('')+'<option value="other">Other…</option>';$('aOtherBox').hidden=true;$('aInd').onchange=()=>{$('aOtherBox').hidden=$('aInd').value!=='other';if(!$('aOtherBox').hidden)$('aOther').focus()};$('aCat').innerHTML='<option value="">Not sure</option>'+LIB_CAT.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}
 function fillSvc(){$('aSvc').innerHTML='<option value="">No service yet</option>'+S.services.filter(s=>!s.hidden).map(s=>`<option>${esc(s.n)}</option>`).join('')}
 window.addEventListener('hashchange',show);
 $('pwSkip').onclick=()=>{$('dlgPw').close();SERVER='password';REAL={};refreshBand()};
