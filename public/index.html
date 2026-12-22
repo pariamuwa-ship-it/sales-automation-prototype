@@ -53,6 +53,7 @@ body{margin:0}
 .cardprev img{width:100%;border-radius:10px;display:block;margin-bottom:8px}
 .lead-sim{display:flex;gap:8px;flex-wrap:wrap}
 .cbx{position:relative}
+.phrow{display:flex;gap:8px}.phrow select{width:auto;flex:0 0 112px}.phrow input{flex:1;min-width:0}.req{color:var(--bad)}
 .cbx-list{position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:230px;overflow:auto;margin:0;padding:4px;list-style:none;background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:40}
 .cbx-list li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}
 .cbx-list li.on,.cbx-list li:hover{background:var(--brand-soft)}
@@ -101,9 +102,9 @@ body{margin:0}
   <div class="wzbar"><i id="wzBar"></i></div>
   <div class="wz" data-s="1"><p class="wq">Who is the lead?</p><div class="form-grid">
    <div class="field"><label for="aName">Name</label><input class="input" id="aName" autocomplete="off"></div>
-   <div class="field"><label for="aPhone">Phone</label><input class="input" id="aPhone" inputmode="tel" placeholder="98000 12345" autocomplete="off"></div></div></div>
+   <div class="field"><label for="aPhone">Phone number <span class="req">*</span></label><div class="phrow"><select class="input" id="aCc" aria-label="Country code"></select><input class="input" id="aPhone" inputmode="numeric" maxlength="14" placeholder="10-digit number" autocomplete="off"></div><span class="hint">10 digits, without the country code. Needed to send the WhatsApp messages and make the AI call.</span></div></div></div>
   <div class="wz" data-s="2" hidden><p class="wq">Their business</p><div class="form-grid">
-   <div class="field"><label for="aBiz">Business</label><input class="input" id="aBiz" autocomplete="off"></div>
+   <div class="field"><label for="aBiz">Business name</label><input class="input" id="aBiz" autocomplete="off"></div>
    <div class="field"><label for="aCity">City</label><div class="cbx"><input class="input" id="aCity" value="Pune" autocomplete="off" placeholder="Search or type a city"><ul class="cbx-list" id="aCityList" role="listbox" hidden></ul></div></div>
    <div class="field"><label for="aEmail">Email</label><input class="input" id="aEmail" type="email" autocomplete="off" placeholder="Needed for the email step"></div>
    <div class="field"><label for="aIndQ">Kind of business</label><div class="cbx"><input class="input" id="aIndQ" autocomplete="off" role="combobox" aria-autocomplete="list" placeholder="Search: clothing, salon, restaurant…"><ul class="cbx-list" id="aIndList" role="listbox" hidden></ul></div><select id="aInd" hidden tabindex="-1" aria-hidden="true"></select><span class="hint">Pick from the list (typing "fashion" finds clothing). They get the messages written for it.</span></div>
@@ -218,7 +219,9 @@ const tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})
 const ago=t=>{const m=Math.round((now()-t)/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
 const cd=t=>{const s=Math.max(0,Math.round((t-now())/1000));return s<=0?'now':`in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
 const digits=p=>String(p).replace(/\D/g,'').slice(-10);
-const fmtPhone=p=>{const d=digits(p);return d.length===10?`+91 ${d.slice(0,5)} ${d.slice(5)}`:p};
+const CCS=[['91','India'],['1','USA / Canada'],['44','United Kingdom'],['92','Pakistan'],['880','Bangladesh'],['977','Nepal']];
+const ccOf=l=>String(l&&l.cc||'91').replace(/\D/g,'')||'91';
+const fmtPhone=(p,cc)=>{const d=digits(p);return d.length===10?`+${String(cc||'91').replace(/\D/g,'')||'91'} ${d.slice(0,5)} ${d.slice(5)}`:p};
 const ivLabel=()=>{const s=iv()/1000;return s>=60?(s/60)+' minute'+(s===60?'':'s'):s+' seconds'};
 
 function cardKey(ch,stage,day){return `${ch}_${stage}_${day}`}
@@ -318,11 +321,11 @@ function tick(){
   if(execute(l,s,now()))changed=true}
  return changed}
 
-function makeLead(o){const l={id:uid(),name:o.name,phone:o.phone,business:o.business||'',city:o.city||'',email:o.email||'',source:o.source||'manual',service:o.service||'',consent:o.consent||'in',stage:'awareness',eng:'unengaged',createdAt:o.at??now(),steps:[],msgs:[],hist:[],script:o.script||'none',industry:o.industry||'',industryOther:o.industryOther||'',category:o.category||'',batch:o.batch||null,noCount:0,demo:!!o.demo};
+function makeLead(o){const l={id:uid(),name:o.name,phone:o.phone,business:o.business||'',city:o.city||'',email:o.email||'',source:o.source||'manual',service:o.service||'',consent:o.consent||'in',stage:'awareness',eng:'unengaged',createdAt:o.at??now(),steps:[],msgs:[],hist:[],script:o.script||'none',cc:String(o.cc||'91').replace(/\D/g,'')||'91',industry:o.industry||'',industryOther:o.industryOther||'',category:o.category||'',batch:o.batch||null,noCount:0,demo:!!o.demo};
  hist(l,`Added from ${SRCL[l.source]}`,l.createdAt);return l}
 function addLead(o){
  const d=digits(o.phone);if(d.length!==10)return{err:'Enter a 10-digit phone number.'};
- const ex=S.leads.find(x=>digits(x.phone)===d);if(ex)return{err:`${ex.name} already has this number. One lead per person.`,lead:ex};
+ const ex=S.leads.find(x=>digits(x.phone)===d&&ccOf(x)===String(o.cc||'91').replace(/\D/g,''));if(ex)return{err:`${ex.name} already has this number. One lead per person.`,lead:ex};
  const t=o.at??now();const l=makeLead({...o,at:t});
  if(S.dnc.includes(d)){l.consent='out';hist(l,'On the do-not-contact list: created Opted out',t)}
  S.leads.unshift(l);
@@ -375,7 +378,7 @@ function refreshBand(){
  $('realBand').innerHTML='<b>Prototype</b> · '+esc(t);$('realBand').title=t;
  const note=$('realNote');if(note)note.innerHTML=on.length?`<b>This lead gets real messages:</b> ${on.map(k=>n[k]).join(', ')}. WhatsApp at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then the rest of the flow. Keep this page open. Make the lead reply with the buttons in its panel.`:`Simulated: WhatsApp at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then the rest of the flow. Make the lead reply with the buttons in its panel.`}
 async function realSend(l,s,c){
- const key=`${l.id}:${s.id}`,lead={id:l.id,name:l.name,phone:digits(l.phone),business:l.business,email:l.email};
+ const key=`${l.id}:${s.id}`,lead={id:l.id,name:l.name,phone:digits(l.phone),cc:ccOf(l),business:l.business,email:l.email};
  s.status='sending';s.note='Sending…';s.sentAt=now();save();
  try{
   let r;
@@ -393,7 +396,7 @@ async function realSend(l,s,c){
    if(s.welcome)l.msgs.push({me:true,at:t,ch:'whatsapp',title:'Welcome',text:`Welcome message sent through the WhatsApp panel.`});
    l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
    ev('whatsapp',`WhatsApp ${s.welcome?'welcome + ':''}${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
-  if(s.ch==='ai_call'){l.msgs.push({me:true,at:t,ch:'ai_call',title:`AI call · ${SL[s.stage]} Day ${s.day}`,text:`The AI caller was asked to ring ${fmtPhone(l.phone)}. What was said is in the Bolify dashboard.`});ev('ai_call',`AI call to ${l.name} started`,l,t,'ai_call')}
+  if(s.ch==='ai_call'){l.msgs.push({me:true,at:t,ch:'ai_call',title:`AI call · ${SL[s.stage]} Day ${s.day}`,text:`The AI caller was asked to ring ${fmtPhone(l.phone,l.cc)}. What was said is in the Bolify dashboard.`});ev('ai_call',`AI call to ${l.name} started`,l,t,'ai_call')}
   if(s.ch==='email'){l.msgs.push({me:true,at:t,ch:'email',title:`Email · ${fill(c.subject,l)}`,text:`To ${l.email}. ${c.body}`});ev('email',`Email “${fill(c.subject,l)}” sent to ${l.name}`,l,t,'email')}
   hist(l,`${CHL[s.ch]} · ${SL[s.stage]} Day ${s.day}: ${s.note}`,t);scriptAfter(l,s,t)
  }catch(e){
@@ -525,7 +528,7 @@ function updLeads(){
   closed:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Why closed',l=>esc(l.closedReason)],['Closed on',l=>l.closedAt?ago(l.closedAt):'']]}[st];
  const sy=($('ltab').querySelector('.table-wrap')||{}).scrollTop||0;
  $('lCount').textContent=`${rows.length} of ${allRows.length} lead${allRows.length===1?'':'s'}`;
- $('ltab').innerHTML=rows.length?`<div class="table-wrap lscroll"><table class="stage-table"><thead><tr>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(l=>`<tr data-id="${l.id}" style="cursor:pointer">${COLS.map((c,i)=>i===0?`<td><div class="who"><span class="av" aria-hidden="true">${esc(initials(l.name))}</span><div><button class="linkbtn" data-id="${l.id}">${esc(l.name)}</button>${l.attention?'<span class="pill plain new-reply">New reply</span>':''}<small>${esc(fmtPhone(l.phone))}</small></div></div></td>`:`<td>${c[1](l)}</td>`).join('')}</tr>`).join('')}</tbody></table>${allRows.length>rows.length?`<div class="showmore"><button type="button" class="btn" id="lMore">Show more ${ic('down')}</button><small class="hint">${allRows.length-rows.length} more lead${allRows.length-rows.length===1?'':'s'} in ${esc(STAGE_INFO[st][0])}</small></div>`:''}</div><div class="table-foot" style="padding:10px 16px"><span class="hint">Showing ${rows.length} of ${allRows.length} in ${esc(STAGE_INFO[st][0])}${allRows.length>rows.length?'. Press Show more for the next '+PAGE:''}</span></div>`
+ $('ltab').innerHTML=rows.length?`<div class="table-wrap lscroll"><table class="stage-table"><thead><tr>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(l=>`<tr data-id="${l.id}" style="cursor:pointer">${COLS.map((c,i)=>i===0?`<td><div class="who"><span class="av" aria-hidden="true">${esc(initials(l.name))}</span><div><button class="linkbtn" data-id="${l.id}">${esc(l.name)}</button>${l.attention?'<span class="pill plain new-reply">New reply</span>':''}<small>${esc(fmtPhone(l.phone,l.cc))}</small></div></div></td>`:`<td>${c[1](l)}</td>`).join('')}</tr>`).join('')}</tbody></table>${allRows.length>rows.length?`<div class="showmore"><button type="button" class="btn" id="lMore">Show more ${ic('down')}</button><small class="hint">${allRows.length-rows.length} more lead${allRows.length-rows.length===1?'':'s'} in ${esc(STAGE_INFO[st][0])}</small></div>`:''}</div><div class="table-foot" style="padding:10px 16px"><span class="hint">Showing ${rows.length} of ${allRows.length} in ${esc(STAGE_INFO[st][0])}${allRows.length>rows.length?'. Press Show more for the next '+PAGE:''}</span></div>`
   :`<div class="empty"><b>${filt.q||filt.src||filt.reply||filt.batch?'No leads match':`No leads in ${STAGE_INFO[st][0]} yet`}</b>${filt.q||filt.src||filt.reply||filt.batch?'<div style="margin-top:10px"><button class="btn sm" id="clrF">Show all leads</button></div>':''}</div>`;
  const sw=$('ltab').querySelector('.table-wrap');if(sw)sw.scrollTop=sy;
  const mb=$('lMore');if(mb)mb.onclick=()=>{lshow+=PAGE;updLeads()};
@@ -535,12 +538,13 @@ function updLeads(){
 /* add lead wizard */
 let wz=1;
 function wzShow(){document.querySelectorAll('#fAdd .wz').forEach(d=>d.hidden=+d.dataset.s!==wz);$('wzN').textContent=`Step ${wz} of 3`;$('wzBar').style.width=Math.round(wz/3*100)+'%';$('wzBack').hidden=wz===1;$('wzNext').hidden=wz===3;$('wzAdd').hidden=wz!==3;$('wzErr').hidden=true;const f=document.querySelector(`#fAdd .wz[data-s="${wz}"] input,#fAdd .wz[data-s="${wz}"] select`);if(f)f.focus()}
-function wzCheck(){let m='';if(wz===1){if(!$('aName').value.trim())m='Enter the name.';else if(digits($('aPhone').value).length!==10)m='Enter a 10-digit phone number.';else{const ex=S.leads.find(x=>digits(x.phone)===digits($('aPhone').value));if(ex)m=`${ex.name} already has this number. One lead per person.`}}
+function wzCheck(){let m='';if(wz===1){if(!$('aName').value.trim())m='Enter the name.';else if(!$('aPhone').value.trim())m='The phone number is required.';else if(digits($('aPhone').value).length!==10||String($('aPhone').value).replace(/\D/g,'').length>10)m='Enter exactly 10 digits, without the country code (choose the country on the left).';else{const ex=S.leads.find(x=>digits(x.phone)===digits($('aPhone').value)&&ccOf(x)===$('aCc').value);if(ex)m=`${ex.name} already has this number. One lead per person.`}}
+ if(wz===2)resolveInd();
  if(wz===2&&!$('aInd').value)m='Choose their kind of business (or Other).';
  else if(wz===2&&$('aInd').value==='other'&&!$('aOther').value.trim())m='Type their industry.';
  else if(wz===2&&$('aEmail').value.trim()&&!/^\S+@\S+\.\S+$/.test($('aEmail').value.trim()))m='This email address does not look right.';
  $('wzErr').textContent=m;$('wzErr').hidden=!m;return !m}
-function openAdd(){fillSvc();fillInd();refreshBand();$('fAdd').reset();$('aCity').value='Pune';wz=1;$('dlgAdd').showModal();wzShow()}
+function openAdd(){fillSvc();fillInd();$('aCc').innerHTML=CCS.map(c=>`<option value="${c[0]}">+${c[0]} ${c[1]}</option>`).join('');$('aCc').value='91';refreshBand();$('fAdd').reset();$('aCity').value='Pune';wz=1;$('dlgAdd').showModal();wzShow()}
 
 /* lead drawer */
 function openLead(id){sel=id;const l=S.leads.find(x=>x.id===id);if(l&&l.attention){l.attention=false;save();renderNav()}renderPanel()}
@@ -563,7 +567,7 @@ function renderPanel(){
   ${l.lastReply&&l.eng!=='review'?`<section aria-label="Their last reply"><h3>Their last reply</h3><p style="margin:0 0 4px;white-space:pre-wrap;word-break:break-word">“${esc(l.lastReply.text)}”</p><small class="hint">${ago(l.lastReply.at)}</small></section>`:''}
   ${cyc?`<section aria-label="Campaign cycle"><h3 style="margin:0 0 2px">${SL[l.stage]||'Closed'} · WhatsApp days</h3><small class="hint" style="display:block;margin-bottom:8px">${l.batch?esc(S.batches.find(b=>b.id===l.batch)?.name||''):'Not in a batch'}</small><ol class="cy-strip">${cyc}</ol></section>`:''}
   <section><h3>Contact</h3><dl class="kv" style="display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0">
-   ${kv('Phone',esc(fmtPhone(l.phone)))}${kv('Email',esc(l.email)||'—')}${kv('Service',esc(l.service)||'—')}${kv('Business type',esc(indLabel(l))||'—')}${kv('Source',`<span class="src">${ic(SRCICON[l.source])}${esc(SRCL[l.source]||l.source)}</span>`)}${kv('Group',l.eng==='engaged'?'Engaged':l.eng==='review'?'Needs review':'Not interested yet')}${kv('Consent',l.consent==='in'?'Opted in':l.consent==='out'?'Opted out':'Pending')}</dl></section>
+   ${kv('Phone',esc(fmtPhone(l.phone,l.cc)))}${kv('Email',esc(l.email)||'—')}${kv('Service',esc(l.service)||'—')}${kv('Business type',esc(indLabel(l))||'—')}${kv('Source',`<span class="src">${ic(SRCICON[l.source])}${esc(SRCL[l.source]||l.source)}</span>`)}${kv('Group',l.eng==='engaged'?'Engaged':l.eng==='review'?'Needs review':'Not interested yet')}${kv('Consent',l.consent==='in'?'Opted in':l.consent==='out'?'Opted out':'Pending')}</dl></section>
   <section><h3>Simulate their reply</h3><div class="lead-sim"><button class="btn sm" data-r="yes" ${simD}>Yes</button><button class="btn sm" data-r="no" ${simD}>No</button><button class="btn sm" data-r="unclear" ${simD}>Unclear reply</button><button class="btn sm" data-r="automated" ${simD}>Shop auto-reply</button><button class="btn sm" data-r="stop" ${l.consent==='out'?'disabled':''}>STOP</button><button class="btn sm primary" data-r="paid" ${!canAct?'disabled':''}>Paid</button></div></section>
   <section><h3>Flow</h3>${flow.length?`<ol class="jr">${flow.map(s=>`<li class="jr-item step-${s===nx&&s.status==='waiting'?'next':s.status==='done'?'sent':s.status}"><span class="jr-dot" aria-hidden="true">${ic(CHICON[s.ch]||'info')}</span><div><b>${s.ch==='reply'?'Their reply':`${SL[s.stage]} · ${esc(stepText(s))}`}</b>${s.ch==='reply'?`<div class="hint">“${esc(s.text)}”</div>`:''}${s.note?`<small class="jr-effect">${esc(s.note)}</small>`:''}<small class="jr-meta">${s.status==='failed'?`Failed · <button class="linkbtn" data-retry="${s.id}">Try again</button>`:s.status==='waiting'?`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span>`:s.status==='held'?'Held':s.status==='sent'||s.status==='done'?tm(s.doneAt):esc(s.status)}</small></div></li>`).join('')}</ol>`:'<p class="hint">Nothing scheduled.</p>'}</section>
   <section><h3>What they received</h3>${l.msgs.length?`<div class="chat-b">${l.msgs.map(m=>`<div class="wa-bubble ${m.me?'me':''}">${m.title?`<b class="bt">${esc(m.title)}</b>`:''}${esc(m.text)}${m.btn?'<div class="wa-btn2"><span>Yes</span><span>No</span></div>':''}<small>${m.me?CHL[m.ch]:'Their reply'} · ${tm(m.at)}</small></div>`).join('')}</div>`:'<p class="hint" style="margin:0">Nothing yet.</p>'}</section>
@@ -870,7 +874,7 @@ document.addEventListener('click',e=>{if(!$('drop').hidden&&!$('drop').contains(
 let qa=0;
 function qRender(){const q=$('q').value.trim().toLowerCase(),qd=q.replace(/\D/g,'');if(q.length<2){$('qres').hidden=true;return}
  const r=S.leads.filter(l=>[l.name,l.business,l.email].join(' ').toLowerCase().includes(q)||(qd.length>=3&&digits(l.phone).includes(qd))).slice(0,8);
- $('qres').innerHTML=r.map((l,i)=>`<li role="option" data-id="${l.id}" class="${i===qa?'on':''}"><span class="lsearch-main"><b>${esc(l.name)}</b>${l.business?`<span> · ${esc(l.business)}</span>`:''}</span><span class="lsearch-sub">${esc(fmtPhone(l.phone))} · ${esc(SRCL[l.source]||l.source)} · <em>${esc(where(l))}</em></span></li>`).join('')||`<li class="lsearch-note">No lead found for “${esc($('q').value.trim())}”.</li>`;$('qres').hidden=false;
+ $('qres').innerHTML=r.map((l,i)=>`<li role="option" data-id="${l.id}" class="${i===qa?'on':''}"><span class="lsearch-main"><b>${esc(l.name)}</b>${l.business?`<span> · ${esc(l.business)}</span>`:''}</span><span class="lsearch-sub">${esc(fmtPhone(l.phone,l.cc))} · ${esc(SRCL[l.source]||l.source)} · <em>${esc(where(l))}</em></span></li>`).join('')||`<li class="lsearch-note">No lead found for “${esc($('q').value.trim())}”.</li>`;$('qres').hidden=false;
  $('qres').querySelectorAll('li[data-id]').forEach(li=>li.onmousedown=e=>{e.preventDefault();$('qres').hidden=true;$('q').value='';openLead(li.dataset.id)})}
 $('q').oninput=()=>{qa=0;qRender()};
 $('q').onkeydown=e=>{const items=[...$('qres').querySelectorAll('li[data-id]')];
@@ -889,7 +893,7 @@ $('dlgLead').addEventListener('close',()=>{sel=null});
 $('wzNext').onclick=()=>{if(wzCheck()){wz++;wzShow()}};
 $('wzBack').onclick=()=>{wz--;wzShow()};
 $('fAdd').addEventListener('keydown',e=>{if(e.key==='Enter'&&wz<3&&e.target.tagName==='INPUT'){e.preventDefault();$('wzNext').click()}});
-$('fAdd').onsubmit=e=>{e.preventDefault();if(wz<3){$('wzNext').click();return}const r=addLead({name:$('aName').value.trim(),phone:$('aPhone').value,business:$('aBiz').value.trim(),city:$('aCity').value.trim(),email:$('aEmail').value.trim(),source:$('aSrc').value,service:$('aSvc').value,industry:$('aInd').value,industryOther:$('aOther').value.trim(),category:$('aCat').value,consent:'in',script:'none'});
+$('fAdd').onsubmit=e=>{e.preventDefault();if(wz<3){$('wzNext').click();return}const r=addLead({name:$('aName').value.trim(),phone:$('aPhone').value,cc:$('aCc').value,business:$('aBiz').value.trim(),city:$('aCity').value.trim(),email:$('aEmail').value.trim(),source:$('aSrc').value,service:$('aSvc').value,industry:$('aInd').value,industryOther:$('aOther').value.trim(),category:$('aCat').value,consent:'in',script:'none'});
  if(r.err&&!r.lead){toast(r.err,'close');return}if(r.err){toast(r.err,'close');$('dlgAdd').close();openLead(r.lead.id);return}
  $('dlgAdd').close();filt.stage=tabOf(r.lead);if(cur!=='leads')location.hash='#leads';commit();openLead(r.lead.id);if(S.mode==='off')toast('Sending is paused, so nothing will go out. Open Campaign plan and press Resume sending.','system')};
 $('cFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{$('cText').value=rd.result;if(!$('cName').value)$('cName').value=f.name.replace(/\.csv$/i,'')};rd.readAsText(f)};
@@ -970,12 +974,14 @@ function initCombos(){
   extra:(t,cur)=>t&&!cur.some(x=>x.v!=='other')&&normInd(t)!=='other'?{v:'other',label:`Other: ${t}`,other:t}:null,
   pick:x=>x.v==='other'?setInd('other',x.other?`Other: ${x.other}`:'Other…',x.other):setInd(x.v,x.label),
   typing:()=>{$('aInd').value='';$('aOtherBox').hidden=true},
-  blur:()=>{const t=$('aIndQ').value.trim(),sel=$('aInd').value;
+  blur:()=>resolveInd()});
+ function resolveInd(){const t=$('aIndQ').value.trim(),sel=$('aInd').value;
    if(!t){if(sel!=='other')$('aInd').value='';return}
    if(sel==='other'&&/^Other/i.test(t))return;
    if(sel&&sel!=='other')return;
    const q=normInd(t),m=LIB_IND.filter(i=>normInd(i[1]+' '+LIB_SYN[i[0]]).includes(q));
-   if(m.length)setInd(m[0][0],m[0][1]);else setInd('other',`Other: ${t}`,t)}});
+   if(m.length)setInd(m[0][0],m[0][1]);else setInd('other',`Other: ${t}`,t)}
+ window.resolveInd=resolveInd;
  combo($('aCity'),$('aCityList'),{items:()=>CITIES.map(c=>({v:c,label:c})),pick:x=>{$('aCity').value=x.v}})}
 function fillSvc(){$('aSvc').innerHTML='<option value="">No service yet</option>'+S.services.filter(s=>!s.hidden).map(s=>`<option>${esc(s.n)}</option>`).join('')}
 initCombos();

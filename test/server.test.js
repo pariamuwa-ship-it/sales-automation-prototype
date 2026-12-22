@@ -24,6 +24,7 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   r = await run(send, { body: { channel: "whatsapp", lead, parts: ["one", "", "three"] } }); assert.equal(r.body.ok, false, "needs all 3 parts"); assert.equal(calls.length, 0);
 
   r = await run(send, { body: { channel: "welcome", lead } }); assert.equal(r.body.ok, true); assert.equal(calls.pop().body.phone, "919876543210");
+  r = await run(send, { body: { channel: "welcome", lead: { ...lead, cc: "44" } } }); assert.equal(r.body.ok, true); assert.equal(calls.pop().body.phone, "449876543210", "the lead's own country code is used");
 
   r = await run(send, { body: { channel: "ai_call", lead, stage: "awareness", day: 2 } }); assert.equal(r.body.ok, true);
   let c = calls.pop(); assert.equal(c.body.assistant_id, "early"); assert.deepEqual(c.body.phone_number, ["+919876543210"]); assert.equal(c.headers["x-api-key"], "bk"); assert.equal(c.body.last_name, "Rao");

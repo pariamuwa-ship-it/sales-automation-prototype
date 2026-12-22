@@ -8,7 +8,7 @@ const post = async (url, headers, body) => {
 async function welcome(lead) {
   const url = L.env("PANEL_WELCOME_WEBHOOK_URL");
   if (!url) return { ok: true, skipped: true };
-  const r = await post(url, {}, { name: L.cleanVar(lead.name, "there"), phone: "91" + L.tenDigits(lead.phone), lead_id: lead.id });
+  const r = await post(url, {}, { name: L.cleanVar(lead.name, "there"), phone: L.fullPhone(lead), lead_id: lead.id });
   const a = L.readPanelAnswer(r.status, r.text);
   return a.accepted ? { ok: true } : { ok: false, error: a.detail };
 }
@@ -23,7 +23,7 @@ async function whatsapp(req, b) {
   const body = {
     contract_version: 1, idempotency_key: String(b.key || ""), lead_id: lead.id, batch_id: "sales-automation-prototype", campaign: "Sales automation prototype",
     stage: String(b.stage || ""), stage_day: Number(b.day) || 0, group: "unengaged",
-    name: L.cleanVar(lead.name, "there"), phone: "91" + L.tenDigits(lead.phone), business: L.cleanVar(lead.business),
+    name: L.cleanVar(lead.name, "there"), phone: L.fullPhone(lead), business: L.cleanVar(lead.business),
     template_name: "booking_service", language: "en", text: "", link: "", media_url: "", media_kind: "",
     image_url: L.imageUrl(req, b.image), video_url: "", var_1: L.cleanVar(lead.name, "there"), var_2: parts[0].slice(0, 250), var_3: parts[1].slice(0, 250), var_4: parts[2].slice(0, 250),
   };
@@ -41,7 +41,7 @@ async function aiCall(b) {
   if (!assistant || !dialer) return { ok: false, error: "BOLIFY_ASSISTANT_ID and BOLIFY_DIALER_ID are not set up" };
   const words = String(b.lead.name || "").trim().split(/\s+/);
   const r = await post("https://api.bolifyai.com/api/v1/playground/call", { "x-api-key": key }, {
-    first_name: words[0] || "there", last_name: words.slice(1).join(" ") || "-", email: "", phone_number: ["+91" + L.tenDigits(b.lead.phone)],
+    first_name: words[0] || "there", last_name: words.slice(1).join(" ") || "-", email: "", phone_number: ["+" + L.fullPhone(b.lead)],
     assistant_id: assistant, dialer_id: dialer, description: "",
   });
   const text = L.clean(r.text);

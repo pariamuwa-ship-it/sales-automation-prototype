@@ -47,6 +47,8 @@ function status() {
 }
 
 const tenDigits = (p) => String(p || "").replace(/\D/g, "").slice(-10);
+const countryCode = (lead) => String((lead && lead.cc) || "91").replace(/\D/g, "").slice(0, 4) || "91";
+const fullPhone = (lead) => countryCode(lead) + tenDigits(lead && lead.phone);
 const allowedNumber = (p) => {
   const list = env("TEST_NUMBERS").split(",").map(tenDigits).filter((x) => x.length === 10);
   return !list.length || list.includes(tenDigits(p));
@@ -89,4 +91,4 @@ async function claude(key, body, timeoutMs) {
   return { ok: true, status: r.status, message: "", text, stop: (j && j.stop_reason) || "" };
 }
 
-module.exports = { claude, clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, allowedNumber, cleanVar, readPanelAnswer, imageUrl, webAppLink, fromAddress };
+module.exports = { claude, clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, countryCode, fullPhone, allowedNumber, cleanVar, readPanelAnswer, imageUrl, webAppLink, fromAddress };
