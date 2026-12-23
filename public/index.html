@@ -162,6 +162,18 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
  <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><span class="grow"></span><button class="btn primary">Add</button></div>
 </form></dialog>
 
+<input type="file" id="vFile" accept="video/mp4" aria-label="Choose a video" hidden>
+<dialog class="modal" id="dlgVid"><div class="dlg">
+ <div class="dlg-h"><div class="t"><h2 id="vT"></h2><p id="vSub"></p></div><button type="button" class="x" data-close aria-label="Close"></button></div>
+ <div class="dlg-b" id="vBody"></div>
+ <div class="dlg-f"><button type="button" class="btn danger" id="vRm">Remove</button><span class="grow"></span><button type="button" class="btn" id="vRep">Replace video</button></div>
+</div></dialog>
+<dialog class="modal" id="dlgVadd"><form id="fVadd" class="dlg" novalidate>
+ <div class="dlg-h"><div class="t"><h2 id="vaT"></h2><p id="vaSub"></p></div><button type="button" class="x" data-close aria-label="Close"></button></div>
+ <div class="dlg-b"><div class="field"><label for="vaN">Name</label><input class="input" id="vaN" autocomplete="off"></div><p class="hint" id="vaErr" role="alert" style="color:var(--bad);margin:0" hidden></p></div>
+ <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><span class="grow"></span><button class="btn primary">Add</button></div>
+</form></dialog>
+
 <dialog class="modal" id="dlgPw"><form id="fPw" class="dlg">
  <div class="dlg-h"><div class="t"><h2>Password</h2><p>Enter the password to let this page send real messages. Without it the page only simulates.</p></div></div>
  <div class="dlg-b"><div class="field"><label for="pwIn">Password</label><input class="input" id="pwIn" type="password" autocomplete="current-password"></div><p class="hint" id="pwErr" style="color:var(--bad);margin:0" hidden>That password was not accepted.</p></div>
@@ -421,7 +433,7 @@ try{if(localStorage.getItem('amuwa.sources.open2')==='1')srcOpen=true}catch(e){}
 
 function renderNav(){
  const nr=S.leads.filter(l=>l.attention).length;
- const h=NAVG.map(([g,items])=>`<div class="nav-label">${g}</div>`+items.map(([k,n,i])=>`<a href="#${k}" ${cur===k||(k==='report'&&cur==='analytics')?'aria-current="page"':''}>${ic(i)}<span>${n}</span>${k==='leads'&&nr?`<b class="nav-badge" aria-label="${nr} new replies">${nr>99?'99+':nr}</b>`:''}</a>`+(k==='content'&&cur==='content'?`<div class="nav-sub">${[['whatsapp','WhatsApp'],['email','Email'],['rcs','RCS']].map(([c,l])=>`<button type="button" data-ch="${c}" aria-pressed="${ctab===c}">${l}</button>`).join('')}</div>`:'')).join('')).join('');
+ const h=NAVG.map(([g,items])=>`<div class="nav-label">${g}</div>`+items.map(([k,n,i])=>`<a href="#${k}" ${cur===k||(k==='report'&&cur==='analytics')?'aria-current="page"':''}>${ic(i)}<span>${n}</span>${k==='leads'&&nr?`<b class="nav-badge" aria-label="${nr} new replies">${nr>99?'99+':nr}</b>`:''}</a>`+(k==='content'&&cur==='content'?`<div class="nav-sub">${[['whatsapp','WhatsApp'],['email','Email'],['rcs','RCS'],['videos','Videos']].map(([c,l])=>`<button type="button" data-ch="${c}" aria-pressed="${ctab===c}">${l}</button>`).join('')}</div>`:'')).join('')).join('');
  if(h!==navHtml){navHtml=h;$('nav').innerHTML='<span class="nav-ind" id="navInd"></span>'+h;
   $('nav').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{ctab=b.dataset.ch;viewContent();renderNav()})}
  const a=$('nav').querySelector('a[aria-current="page"]'),ind=$('navInd');
@@ -592,8 +604,12 @@ function renderPanel(){
 function confirmBox(t,b,yes){$('cfT').textContent=t;$('cfB').textContent=b;const d=$('dlgConfirm');$('cfYes').onclick=()=>{d.close();yes()};$('cfNo').onclick=()=>d.close();d.showModal()}
 
 /* content plan: the Plan grid */
+const CTABS=[['whatsapp','WhatsApp','msg'],['email','Email','mail'],['rcs','RCS','rcs'],['videos','Videos','play']];
+const ctabsHtml=()=>`<nav class="stage-tabs" id="ctabs" aria-label="Channels">${CTABS.map(c=>`<button data-c="${c[0]}" aria-pressed="${ctab===c[0]}">${c[1]}</button>`).join('')}</nav>`;
+const wireCtabs=()=>$('ctabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ctab=b.dataset.c;viewContent();renderNav()});
 function viewContent(){
- const chs=[['whatsapp','WhatsApp','msg'],['email','Email','mail'],['rcs','RCS','rcs']];
+ if(ctab==='videos')return viewVideos();
+ const chs=CTABS;
  const cards=Object.entries(S.cards).filter(([k,c])=>c.ch===ctab&&(S.tl[c.stage][c.day]||[]).includes(ctab)).map(([k,c])=>({k,...c}));
  const days=[...new Set(cards.map(c=>c.day))].sort((a,b)=>a-b);
  const written=cards.filter(c=>c.status!=='missing').length;
@@ -601,10 +617,10 @@ function viewContent(){
  const rows=STAGES.filter(st=>cards.some(c=>c.stage===st)).map(st=>`<tr><th scope="row">${SL[st]}</th>${days.map(d=>{const c=cards.find(x=>x.stage===st&&x.day===d);return c?`<td><button type="button" class="pg-slot ${c.status}" data-k="${c.k}" title="${esc(c.title)} · ${STATUS[c.status]}"><span class="pg-day">Day ${d}</span><span>${esc(c.title)}</span><small>${STATUS[c.status]}</small></button></td>`:`<td><span class="pg-none" aria-hidden="true">·</span></td>`}).join('')}</tr>`).join('');
  $('view').innerHTML=`${head('Content plan',`<button class="btn primary" id="addCard">${ic('plus')} Add content</button><button class="btn" id="wrAll">${ic('edit')} Write empty cards with AI</button><button class="btn" id="apAll">${ic('check')} Approve all ready cards</button>`)}
  <p class="hint" style="margin:0 0 12px">Messages for every day of the Timeline. A day whose card is not approved is held for that lead until you approve it.</p>
- <nav class="stage-tabs" id="ctabs" aria-label="Channels">${chs.map(c=>`<button data-c="${c[0]}" aria-pressed="${ctab===c[0]}">${c[1]}</button>`).join('')}</nav>
+ ${ctabsHtml()}
  <section class="panel enter pg" aria-label="${lbl} plan"><div class="pg-head"><b>${ic(chs.find(c=>c[0]===ctab)[2])}${lbl}</b><span class="hint">${written} of ${cards.length} written</span><span class="pg-key" aria-label="Colours"><i class="pg-dot missing"></i>Empty <i class="pg-dot draft"></i>Draft <i class="pg-dot in_review"></i>In review <i class="pg-dot approved"></i>Approved</span></div>
  ${cards.length?`<div class="table-wrap"><table class="pg-table"><thead><tr><th scope="col">Stage</th>${days.map(d=>`<th scope="col">Day ${d}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p class="hint" style="margin:10px 0 0">Click a slot to write, edit or approve it. Add days on the Timeline.</p>`:`<p class="hint">No ${lbl} days are on the Timeline. Add some there.</p>`}</section>`;
- $('ctabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ctab=b.dataset.c;viewContent();renderNav()});
+ wireCtabs();
  $('addCard').onclick=()=>{$('nCh').value=ctab;$('dlgNew').showModal()};
  $('wrAll').onclick=async()=>{
   if(SERVER!=='ok'){toast('Enter the password first (Campaign plan > Change password)','close');return}
@@ -616,6 +632,65 @@ function viewContent(){
   toast(fail?`${ok} written, then stopped: ${fail}`:`${ok} cards written as drafts. Read them, then approve.`,fail?'close':'system');commit()};
  $('apAll').onclick=()=>{let n=0;for(const c of Object.values(S.cards))if(c.status!=='approved'){const ok=c.ch==='whatsapp'?c.parts.every(p=>p.trim()):c.ch==='email'?!!c.subject.trim():!!(c.parts?.[0]||'').trim();if(ok){c.status='approved';n++}}toast(n?`${n} cards approved`:'No card with words is waiting','system');commit()};
  $('view').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>openCard(b.dataset.k))}
+
+/* ---------- videos: one for each kind of business and service (as in the main app). Storage only, nothing is sent from here.
+   The list is in the saved data (S.vids); the files are in this browser's own file store (IndexedDB), because they are too big for the saved data. */
+const VID_MAX=16*1024*1024;
+const mbOf=n=>n<104858?`${Math.max(1,Math.round(n/1024))} KB`:`${(n/1048576).toFixed(1)} MB`;
+let vidBox=null,vidBusy='',vidUrl='',vidAdd='';
+function vidStore(mode,run){return new Promise((ok,no)=>{const o=indexedDB.open('amuwa_sales_proto_videos',1);
+ o.onupgradeneeded=()=>o.result.createObjectStore('files');
+ o.onerror=()=>no(o.error);
+ o.onsuccess=()=>{const db=o.result,t=db.transaction('files',mode),r=run(t.objectStore('files'));
+  t.oncomplete=()=>{db.close();ok(r.result)};t.onabort=t.onerror=()=>{db.close();no(t.error)}}})}
+const vidRows=()=>[['any','Any business'],...LIB_IND.map(i=>[i[0],i[1]]),...(S.vidInd||[]).map(i=>[i.k,i.n,1])];
+const vidsOf=id=>Object.keys(S.vids||{}).filter(k=>k.split('|')[1]===id).length;
+/* a service is known by its id here, so renaming it keeps its videos; a hidden one stays while it has videos */
+const vidSvcs=()=>{for(const s of S.services)if(!s.id)s.id=uid();return S.services.filter(s=>!s.hidden||vidsOf(s.id))};
+const vidName=k=>{const [i,s]=k.split('|');return `${(S.services.find(x=>x.id===s)||{}).n||'Service'} · ${(vidRows().find(x=>x[0]===i)||[])[1]||''}`};
+function viewVideos(){
+ S.vids=S.vids||{};const rows=vidRows(),svcs=vidSvcs(),old=$('vScroll'),at=old?[old.scrollLeft,old.scrollTop]:[0,0];
+ const foc=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.v:'';
+ const cell=(i,s)=>{const k=i[0]+'|'+s.id,v=S.vids[k],nm=esc(`${s.n}, ${i[1]}`);
+  return vidBusy===k?'<div class="sv-cell sv-up" role="status"><b>Saving…</b></div>':v?`<button type="button" class="sv-cell sv-has" data-v="${k}" title="${esc(v.name)}" aria-label="Watch ${nm}: ${esc(v.name)}"><b>▶ Video</b><span>${esc(v.name)}</span></button>`:`<button type="button" class="sv-cell sv-none" data-v="${k}" ${vidBusy?'disabled':''} aria-label="Add a video for ${nm}"><span>Add video</span></button>`};
+ $('view').innerHTML=`${head('Content plan')}
+ <p class="hint" style="margin:0 0 12px">One video for each service and kind of business. Click an empty box to add its video (MP4, up to 16 MB). Videos are kept in this browser and are not sent to leads yet.</p>
+ ${ctabsHtml()}
+ <p class="hint" style="margin:0 0 10px"><b>${rows.reduce((n,i)=>n+svcs.filter(s=>S.vids[i[0]+'|'+s.id]).length,0)}</b> of ${rows.length*svcs.length} boxes have a video</p>
+ <div class="sv-scroll" id="vScroll" tabindex="0" role="region" aria-label="Videos by service and kind of business"><table class="sv-table"><thead><tr><th class="sv-corner">Kind of business</th>${svcs.map(s=>`<th scope="col">${esc(s.n)}${s.hidden?'<small>hidden</small>':''}</th>`).join('')}<th><button type="button" class="sv-plus" data-vadd="service" aria-label="Add a service" title="Add a service">+</button></th></tr></thead>
+ <tbody>${rows.map(i=>`<tr class="${i[0]==='any'?'sv-any':''}"><th scope="row"><span>${esc(i[1])}</span>${i[0]==='any'?'<small>for a business with no video of its own</small>':''}${i[2]?`<button type="button" class="sv-x" data-vdel="${i[0]}" aria-label="Remove ${esc(i[1])}" title="Remove ${esc(i[1])}">×</button>`:''}</th>${svcs.map(s=>`<td>${cell(i,s)}</td>`).join('')}<td></td></tr>`).join('')}
+ <tr><th scope="row"><button type="button" class="sv-plus" data-vadd="industry" aria-label="Add a kind of business" title="Add a kind of business">+</button></th><td colspan="${svcs.length+1}" style="position:static;border:0"></td></tr></tbody></table></div>`;
+ wireCtabs();[$('vScroll').scrollLeft,$('vScroll').scrollTop]=at;
+ $('view').querySelectorAll('[data-v]').forEach(b=>{b.onclick=()=>S.vids[b.dataset.v]?watchVideo(b.dataset.v):pickVideo(b.dataset.v);if(foc&&b.dataset.v===foc)b.focus({preventScroll:true})});
+ $('view').querySelectorAll('[data-vadd]').forEach(b=>b.onclick=()=>{vidAdd=b.dataset.vadd;const svc=vidAdd==='service';$('vaT').textContent=svc?'Add a service':'Add a kind of business';$('vaSub').textContent=svc?'It is added to your Services list too, so it also appears in Add lead.':'It gets its own row in this grid.';$('vaN').value='';$('vaN').maxLength=svc?60:40;$('vaN').placeholder=svc?'For example: AI Calling':'For example: Travel agency';$('vaErr').hidden=true;$('dlgVadd').showModal();$('vaN').focus()});
+ $('view').querySelectorAll('[data-vdel]').forEach(b=>b.onclick=()=>{const i=S.vidInd.find(x=>x.k===b.dataset.vdel),n=Object.keys(S.vids).filter(k=>k.startsWith(i.k+'|')).length;
+  if(n){toast(`"${i.n}" still has ${n} video${n===1?'':'s'}. Remove ${n===1?'it':'them'} first.`,'close');return}
+  confirmBox(`Remove "${i.n}"?`,'Its row leaves this grid.',()=>{S.vidInd=S.vidInd.filter(x=>x!==i);commit()})})}
+function pickVideo(k){vidBox=k;$('vFile').click()}
+$('vFile').onchange=async()=>{const f=$('vFile').files[0],k=vidBox;$('vFile').value='';if(!f||!k)return;
+ if(f.type!=='video/mp4'){toast(`${f.name}: only MP4 videos can go here`,'close');return}
+ if(!f.size||f.size>VID_MAX){toast(f.size?`${f.name} is ${mbOf(f.size)}. A video can be up to 16 MB.`:`${f.name} is empty`,'close');return}
+ vidBusy=k;refresh();
+ try{await vidStore('readwrite',st=>st.put(f,k));S.vids=S.vids||{};S.vids[k]={name:f.name.slice(0,200),size:f.size,at:now()};
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  toast(`Video saved for ${vidName(k)}`,'system')}
+ catch(e){toast(e&&e.name==='QuotaExceededError'?'This browser has no room left for more videos':'The video could not be saved in this browser','close')}
+ vidBusy='';commit()};
+async function watchVideo(k){vidBox=k;const v=S.vids[k];$('vT').textContent=vidName(k);$('vSub').textContent=`${v.name} · ${mbOf(v.size)}`;$('vBody').innerHTML='<p class="hint">Loading the video…</p>';$('dlgVid').showModal();
+ let f=null;try{f=await vidStore('readonly',st=>st.get(k))}catch(e){}
+ if(vidBox!==k||!$('dlgVid').open)return;
+ if(!f){$('vBody').innerHTML='<p class="hint" role="alert">The video file is not in this browser any more. Replace it to add it again.</p>';return}
+ vidUrl=URL.createObjectURL(f);$('vBody').innerHTML=`<video src="${vidUrl}" controls playsinline style="width:100%;max-height:60vh;border-radius:10px;background:#000"></video>`}
+$('dlgVid').addEventListener('close',()=>{$('vBody').innerHTML='';if(vidUrl){URL.revokeObjectURL(vidUrl);vidUrl=''}});
+$('vRep').onclick=()=>{const k=vidBox;$('dlgVid').close();pickVideo(k)};
+$('vRm').onclick=()=>{const k=vidBox;confirmBox('Remove this video?',`${vidName(k)}. This cannot be undone.`,async()=>{
+ try{await vidStore('readwrite',st=>st.delete(k))}catch(e){toast('The video could not be removed. Try again.','close');return}
+ delete S.vids[k];$('dlgVid').close();toast('Video removed','system');commit()})};
+$('fVadd').onsubmit=e=>{e.preventDefault();const n=$('vaN').value.replace(/\s+/g,' ').trim(),svc=vidAdd==='service';
+ const has=(svc?S.services.map(s=>s.n):vidRows().map(i=>i[1])).some(x=>x.toLowerCase()===n.toLowerCase());
+ if(!n||has){$('vaErr').textContent=n?`"${n}" is already on the list.`:'Enter a name.';$('vaErr').hidden=false;return}
+ if(svc)S.services.push({n,hidden:false,id:uid()});else(S.vidInd=S.vidInd||[]).push({k:'own'+uid(),n});
+ $('dlgVadd').close();toast(`"${n}" added`,'system');commit()};
 let ck=null;
 function kPreview(){
  const c=cardAt(ck);if(!c||!$('kPrev'))return;
@@ -838,7 +913,7 @@ function viewGuide(){
 function viewServices(){
  $('view').innerHTML=`${head('Services')}
  <p class="hint" style="margin:0 0 12px">What Amuwa sells. These appear in Add lead. Hidden services stay on old leads.</p>
- <section class="panel enter" aria-label="Services"><ul class="svc-list">${S.services.map((s,i)=>{const n=S.leads.filter(l=>l.service===s.n).length;return`<li class="${s.hidden?'svc-off':''}"><input class="input" aria-label="Name of ${esc(s.n)}" value="${esc(s.n)}" maxlength="60" data-ren="${i}"><span class="hint svc-count">${n?`${n} lead${n===1?'':'s'}`:'No leads'}</span><button class="btn sm ghost" ${i===0?'disabled':''} data-mv="${i}" data-d="-1" aria-label="Move up">${ic('up')}</button><button class="btn sm ghost" ${i===S.services.length-1?'disabled':''} data-mv="${i}" data-d="1" aria-label="Move down">${ic('down')}</button><button class="btn sm" data-h="${i}">${s.hidden?'Show':'Hide'}</button><button class="btn sm ghost danger" data-rm="${i}" ${n?'disabled title="Used by leads"':''} aria-label="Remove ${esc(s.n)}">${ic('x')}</button></li>`}).join('')}</ul>
+ <section class="panel enter" aria-label="Services"><ul class="svc-list">${S.services.map((s,i)=>{const n=S.leads.filter(l=>l.service===s.n).length;return`<li class="${s.hidden?'svc-off':''}"><input class="input" aria-label="Name of ${esc(s.n)}" value="${esc(s.n)}" maxlength="60" data-ren="${i}"><span class="hint svc-count">${n?`${n} lead${n===1?'':'s'}`:'No leads'}</span><button class="btn sm ghost" ${i===0?'disabled':''} data-mv="${i}" data-d="-1" aria-label="Move up">${ic('up')}</button><button class="btn sm ghost" ${i===S.services.length-1?'disabled':''} data-mv="${i}" data-d="1" aria-label="Move down">${ic('down')}</button><button class="btn sm" data-h="${i}">${s.hidden?'Show':'Hide'}</button><button class="btn sm ghost danger" data-rm="${i}" ${n||(s.id&&vidsOf(s.id))?`disabled title="${n?'Used by leads':'Has videos: hide it, or remove its videos first'}"`:''} aria-label="Remove ${esc(s.n)}">${ic('x')}</button></li>`}).join('')}</ul>
  <form class="svc-add" id="svF"><input class="input" id="svN" aria-label="New name" placeholder="New service" maxlength="60"><button class="btn primary" type="submit">${ic('plus')} Add</button></form></section>`;
  $('svF').onsubmit=e=>{e.preventDefault();const v=$('svN').value.trim();if(v&&!S.services.some(s=>s.n.toLowerCase()===v.toLowerCase())){S.services.push({n:v,hidden:false});commit()}};
  $('view').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const s=S.services[b.dataset.h];s.hidden=!s.hidden;commit()});
@@ -935,7 +1010,7 @@ $('kAi').onclick=async()=>{
   if(alsoPic&&SERVER==='ok'){const c=cardAt(ck);m.textContent='Written. Now drawing a matching picture…';try{const pr=await api('image',{prompt:'',message:cardMsg(c),title:c.title,stage:c.stage,day:c.day,channel:c.ch});if(pr.ok){picNew=pr.id;renderPic();kPreview();$('kAiMsg').textContent='Written and drawn. Read it, press Use this picture if you like it, then Save and approve.'}else throw new Error(pr.error)}catch(e2){$('kAiMsg').style.color='var(--bad)';$('kAiMsg').textContent='Written, but the picture failed: '+(e2.message||'try Make image')}}}
  catch(e){m.style.color='var(--bad)';m.textContent=String(e.message||'The AI could not write it')}
  btn.disabled=false}
-const doReset=()=>confirmBox('Reset the demo?','All demo leads, cards and settings go back to the starting sample.',()=>{try{localStorage.removeItem(KEY)}catch(e){}sel=null;$('dlgLead').close();live=false;S=null;init();show();refresh()});
+const doReset=()=>confirmBox('Reset the demo?','All demo leads, cards and settings go back to the starting sample. Videos saved in this browser are removed too.',()=>{vidStore('readwrite',st=>st.clear()).catch(()=>{});try{localStorage.removeItem(KEY)}catch(e){}sel=null;$('dlgLead').close();live=false;S=null;init();show();refresh()});
 $('resetDemo').onclick=doReset;
 
 /* top bar: sidebar, theme, menu */
