@@ -72,6 +72,7 @@ function readPanelAnswer(status, text) {
 
 const originOf = (req) => `https://${req.headers["x-forwarded-host"] || req.headers.host}`;
 const imageUrl = (req, id) => (id && /^[a-f0-9]{16,40}$/.test(String(id)) ? `${originOf(req)}/api/image?id=${id}` : env("IMAGE_URL") || `${originOf(req)}/header.png`);
+const videoUrl = (req, id) => (/^[a-f0-9]{24}$/.test(String(id || "")) ? `${originOf(req)}/api/video?id=${id}&name=video.mp4` : "");
 const webAppLink = (id) => `${env("WEB_APP_URL") || "https://customer-qualification.pages.dev/"}${(env("WEB_APP_URL") || "https://customer-qualification.pages.dev/").includes("?") ? "&" : "?"}lead=${encodeURIComponent(id)}`;
 
 
@@ -91,4 +92,4 @@ async function claude(key, body, timeoutMs) {
   return { ok: true, status: r.status, message: "", text, stop: (j && j.stop_reason) || "" };
 }
 
-module.exports = { claude, clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, countryCode, fullPhone, allowedNumber, cleanVar, readPanelAnswer, imageUrl, webAppLink, fromAddress };
+module.exports = { claude, clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, countryCode, fullPhone, allowedNumber, cleanVar, readPanelAnswer, imageUrl, videoUrl, webAppLink, fromAddress };

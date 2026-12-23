@@ -87,6 +87,21 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   r = await run(send, { body: { channel: "whatsapp", lead, key: "kimg", stage: "awareness", day: 1, image: served.id || pic.body.id || "0123456789abcdef0123", parts: ["one", "two", "three"] } });
   assert.match(calls.pop().body.image_url, /^https:\/\/app\.example\/api\/image\?id=0123456789abcdef0123$|\/api\/image\?id=/, "the card's own picture goes to the panel");
   global.fetch = realFetch;
+  // Videos: put online in pieces, served whole at a public address, and sent with the template service_update
+  const video = require("../api/video"), vid = "ab".repeat(12), P = 700 * 1024, file = Buffer.alloc(P + 5000, 7); file.write("ftyp", 4);
+  const put = (body, pw) => run(video, { pw: pw || "pw", body: { id: vid, size: file.length, ...body } });
+  const get = async (id) => { const o = { parts: [] }; await video({ method: "GET", query: { id }, headers: {} }, { setHeader(k, v) { o[k] = v; }, status(n) { o.code = n; return this; }, write(b) { o.parts.push(b); }, end() {}, destroy() { o.broken = true; } }); return o; };
+  assert.equal((await put({ n: 0, data: "x" }, "bad")).code, 401);
+  assert.equal((await put({ n: 0, data: Buffer.alloc(P).toString("base64") })).code, 400, "not an MP4");
+  assert.equal((await put({ n: 0, data: file.subarray(0, P).toString("base64") })).body.ok, true);
+  assert.equal((await put({ done: true })).body.ok, false, "a piece is missing"); assert.equal((await get(vid)).code, 404);
+  await put({ n: 1, data: file.subarray(P).toString("base64") }); assert.equal((await put({ done: true })).body.ok, true); assert.equal((await put({ check: true })).body.there, true);
+  assert.equal((await run(video, { body: { id: vid, size: 17 * 1024 * 1024, done: true } })).code, 400, "over 16 MB");
+  const back = await get(vid); assert.equal(back["content-type"], "video/mp4"); assert.equal(back["content-length"], String(file.length)); assert.ok(Buffer.concat(back.parts).equals(file), "the same file comes back");
+  reply = () => ({ status: 200, body: {} }); calls.length = 0;
+  r = await run(send, { body: { channel: "whatsapp", lead, key: "kv", stage: "awareness", day: 0, video: vid, parts: ["a", "b", "c"] } }); assert.equal(r.body.ok, true);
+  const vb = calls.pop().body; assert.deepEqual([vb.template_name, vb.video_url, vb.media_url, vb.media_kind, vb.image_url, vb.var_2], ["service_update", `https://app.example/api/video?id=${vid}&name=video.mp4`, vb.video_url, "video", "", "a"]);
+  assert.equal((await run(send, { body: { channel: "whatsapp", lead, video: "nope", parts: ["a", "b", "c"] } })).body.ok, false); assert.equal(calls.length, 0);
   delete process.env.DEMO_PASSWORD; assert.equal((await run(send, { body: { channel: "whatsapp", lead } })).code, 403, "no password set = nothing real");
   console.log("server checks passed");
 })().catch((e) => { console.error(e); process.exit(1); });

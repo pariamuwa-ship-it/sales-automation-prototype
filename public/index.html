@@ -112,7 +112,9 @@ body{margin:0}
    <div class="field"><label for="aCat">Kind of seller</label><select class="input" id="aCat"></select></div></div></div>
   <div class="wz" data-s="3" hidden><p class="wq">Where did they come from?</p><div class="form-grid">
    <div class="field"><label for="aSrc">Source</label><select class="input" id="aSrc"></select></div>
-   <div class="field"><label for="aSvc">Service they need</label><select class="input" id="aSvc"></select></div></div>
+   <div class="field"><label for="aSvc">Service they need</label><select class="input" id="aSvc"></select></div>
+   <div class="field"><label for="aAware">Do they already know us?</label><select class="input" id="aAware"><option value="">Not sure</option><option value="yes">Yes, they know us</option><option value="no">No, they are new</option></select></div></div>
+   <p class="hint" id="vidNote" role="status" style="margin:12px 0 0"></p>
    <div class="lg-alert info" style="margin-top:12px"><span class="icn" data-ic="info"></span><span id="realNote"></span></div></div>
   <p class="hint" id="wzErr" style="color:var(--bad);margin:0" hidden></p>
  </div>
@@ -309,7 +311,8 @@ function execute(l,s,t){
  if(isReal(l,s.ch)){realSend(l,s,c);return true}
  s.status='sent';s.doneAt=t;s.note=s.set?`Messages for ${s.set}`:'';
  if(s.ch==='whatsapp'){
-  if(s.welcome){l.msgs.push({me:true,at:t,ch:'whatsapp',title:'Welcome',text:`Namaste ${l.name.split(' ')[0]} ji! Amuwa Corporation mein aapka swagat hai. We Help The World To Find You.`})}
+  const vk=s.welcome&&vidFor(l);
+  if(vk)vidSent(l,vk,t);else if(s.welcome){l.msgs.push({me:true,at:t,ch:'whatsapp',title:'Welcome',text:`Namaste ${l.name.split(' ')[0]} ji! Amuwa Corporation mein aapka swagat hai. We Help The World To Find You.`})}
   l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
   ev('whatsapp',`WhatsApp ${s.welcome?'welcome + ':''}${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
  if(s.ch==='ai_call'){const ok=Math.random()<.65,sec=40+Math.floor(Math.random()*150);s.note=ok?`Answered · ${Math.floor(sec/60)}m ${sec%60}s`:'No answer';
@@ -333,7 +336,7 @@ function tick(){
   if(execute(l,s,now()))changed=true}
  return changed}
 
-function makeLead(o){const l={id:uid(),name:o.name,phone:o.phone,business:o.business||'',city:o.city||'',email:o.email||'',source:o.source||'manual',service:o.service||'',consent:o.consent||'in',stage:'awareness',eng:'unengaged',createdAt:o.at??now(),steps:[],msgs:[],hist:[],script:o.script||'none',cc:String(o.cc||'91').replace(/\D/g,'')||'91',industry:o.industry||'',industryOther:o.industryOther||'',category:o.category||'',batch:o.batch||null,noCount:0,demo:!!o.demo};
+function makeLead(o){const l={id:uid(),name:o.name,phone:o.phone,business:o.business||'',city:o.city||'',email:o.email||'',source:o.source||'manual',service:o.service||'',consent:o.consent||'in',stage:'awareness',eng:'unengaged',createdAt:o.at??now(),steps:[],msgs:[],hist:[],script:o.script||'none',cc:String(o.cc||'91').replace(/\D/g,'')||'91',industry:o.industry||'',industryOther:o.industryOther||'',category:o.category||'',aware:o.aware||'',batch:o.batch||null,noCount:0,demo:!!o.demo};
  hist(l,`Added from ${SRCL[l.source]}`,l.createdAt);return l}
 function addLead(o){
  const d=digits(o.phone);if(d.length!==10)return{err:'Enter a 10-digit phone number.'};
@@ -389,13 +392,42 @@ function refreshBand(){
  else t='Checking the connection…';
  $('realBand').innerHTML='<b>Prototype</b> · '+esc(t);$('realBand').title=t;
  const note=$('realNote');if(note)note.innerHTML=on.length?`<b>This lead gets real messages:</b> ${on.map(k=>n[k]).join(', ')}. WhatsApp at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then the rest of the flow. Keep this page open. Make the lead reply with the buttons in its panel.`:`Simulated: WhatsApp at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then the rest of the flow. Make the lead reply with the buttons in its panel.`}
+/* ---------- the welcome with a video (as in the main app): one message for everyone, only the video changes ---------- */
+const VID_TEXT=['Namaste! Hum Amuwa Corporation se hain. 😊','Upar ek chhota sa video hai, aap jaise business ke liye.','Dekhiye yeh kaise kaam karta hai. Aur jaanna ho toh More Info dabaiye.'];
+/* Which box of Content plan > Videos goes to this lead ('' = none, then the usual welcome): people who know us get the video of their service, everyone else AIQR;
+   the one for their kind of business, else Any business. Only leads added by hand. */
+function vidFor(l){
+ if(l.source!=='manual')return'';
+ const asked=l.aware==='yes'&&S.services.find(s=>s.n===l.service&&!s.hidden),svc=asked||S.services.find(s=>!s.hidden&&normInd(s.n).replace(/ /g,'')==='aiqr');
+ if(!svc||!svc.id)return'';
+ const own=l.industry==='other'&&(S.vidInd||[]).find(i=>normInd(i.n)===normInd(l.industryOther));
+ return [own?own.k:libIndustryOf(l),'any'].filter(Boolean).map(i=>i+'|'+svc.id).find(k=>(S.vids||{})[k])||''}
+function vidSent(l,k,t){l.msgs.push({me:true,at:t,ch:'whatsapp',title:`Welcome · video ${vidName(k)}`,text:VID_TEXT.join('\n\n'),btn:true,vid:k});hist(l,`Welcome sent with the video ${vidName(k)} (${S.vids[k].name})`,t)}
+/* WhatsApp fetches the video from a web address, so it is put online in small pieces the first time it is needed (kept 3 days there). */
+async function vidOnline(k){
+ const v=S.vids[k];if(v.online){const c=await api('video',{id:v.online,check:true});if(c.there)return v.online}
+ let f=null;try{f=await vidStore('readonly',st=>st.get(k))}catch(e){}
+ if(!f)throw new Error('The video file is not in this browser any more. Add it again in Content plan > Videos');
+ const id=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join(''),P=700*1024,n=Math.ceil(f.size/P);
+ const put=async b=>{const r=await api('video',{id,size:f.size,...b});if(!r.ok)throw new Error(r.error||'The video could not be put online')};
+ const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(new Error('The video could not be read'));r.readAsDataURL(b)});
+ let i=0;await Promise.all([0,1,2].map(async()=>{while(i<n){const x=i++;await put({n:x,data:await b64(f.slice(x*P,(x+1)*P))})}}));
+ await put({done:true});v.online=id;save();return id}
+function vidNote(){const src=$('aSrc').value,k=vidFor({source:src,aware:$('aAware').value,service:$('aSvc').value,industry:$('aInd').value,industryOther:$('aOther').value});
+ $('vidNote').textContent=k?`Welcome video: ${vidName(k)} (${S.vids[k].name})`:src==='manual'?`Welcome video: none. There is no video for ${$('aAware').value==='yes'&&$('aSvc').value||'AIQR'} yet, so the usual welcome goes.`:'Welcome video: none. Only leads added by hand get one for now.'}
+['aSrc','aSvc','aAware'].forEach(x=>$(x).addEventListener('change',vidNote));
 async function realSend(l,s,c){
  const key=`${l.id}:${s.id}`,lead={id:l.id,name:l.name,phone:digits(l.phone),cc:ccOf(l),business:l.business,email:l.email};
  s.status='sending';s.note='Sending…';s.sentAt=now();save();
  try{
   let r;
   if(s.ch==='whatsapp'){
-   if(s.welcome){const w=await api('send',{channel:'welcome',lead});if(!w.ok)throw new Error(w.error||'The welcome was not sent');if(!w.skipped)await sleep(4000)}
+   if(s.welcome&&!s.welcomed){
+    const vk=vidFor(l);
+    if(vk){s.note='Putting the video online…';const id=await vidOnline(vk);s.note='Sending…';
+     const w=await api('send',{channel:'whatsapp',lead,key:key+':welcome',video:id,stage:'awareness',day:0,parts:VID_TEXT});if(!w.ok)throw new Error(w.error||'The welcome video was not sent');
+     s.welcomed=true;vidSent(l,vk,now());commit();await sleep(15000)}
+    else{const w=await api('send',{channel:'welcome',lead});if(!w.ok)throw new Error(w.error||'The welcome was not sent');s.welcomed=true;l.msgs.push({me:true,at:now(),ch:'whatsapp',title:'Welcome',text:`Welcome message sent through the WhatsApp panel.`});commit();if(!w.skipped)await sleep(4000)}}
    r=await api('send',{channel:'whatsapp',lead,key,image:c.img||'',stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
   else if(s.ch==='ai_call')r=await api('send',{channel:'ai_call',lead,key,stage:s.stage,day:s.day});
   else{if(!l.email){s.status='skipped';s.note='No email address';s.doneAt=now();commit();return}
@@ -405,7 +437,6 @@ async function realSend(l,s,c){
   if(!r.ok)throw new Error(r.error||'Not sent');
   s.status='sent';s.doneAt=t;s.note=s.ch==='ai_call'?`Call handed to Bolify (${r.script==='questions'?'questions script':'usual script'})`:('Sent for real'+(s.set?` · messages for ${s.set}`:''));
   if(s.ch==='whatsapp'){
-   if(s.welcome)l.msgs.push({me:true,at:t,ch:'whatsapp',title:'Welcome',text:`Welcome message sent through the WhatsApp panel.`});
    l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
    ev('whatsapp',`WhatsApp ${s.welcome?'welcome + ':''}${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
   if(s.ch==='ai_call'){l.msgs.push({me:true,at:t,ch:'ai_call',title:`AI call · ${SL[s.stage]} Day ${s.day}`,text:`The AI caller was asked to ring ${fmtPhone(l.phone,l.cc)}. What was said is in the Bolify dashboard.`});ev('ai_call',`AI call to ${l.name} started`,l,t,'ai_call')}
@@ -550,7 +581,7 @@ function updLeads(){
 
 /* add lead wizard */
 let wz=1;
-function wzShow(){document.querySelectorAll('#fAdd .wz').forEach(d=>d.hidden=+d.dataset.s!==wz);$('wzN').textContent=`Step ${wz} of 3`;$('wzBar').style.width=Math.round(wz/3*100)+'%';$('wzBack').hidden=wz===1;$('wzNext').hidden=wz===3;$('wzAdd').hidden=wz!==3;$('wzErr').hidden=true;const f=document.querySelector(`#fAdd .wz[data-s="${wz}"] input,#fAdd .wz[data-s="${wz}"] select`);if(f)f.focus()}
+function wzShow(){document.querySelectorAll('#fAdd .wz').forEach(d=>d.hidden=+d.dataset.s!==wz);$('wzN').textContent=`Step ${wz} of 3`;$('wzBar').style.width=Math.round(wz/3*100)+'%';$('wzBack').hidden=wz===1;$('wzNext').hidden=wz===3;$('wzAdd').hidden=wz!==3;$('wzErr').hidden=true;if(wz===3)vidNote();const f=document.querySelector(`#fAdd .wz[data-s="${wz}"] input,#fAdd .wz[data-s="${wz}"] select`);if(f)f.focus()}
 function wzCheck(){let m='';if(wz===1){if(!$('aName').value.trim())m='Enter the name.';else if(!$('aPhone').value.trim())m='The phone number is required.';else if(digits($('aPhone').value).length!==10||String($('aPhone').value).replace(/\D/g,'').length>10)m='Enter exactly 10 digits, without the country code (choose the country on the left).';else{const ex=S.leads.find(x=>digits(x.phone)===digits($('aPhone').value)&&ccOf(x)===$('aCc').value);if(ex)m=`${ex.name} already has this number. One lead per person.`}}
  if(wz===2)resolveInd();
  if(wz===2&&!$('aBiz').value.trim())m='The business name is required.';
@@ -584,7 +615,7 @@ function renderPanel(){
    ${kv('Phone',esc(fmtPhone(l.phone,l.cc)))}${kv('Email',esc(l.email)||'—')}${kv('Service',esc(l.service)||'—')}${kv('Business type',esc(indLabel(l))||'—')}${kv('Source',`<span class="src">${ic(SRCICON[l.source])}${esc(SRCL[l.source]||l.source)}</span>`)}${kv('Group',l.eng==='engaged'?'Engaged':l.eng==='review'?'Needs review':'Not interested yet')}${kv('Consent',l.consent==='in'?'Opted in':l.consent==='out'?'Opted out':'Pending')}</dl></section>
   <section><h3>Simulate their reply</h3><div class="lead-sim"><button class="btn sm" data-r="yes" ${simD}>Yes</button><button class="btn sm" data-r="no" ${simD}>No</button><button class="btn sm" data-r="unclear" ${simD}>Unclear reply</button><button class="btn sm" data-r="automated" ${simD}>Shop auto-reply</button><button class="btn sm" data-r="stop" ${l.consent==='out'?'disabled':''}>STOP</button><button class="btn sm primary" data-r="paid" ${!canAct?'disabled':''}>Paid</button></div></section>
   <section><h3>Flow</h3>${flow.length?`<ol class="jr">${flow.map(s=>`<li class="jr-item step-${s===nx&&s.status==='waiting'?'next':s.status==='done'?'sent':s.status}"><span class="jr-dot" aria-hidden="true">${ic(CHICON[s.ch]||'info')}</span><div><b>${s.ch==='reply'?'Their reply':`${SL[s.stage]} · ${esc(stepText(s))}`}</b>${s.ch==='reply'?`<div class="hint">“${esc(s.text)}”</div>`:''}${s.note?`<small class="jr-effect">${esc(s.note)}</small>`:''}<small class="jr-meta">${s.status==='failed'?`Failed · <button class="linkbtn" data-retry="${s.id}">Try again</button>`:s.status==='waiting'?`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span>`:s.status==='held'?'Held':s.status==='sent'||s.status==='done'?tm(s.doneAt):esc(s.status)}</small></div></li>`).join('')}</ol>`:'<p class="hint">Nothing scheduled.</p>'}</section>
-  <section><h3>What they received</h3>${l.msgs.length?`<div class="chat-b">${l.msgs.map(m=>`<div class="wa-bubble ${m.me?'me':''}">${m.title?`<b class="bt">${esc(m.title)}</b>`:''}${esc(m.text)}${m.btn?'<div class="wa-btn2"><span>Yes</span><span>No</span></div>':''}<small>${m.me?CHL[m.ch]:'Their reply'} · ${tm(m.at)}</small></div>`).join('')}</div>`:'<p class="hint" style="margin:0">Nothing yet.</p>'}</section>
+  <section><h3>What they received</h3>${l.msgs.length?`<div class="chat-b">${l.msgs.map(m=>`<div class="wa-bubble ${m.me?'me':''}">${m.title?`<b class="bt">${esc(m.title)}</b>`:''}${esc(m.text)}${m.btn?`<div class="wa-btn2"><span>${m.vid?'More Info':'Yes'}</span><span>${m.vid?'Stop':'No'}</span></div>`:''}${m.vid&&(S.vids||{})[m.vid]?`<button type="button" class="linkbtn" data-watch="${m.vid}">▶ Watch this video</button>`:''}<small>${m.me?CHL[m.ch]:'Their reply'} · ${tm(m.at)}</small></div>`).join('')}</div>`:'<p class="hint" style="margin:0">Nothing yet.</p>'}</section>
   <section aria-label="Journey"><h3>Journey</h3><ol class="jr">${l.hist.slice().reverse().map(h=>`<li class="jr-item"><span class="jr-dot" aria-hidden="true">${ic('check')}</span><div>${esc(h.text)}<small class="jr-meta">${tm(h.at)} · ${ago(h.at)}</small></div></li>`).join('')}</ol></section>
  </div>
  <div class="dlg-f"><button class="btn danger" data-act="del">Delete lead</button><span class="grow"></span>${l.stage==='conversation'?'<button class="btn" data-act="back">Move back to Awareness</button>':''}${isClosed&&l.consent!=='out'?'<button class="btn" data-act="reopen">Reopen</button>':''}${nx&&nx.status==='waiting'?'<button class="btn primary" data-act="skip">Send next step now</button>':''}</div></div>`;
@@ -592,6 +623,7 @@ function renderPanel(){
  const b=d.querySelector('.dlg-b');if(b)b.scrollTop=prev;
  $('pClose').onclick=()=>d.close();
  d.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const k=b.dataset.r;const txt={yes:'Yes',no:'Not interested',unclear:'Kya yeh free hai? Kab call karoge?',automated:'Thank you for contacting us! We will get back to you soon.',stop:'STOP',paid:'Payment done'}[k];live=true;applyReply(l,k,txt,now());commit()});
+ d.querySelectorAll('[data-watch]').forEach(b=>b.onclick=()=>watchVideo(b.dataset.watch));
  d.querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{const s=l.steps.find(x=>x.id===b.dataset.retry);if(s){s.status='waiting';s.dueAt=now();s.note='';s.tries=0;commit()}});
  d.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const a=b.dataset.act,t=now();
   if(a==='skip'){const s=nextStep(l);if(s){s.dueAt=t;}}
@@ -633,7 +665,7 @@ function viewContent(){
  $('apAll').onclick=()=>{let n=0;for(const c of Object.values(S.cards))if(c.status!=='approved'){const ok=c.ch==='whatsapp'?c.parts.every(p=>p.trim()):c.ch==='email'?!!c.subject.trim():!!(c.parts?.[0]||'').trim();if(ok){c.status='approved';n++}}toast(n?`${n} cards approved`:'No card with words is waiting','system');commit()};
  $('view').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>openCard(b.dataset.k))}
 
-/* ---------- videos: one for each kind of business and service (as in the main app). Storage only, nothing is sent from here.
+/* ---------- videos: one for each kind of business and service (as in the main app). vidFor picks the one for a lead's welcome.
    The list is in the saved data (S.vids); the files are in this browser's own file store (IndexedDB), because they are too big for the saved data. */
 const VID_MAX=16*1024*1024;
 const mbOf=n=>n<104858?`${Math.max(1,Math.round(n/1024))} KB`:`${(n/1048576).toFixed(1)} MB`;
@@ -654,7 +686,7 @@ function viewVideos(){
  const cell=(i,s)=>{const k=i[0]+'|'+s.id,v=S.vids[k],nm=esc(`${s.n}, ${i[1]}`);
   return vidBusy===k?'<div class="sv-cell sv-up" role="status"><b>Saving…</b></div>':v?`<button type="button" class="sv-cell sv-has" data-v="${k}" title="${esc(v.name)}" aria-label="Watch ${nm}: ${esc(v.name)}"><b>▶ Video</b><span>${esc(v.name)}</span></button>`:`<button type="button" class="sv-cell sv-none" data-v="${k}" ${vidBusy?'disabled':''} aria-label="Add a video for ${nm}"><span>Add video</span></button>`};
  $('view').innerHTML=`${head('Content plan')}
- <p class="hint" style="margin:0 0 12px">One video for each service and kind of business. Click an empty box to add its video (MP4, up to 16 MB). Videos are kept in this browser and are not sent to leads yet.</p>
+ <p class="hint" style="margin:0 0 12px">One video for each service and kind of business. Click an empty box to add its video (MP4, up to 16 MB). A lead added by hand gets the matching video in the welcome message. Videos are kept in this browser.</p>
  ${ctabsHtml()}
  <p class="hint" style="margin:0 0 10px"><b>${rows.reduce((n,i)=>n+svcs.filter(s=>S.vids[i[0]+'|'+s.id]).length,0)}</b> of ${rows.length*svcs.length} boxes have a video</p>
  <div class="sv-scroll" id="vScroll" tabindex="0" role="region" aria-label="Videos by service and kind of business"><table class="sv-table"><thead><tr><th class="sv-corner">Kind of business</th>${svcs.map(s=>`<th scope="col">${esc(s.n)}${s.hidden?'<small>hidden</small>':''}</th>`).join('')}<th><button type="button" class="sv-plus" data-vadd="service" aria-label="Add a service" title="Add a service">+</button></th></tr></thead>
@@ -970,7 +1002,7 @@ $('dlgLead').addEventListener('close',()=>{sel=null});
 $('wzNext').onclick=()=>{if(wzCheck()){wz++;wzShow()}};
 $('wzBack').onclick=()=>{wz--;wzShow()};
 $('fAdd').addEventListener('keydown',e=>{if(e.key==='Enter'&&wz<3&&e.target.tagName==='INPUT'){e.preventDefault();$('wzNext').click()}});
-$('fAdd').onsubmit=e=>{e.preventDefault();if(wz<3){$('wzNext').click();return}const r=addLead({name:$('aName').value.trim(),phone:$('aPhone').value,cc:$('aCc').value,business:$('aBiz').value.trim(),city:$('aCity').value.trim(),email:$('aEmail').value.trim(),source:$('aSrc').value,service:$('aSvc').value,industry:$('aInd').value,industryOther:$('aOther').value.trim(),category:$('aCat').value,consent:'in',script:'none'});
+$('fAdd').onsubmit=e=>{e.preventDefault();if(wz<3){$('wzNext').click();return}const r=addLead({name:$('aName').value.trim(),phone:$('aPhone').value,cc:$('aCc').value,business:$('aBiz').value.trim(),city:$('aCity').value.trim(),email:$('aEmail').value.trim(),source:$('aSrc').value,service:$('aSvc').value,industry:$('aInd').value,industryOther:$('aOther').value.trim(),category:$('aCat').value,aware:$('aAware').value,consent:'in',script:'none'});
  if(r.err&&!r.lead){toast(r.err,'close');return}if(r.err){toast(r.err,'close');$('dlgAdd').close();openLead(r.lead.id);return}
  $('dlgAdd').close();filt.stage=tabOf(r.lead);if(cur!=='leads')location.hash='#leads';commit();openLead(r.lead.id);if(S.mode==='off')toast('Sending is paused, so nothing will go out. Open Campaign plan and press Resume sending.','system')};
 $('cFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{$('cText').value=rd.result;if(!$('cName').value)$('cName').value=f.name.replace(/\.csv$/i,'')};rd.readAsText(f)};
@@ -1047,7 +1079,7 @@ function combo(inp,list,o){
 function initCombos(){
  const setInd=(v,label,other)=>{$('aInd').value=v;$('aIndQ').value=label;$('aOtherBox').hidden=v!=='other';if(v==='other'){$('aOther').value=other||'';if(!other)$('aOther').focus()}};
  combo($('aIndQ'),$('aIndList'),{
-  items:()=>LIB_IND.map(i=>({v:i[0],label:i[1],hay:LIB_SYN[i[0]]})).concat([{v:'other',label:'Other…',hay:'other something else'}]),
+  items:()=>LIB_IND.map(i=>({v:i[0],label:i[1],hay:LIB_SYN[i[0]]})).concat((S.vidInd||[]).map(i=>({v:'other',label:i.n,other:i.n})),[{v:'other',label:'Other…',hay:'other something else'}]),
   extra:(t,cur)=>t&&!cur.some(x=>x.v!=='other')&&normInd(t)!=='other'?{v:'other',label:`Other: ${t}`,other:t}:null,
   pick:x=>x.v==='other'?setInd('other',x.other?`Other: ${x.other}`:'Other…',x.other):setInd(x.v,x.label),
   typing:()=>{$('aInd').value='';$('aOtherBox').hidden=true},

@@ -13,19 +13,20 @@ async function welcome(lead) {
   return a.accepted ? { ok: true } : { ok: false, error: a.detail };
 }
 
-// Same body the main app hands to the panel (contract version 1, template booking_service, image header, three parts).
+// Same body the main app hands to the panel (contract version 1, three parts): template booking_service with an image on top, or service_update with a video on top (the welcome with a video).
 async function whatsapp(req, b) {
   const url = L.env("PANEL_SEND_WEBHOOK_URL");
   if (!url) return { ok: false, error: "The WhatsApp panel address is not set up" };
   const parts = Array.isArray(b.parts) ? b.parts.map((p) => String(p || "").trim()) : [];
   if (parts.length !== 3 || parts.some((p) => !p)) return { ok: false, error: "Write all 3 parts of the message first" };
-  const lead = b.lead;
+  const lead = b.lead, video = L.videoUrl(req, b.video);
+  if (b.video && !video) return { ok: false, error: "The video has no web address" };
   const body = {
     contract_version: 1, idempotency_key: String(b.key || ""), lead_id: lead.id, batch_id: "sales-automation-prototype", campaign: "Sales automation prototype",
     stage: String(b.stage || ""), stage_day: Number(b.day) || 0, group: "unengaged",
     name: L.cleanVar(lead.name, "there"), phone: L.fullPhone(lead), business: L.cleanVar(lead.business),
-    template_name: "booking_service", language: "en", text: "", link: "", media_url: "", media_kind: "",
-    image_url: L.imageUrl(req, b.image), video_url: "", var_1: L.cleanVar(lead.name, "there"), var_2: parts[0].slice(0, 250), var_3: parts[1].slice(0, 250), var_4: parts[2].slice(0, 250),
+    template_name: video ? "service_update" : "booking_service", language: "en", text: "", link: "", media_url: video, media_kind: video ? "video" : "",
+    image_url: video ? "" : L.imageUrl(req, b.image), video_url: video, var_1: L.cleanVar(lead.name, "there"), var_2: parts[0].slice(0, 250), var_3: parts[1].slice(0, 250), var_4: parts[2].slice(0, 250),
   };
   const r = await post(url, {}, body);
   const a = L.readPanelAnswer(r.status, r.text);

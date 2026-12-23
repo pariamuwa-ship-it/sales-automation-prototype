@@ -7,6 +7,7 @@ module.exports = function fakeRedis(commands) {
     if (op === "LPUSH") { (db.list[key] = db.list[key] || []).unshift(a[0]); return { result: db.list[key].length }; }
     if (op === "LTRIM") { db.list[key] = (db.list[key] || []).slice(+a[0], +a[1] + 1); return { result: "OK" }; }
     if (op === "GET") return { result: key in db.kv ? db.kv[key] : null };
+    if (op === "EXISTS") return { result: key in db.kv ? 1 : 0 };
     if (op === "EXPIRE") return { result: 1 };
     if (op === "LRANGE") return { result: (db.list[key] || []).slice(+a[0], +a[1] + 1) };
     return { error: "unknown command" };
