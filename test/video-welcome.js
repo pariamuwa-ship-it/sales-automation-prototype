@@ -26,7 +26,7 @@ srv.stdout.on('data', (d) => String(d).split('\n').filter((x) => x.startsWith('O
     const from = out.length; await p.click('#wzAdd'); for (let i = 0; i < 80 && out.length === from; i++) await p.waitForTimeout(100); return out[from];
   };
   const a = await lead('clothing', 'AIQR', 'yes', /AIQR · Clothing and saree shop \(cloth\.mp4\)/);
-  assert.equal(a.body.template_name, 'service_update'); assert.equal(a.body.phone, '919876500001'); assert.match(a.body.var_2, /Amuwa Corporation se hain/);
+  assert.match(a.url, /welcome$/); assert.equal(a.body.template_name, 'service_update'); assert.equal(a.body.phone, '919876500001'); assert.match(a.body.var_2, /Amuwa Corporation se hain/);
   const same = async (o, f) => { const u = new URL(o.body.video_url); const r = await fetch(U + u.pathname + u.search); assert.ok(Buffer.from(await r.arrayBuffer()).equals(fs.readFileSync(f)), 'WhatsApp fetches the right video'); };
   await same(a, cloth);
   await p.waitForSelector('[data-watch]'); await p.locator('[data-watch]').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(dir, 'lead.png') });
@@ -35,7 +35,7 @@ srv.stdout.on('data', (d) => String(d).split('\n').filter((x) => x.startsWith('O
   const again = await lead('salon', 'SEO', 'no', /salon\.mp4/); assert.equal(again.body.video_url, s.body.video_url, 'put online once');
   assert.match((await lead('Pet shop', 'AIQR', 'yes', /AIQR · Pet shop \(pets\.mp4\)/)).body.video_url, /api\/video/);
   assert.match((await lead('gym', 'AIQR', '', /Any business \(any\.mp4\)/)).body.video_url, /api\/video/);
-  const none = await lead('clothing', 'SEO', 'yes', /no video for SEO yet/); assert.match(none.url, /welcome$/);
+  const none = await lead('clothing', 'SEO', 'yes', /no video for SEO yet/); assert.match(none.url, /welcome$/); assert.equal(none.body.template_name, undefined);
   // Day 1 follows the video, once, one step later (Send next step now)
   assert.equal(out.filter((o) => o.body.phone === "919876500001").length, 1); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); await p.getByText('Test 1', { exact: true }).first().click(); await p.click('[data-act="skip"]');
   for (let i = 0; i < 200 && !out.some((o) => o.body.phone === '919876500001' && o.body.template_name === 'booking_service'); i++) await p.waitForTimeout(100);

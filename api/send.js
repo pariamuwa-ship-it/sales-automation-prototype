@@ -15,7 +15,8 @@ async function welcome(lead) {
 
 // Same body the main app hands to the panel (contract version 1, three parts): template booking_service with an image on top, or service_update with a video on top (the welcome with a video).
 async function whatsapp(req, b) {
-  const url = L.env("PANEL_SEND_WEBHOOK_URL");
+  // The welcome with a video goes to the panel's own "welcome" workflow (it has a path for service_update); without that address, to the usual one.
+  const url = (b.video && L.env("PANEL_WELCOME_WEBHOOK_URL")) || L.env("PANEL_SEND_WEBHOOK_URL");
   if (!url) return { ok: false, error: "The WhatsApp panel address is not set up" };
   const parts = Array.isArray(b.parts) ? b.parts.map((p) => String(p || "").trim()) : [];
   if (parts.length !== 3 || parts.some((p) => !p)) return { ok: false, error: "Write all 3 parts of the message first" };

@@ -100,7 +100,7 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   const back = await get(vid); assert.equal(back["content-type"], "video/mp4"); assert.equal(back["content-length"], String(file.length)); assert.ok(Buffer.concat(back.parts).equals(file), "the same file comes back");
   reply = () => ({ status: 200, body: {} }); calls.length = 0;
   r = await run(send, { body: { channel: "whatsapp", lead, key: "kv", stage: "awareness", day: 0, video: vid, parts: ["a", "b", "c"] } }); assert.equal(r.body.ok, true);
-  const vb = calls.pop().body; assert.deepEqual([vb.template_name, vb.video_url, vb.media_url, vb.media_kind, vb.image_url, vb.var_2], ["service_update", `https://app.example/api/video?id=${vid}&name=video.mp4`, vb.video_url, "video", "", "a"]);
+  const vc = calls.pop(), vb = vc.body; assert.equal(vc.url, "https://panel.example/welcome", "the video welcome goes to the welcome workflow"); assert.deepEqual([vb.template_name, vb.video_url, vb.media_url, vb.media_kind, vb.image_url, vb.var_2], ["service_update", `https://app.example/api/video?id=${vid}&name=video.mp4`, vb.video_url, "video", "", "a"]);
   assert.equal((await run(send, { body: { channel: "whatsapp", lead, video: "nope", parts: ["a", "b", "c"] } })).body.ok, false); assert.equal(calls.length, 0);
   delete process.env.DEMO_PASSWORD; assert.equal((await run(send, { body: { channel: "whatsapp", lead } })).code, 403, "no password set = nothing real");
   console.log("server checks passed");
