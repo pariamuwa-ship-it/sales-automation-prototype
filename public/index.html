@@ -210,7 +210,7 @@ const WA={
   7:['Video of the services','Yeh rahi woh cheez jo hum karte hain: website, Google profile, WhatsApp automation.','Ek chhota video, 40 second ka, sab samjha dega.','Dekhiye aur batayiye kaisa laga: amuwa.com/app'],
   15:['How the services help','Ek customer ne 3 hafte mein 40 nayi enquiries paayi, bina ad ke.','Aapke business ke liye bhi same plan ban sakta hai.','Free check karein: amuwa.com/app'],
   21:['Last message','Yeh hamara aakhri message hai, {name} ji.','Kabhi bhi zaroorat ho toh isi number pe Yes likh dijiye.','We Help The World To Find You.']},
- conversation:{1:['Web app link','Shukriya {name} ji! Aapka personal link taiyaar hai.','2 minute mein dekhiye {business} online kaise dikh raha hai.','Link: amuwa.com/app?lead={id}'],
+ conversation:{1:['Website link','Pata tha aap poochhoge! 😄','Aise aur bhi kaam ke jugaad hain hamare paas. 👀','Sab yahan hai: https://amuwa.com'],
   3:['What we do for businesses like theirs','Aapke jaise businesses ke liye hum 3 cheezein karte hain.','Google pe dikhna, WhatsApp pe jawab dena, aur website se order lena.','Kaunsi pehle chahiye? Reply kijiye.'],
   7:['Video of real results','Ek real shop ka result dekhiye, pehle aur baad mein.','Sirf 30 din ka kaam tha.','Aapke liye bhi plan bana dein? Yes dabaiye.'],
   15:['Push to decide','Is mahine ke slots bhar rahe hain, {name} ji.','Abhi shuru karein toh agle mahine se fayda dikhega.','Baat karni ho toh Yes dabaiye.'],
@@ -372,9 +372,12 @@ function seed(){
  [['Deepak Gupta','Gupta Traders'],['Shreya Kale','Kale Cakes'],['Nikhil Jadhav','Jadhav Auto']].forEach((p,i)=>addLead({name:p[0],business:p[1],city:'Pune',source:'csv',phone:'90000'+String(10200+i),batch:'up1',at:T-30*m,demo:true}));
  S.events.sort((a,b)=>a.at-b.at);}
 
+/* The first Engagement message sends people to the website now. A browser that still holds the old sample words gets the new ones; words the team wrote are left alone. */
+const OLD_LINK=['Web app link','Shukriya {name} ji! Aapka personal link taiyaar hai.','2 minute mein dekhiye {business} online kaise dikh raha hai.','Link: amuwa.com/app?lead={id}'];
+function newLink(){const w=WA.conversation[1];for(const c of [S.cards.whatsapp_conversation_1,...Object.values(S.lib||{}).map(z=>z.cards.conversation_1)])if(c&&c.parts&&c.parts.join('|')===OLD_LINK.slice(1).join('|')){c.title=w[0];c.parts=w.slice(1)}}
 function init(){S=load();if(!S){S=blank();ensureCards();seed();live=false;tick()}
  else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){if(s.status==='sending'){s.status='failed';s.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}S.leads.forEach(splitWelcome)}
- S.lastTick=now();S.lib=S.lib||{};ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
+ S.lastTick=now();S.lib=S.lib||{};newLink();ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
 
 
 /* ---------- real sending (through this app's own server, which holds the keys) ---------- */
