@@ -94,3 +94,14 @@ button.sv-cell:focus-visible, .sv-plus:focus-visible, .sv-x:focus-visible { outl
 .wa-bubble .bt { display: block; margin-bottom: 6px; }
 .wa-bubble .linkbtn { display: block; margin-top: 8px; }
 .wa-bubble small { display: block; margin-top: 6px; }
+
+/* Videos grid: headings (services on top, kinds of business at the side) read as headings; notes and empty boxes stay quiet */
+.sv-table thead th { background: color-mix(in srgb, var(--brand) 11%, var(--surface)); border-bottom: 2px solid color-mix(in srgb, var(--brand) 45%, var(--surface)); color: var(--brand); font-size: 14.5px; font-weight: 700; line-height: 1.3; letter-spacing: 0; padding: 12px; vertical-align: middle; }
+.sv-table thead th.sv-corner { color: var(--ink-2); font-size: 12.5px; font-weight: 600; }
+.sv-table tbody th { color: var(--ink); font-size: 14.5px; font-weight: 700; line-height: 1.35; letter-spacing: 0; background: color-mix(in srgb, var(--brand) 4%, var(--surface)); }
+.sv-table th small { margin-top: 2px; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--muted); }
+.sv-none span { font-size: 12.5px; font-weight: 400; color: var(--muted); }
+button.sv-none:hover:not(:disabled) span { color: var(--brand); font-weight: 600; }
+.sv-has b { color: color-mix(in srgb, #15803d 72%, var(--ink)); font-size: 13.5px; font-weight: 700; }
+.sv-has span { font-size: 11.5px; }
+@media (max-width: 600px) { .sv-table thead th, .sv-table tbody th { font-size: 13px; } }
