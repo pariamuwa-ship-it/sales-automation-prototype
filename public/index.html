@@ -404,11 +404,11 @@ function refreshBand(){
  else t='Checking the connection…';
  $('realBand').innerHTML='<b>Prototype</b> · '+esc(t);$('realBand').title=t;
  const note=$('realNote');if(note)note.innerHTML=on.length?`<b>This lead gets real messages:</b> ${on.map(k=>n[k]).join(', ')}. Only the welcome goes now. WhatsApp Day 1 follows ${ivLabel()} later, then the AI call, the email and the rest of the flow, ${ivLabel()} apart. Keep this page open. Make the lead reply with the buttons in its panel.`:`Simulated: Only the welcome goes now. WhatsApp Day 1 follows ${ivLabel()} later, then the AI call, the email and the rest of the flow, ${ivLabel()} apart. Make the lead reply with the buttons in its panel.`}
-/* ---------- the welcome with a video (as in the main app): one message for everyone; the video and the kind of business in line 1 change ---------- */
+/* ---------- the welcome with a video (as in the main app): one message for everyone; the video and the kind of business in line 2 change ---------- */
 const VID_WORD={clothing:'Clothing shop',salon:'Salon',food:'Food business',grocery:'Kirana shop',health:'Clinic',jewellery:'Jewellery shop',electronics:'Electronics shop',education:'Coaching class',fitness:'Gym',property:'Property business',auto:'Auto business',home:'Home decor shop',services:'Service business'};
 const vidOwn=l=>l.industry==='other'&&(S.vidInd||[]).find(i=>normInd(i.n)===normInd(l.industryOther));
-/* The kind of business saved with the lead goes into the first line; a kind the team added uses its own name, not known = Business. */
-const vidText=l=>[`${(vidOwn(l)||{}).n||VID_WORD[libIndustryOf(l)]||'Business'} sambhalte sambhalte chai phir thandi ho gayi? ☕😅`,'Aap jaise logon ke liye ek chhoti si cheez hai. 🤫','Kya hai? Play kijiye, khud samajh jayenge. 👆'];
+/* The kind of business saved with the lead goes into the second line; a kind the team added uses its own name, not known = Business. */
+const vidText=l=>['Chai phir thandi ho gayi? ☕😅',`${(vidOwn(l)||{}).n||VID_WORD[libIndustryOf(l)]||'Business'} walon ke liye kuch hai. 🤫`,'Play kijiye 👆'];
 /* Which box of Content plan > Videos goes to this lead ('' = none, then no welcome goes): people who know us get the video of their service, everyone else AIQR;
    the one for their kind of business, else Any business. Only leads added by hand. */
 function vidFor(l){
