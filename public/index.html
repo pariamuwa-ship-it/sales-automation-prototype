@@ -319,11 +319,11 @@ function execute(l,s,t){
  if(w&&s.status==='held'&&s.note.startsWith('Waiting for the welcome')){s.status='waiting';s.note='';s.dueAt=Math.max(t,w.doneAt+iv());return true}
  let c=null;
  if(s.day!==0&&(s.ch==='whatsapp'||s.ch==='email')){c=pickCard(l,s);if(!cardReady(c)){if(s.status!=='held'){s.status='held';s.note='Card not approved yet (Content plan)';ev('held',`${l.name}: ${SL[s.stage]} Day ${s.day} ${CHL[s.ch]} held, card not approved`,l,t,'system');return true}return false}}
+ if(s.day===0&&!vidFor(l)){s.status='skipped';s.note='No video for this lead yet (Content plan > Videos)';s.doneAt=t;hist(l,'No welcome sent: there is no video for this lead yet',t);return true}
  if(isReal(l,s.ch)){realSend(l,s,c);return true}
  s.status='sent';s.doneAt=t;s.note=s.set?`Messages for ${s.set}`:'';
  if(s.day===0){
-  const vk=vidFor(l);
-  if(vk)vidSent(l,vk,t);else{l.msgs.push({me:true,at:t,ch:'whatsapp',title:'Welcome',text:`Namaste ${l.name.split(' ')[0]} ji! Amuwa Corporation mein aapka swagat hai. We Help The World To Find You.`})}
+  vidSent(l,vidFor(l),t);
   ev('whatsapp',`Welcome sent to ${l.name}`,l,t,'whatsapp')}
  else if(s.ch==='whatsapp'){
   l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
@@ -406,7 +406,7 @@ function refreshBand(){
  const note=$('realNote');if(note)note.innerHTML=on.length?`<b>This lead gets real messages:</b> ${on.map(k=>n[k]).join(', ')}. Only the welcome goes now. WhatsApp Day 1 follows ${ivLabel()} later, then the AI call, the email and the rest of the flow, ${ivLabel()} apart. Keep this page open. Make the lead reply with the buttons in its panel.`:`Simulated: Only the welcome goes now. WhatsApp Day 1 follows ${ivLabel()} later, then the AI call, the email and the rest of the flow, ${ivLabel()} apart. Make the lead reply with the buttons in its panel.`}
 /* ---------- the welcome with a video (as in the main app): one message for everyone, only the video changes ---------- */
 const VID_TEXT=['Namaste! Hum Amuwa Corporation se hain. 😊','Upar ek chhota sa video hai, aap jaise business ke liye.','Dekhiye yeh kaise kaam karta hai. Aur jaanna ho toh More Info dabaiye.'];
-/* Which box of Content plan > Videos goes to this lead ('' = none, then the usual welcome): people who know us get the video of their service, everyone else AIQR;
+/* Which box of Content plan > Videos goes to this lead ('' = none, then no welcome goes): people who know us get the video of their service, everyone else AIQR;
    the one for their kind of business, else Any business. Only leads added by hand. */
 function vidFor(l){
  if(l.source!=='manual')return'';
@@ -426,7 +426,7 @@ async function vidOnline(k){
  let i=0;await Promise.all([0,1,2].map(async()=>{while(i<n){const x=i++;await put({n:x,data:await b64(f.slice(x*P,(x+1)*P))})}}));
  await put({done:true});v.online=id;save();return id}
 function vidNote(){const src=$('aSrc').value,k=vidFor({source:src,aware:$('aAware').value,service:$('aSvc').value,industry:$('aInd').value,industryOther:$('aOther').value});
- $('vidNote').textContent=k?`Welcome video: ${vidName(k)} (${S.vids[k].name})`:src==='manual'?`Welcome video: none. There is no video for ${$('aAware').value==='yes'&&$('aSvc').value||'AIQR'} yet, so the usual welcome goes.`:'Welcome video: none. Only leads added by hand get one for now.'}
+ $('vidNote').textContent=k?`Welcome video: ${vidName(k)} (${S.vids[k].name})`:src==='manual'?`Welcome video: none. There is no video for ${$('aAware').value==='yes'&&$('aSvc').value||'AIQR'} yet, so no welcome goes. WhatsApp Day 1 goes instead.`:'No welcome goes: only leads added by hand (Manual entry) get the video welcome for now.'}
 ['aSrc','aSvc','aAware'].forEach(x=>$(x).addEventListener('change',vidNote));
 async function realSend(l,s,c){
  const key=`${l.id}:${s.id}`,lead={id:l.id,name:l.name,phone:digits(l.phone),cc:ccOf(l),business:l.business,email:l.email};
@@ -436,10 +436,10 @@ async function realSend(l,s,c){
   if(s.ch==='whatsapp'){
    if(s.day===0){
     const vk=vidFor(l);
-    if(vk){s.note='Putting the video online…';const id=await vidOnline(vk);s.note='Sending…';
+    if(!vk)throw new Error('The video was removed');
+    s.note='Putting the video online…';const id=await vidOnline(vk);s.note='Sending…';
      r=await api('send',{channel:'whatsapp',lead,key:key+':welcome',video:id,stage:'awareness',day:0,parts:VID_TEXT});if(!r.ok)throw new Error(r.error||'The welcome video was not sent');
      vidSent(l,vk,now())}
-    else{r=await api('send',{channel:'welcome',lead});if(!r.ok)throw new Error(r.error||'The welcome was not sent');l.msgs.push({me:true,at:now(),ch:'whatsapp',title:'Welcome',text:`Welcome message sent through the WhatsApp panel.`});}}
    else r=await api('send',{channel:'whatsapp',lead,key,image:c.img||'',stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
   else if(s.ch==='ai_call')r=await api('send',{channel:'ai_call',lead,key,stage:s.stage,day:s.day});
   else{if(!l.email){s.status='skipped';s.note='No email address';s.doneAt=now();commit();return}
