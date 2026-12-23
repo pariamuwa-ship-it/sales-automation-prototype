@@ -264,18 +264,26 @@ function startStage(l,stage,t,o={}){
  l.stage=stage;l.stageAt=t;
  const items=[];for(let d=1;d<=21;d++)for(const ch of CH)if((S.tl[stage][d]||[]).includes(ch))items.push({day:d,ch});
  const first=[];for(const ch of ['whatsapp','ai_call','email']){const i=items.findIndex(x=>x.ch===ch);if(i>=0)first.push(items.splice(i,1)[0])}
- const order=[...first,...items];let i=0;
+ const order=[...(o.welcome?[{day:0,ch:'whatsapp'}]:[]),...first,...items];let i=0;
  for(const it of order){
   const s={id:uid(),stage,day:it.day,ch:it.ch,dueAt:t+i*iv(),status:'waiting'};
   if(!SENDS[it.ch]){s.status='skipped';s.note='Planned only: no sender yet';s.doneAt=s.dueAt}else i++;
-  if(o.welcome&&it.ch==='whatsapp'&&it.day===1)s.welcome=true;
+  if(it.day===0)s.welcome=true;
   l.steps.push(s)}
  l.steps.push({id:uid(),stage,day:21,ch:'close',dueAt:t+i*iv(),status:'waiting'});
  hist(l,`Started ${SL[stage]}: ${i} steps, one every ${ivLabel()}`,t)}
 function scheduleReply(l,kind,at,text){l.steps.push({id:uid(),stage:l.stage,ch:'reply',kind,text,dueAt:at,status:'waiting'})}
-function sentIn(l,stage){return l.steps.filter(s=>s.stage===stage&&s.status==='sent'&&SENDS[s.ch]).length}
+const stepName=s=>s.day===0?'WhatsApp · Welcome':`${CHL[s.ch]} · ${SL[s.stage]} Day ${s.day}`;
+function sentIn(l,stage){return l.steps.filter(s=>s.stage===stage&&s.status==='sent'&&SENDS[s.ch]&&s.day!==0).length}
+/* Day 1 never goes before the welcome, and never together with it. */
+function welcomeOf(l,s){return s.ch==='whatsapp'&&s.stage==='awareness'&&s.day===1&&l.steps.find(x=>x.welcome&&x.day===0&&x.status!=='cancelled'&&x.status!=='skipped')}
+/* Leads saved before the welcome was its own step: split the ones still waiting. */
+function splitWelcome(l){for(const s of l.steps.slice())if(s.welcome&&s.day===1&&!s.welcomed&&['waiting','held','failed'].includes(s.status)){
+ const w={id:uid(),stage:s.stage,day:0,ch:'whatsapp',dueAt:s.dueAt,status:s.status==='failed'?'failed':'waiting',note:s.status==='failed'?s.note:'',welcome:true};
+ l.steps.splice(l.steps.indexOf(s),0,w);delete s.welcome;s.status='waiting';s.note='';s.dueAt+=iv()}}
 
 function scriptAfter(l,s,t){
+ if(s.day===0)return;
  const n=sentIn(l,s.stage),sc=l.script,r=t+iv()/2;
  if(s.stage==='awareness'){
   if(['yes','ready','full'].includes(sc)&&n===3)scheduleReply(l,'yes',r,'Yes, tell me more');
@@ -306,21 +314,26 @@ function execute(l,s,t){
  if(s.ch==='close'){s.status='done';s.doneAt=t;if(l.stage===s.stage)closeLead(l,`No reply after ${SL[s.stage]} Day 21`,t);return true}
  if(l.eng==='review'){if(s.status!=='held'){s.status='held';s.note='Waiting: their reply needs review';return true}return false}
  if(l.consent!=='in'){s.status='skipped';s.note='Consent not confirmed';s.doneAt=t;return true}
+ const w=welcomeOf(l,s);
+ if(w&&w.status!=='sent'){if(s.status!=='held'){s.status='held';s.note='Waiting for the welcome to go first';return true}return false}
+ if(w&&s.status==='held'&&s.note.startsWith('Waiting for the welcome')){s.status='waiting';s.note='';s.dueAt=Math.max(t,w.doneAt+iv());return true}
  let c=null;
- if(s.ch==='whatsapp'||s.ch==='email'){c=pickCard(l,s);if(!cardReady(c)){if(s.status!=='held'){s.status='held';s.note='Card not approved yet (Content plan)';ev('held',`${l.name}: ${SL[s.stage]} Day ${s.day} ${CHL[s.ch]} held, card not approved`,l,t,'system');return true}return false}}
+ if(s.day!==0&&(s.ch==='whatsapp'||s.ch==='email')){c=pickCard(l,s);if(!cardReady(c)){if(s.status!=='held'){s.status='held';s.note='Card not approved yet (Content plan)';ev('held',`${l.name}: ${SL[s.stage]} Day ${s.day} ${CHL[s.ch]} held, card not approved`,l,t,'system');return true}return false}}
  if(isReal(l,s.ch)){realSend(l,s,c);return true}
  s.status='sent';s.doneAt=t;s.note=s.set?`Messages for ${s.set}`:'';
- if(s.ch==='whatsapp'){
-  const vk=s.welcome&&vidFor(l);
-  if(vk)vidSent(l,vk,t);else if(s.welcome){l.msgs.push({me:true,at:t,ch:'whatsapp',title:'Welcome',text:`Namaste ${l.name.split(' ')[0]} ji! Amuwa Corporation mein aapka swagat hai. We Help The World To Find You.`})}
+ if(s.day===0){
+  const vk=vidFor(l);
+  if(vk)vidSent(l,vk,t);else{l.msgs.push({me:true,at:t,ch:'whatsapp',title:'Welcome',text:`Namaste ${l.name.split(' ')[0]} ji! Amuwa Corporation mein aapka swagat hai. We Help The World To Find You.`})}
+  ev('whatsapp',`Welcome sent to ${l.name}`,l,t,'whatsapp')}
+ else if(s.ch==='whatsapp'){
   l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
-  ev('whatsapp',`WhatsApp ${s.welcome?'welcome + ':''}${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
+  ev('whatsapp',`WhatsApp ${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
  if(s.ch==='ai_call'){const ok=Math.random()<.65,sec=40+Math.floor(Math.random()*150);s.note=ok?`Answered · ${Math.floor(sec/60)}m ${sec%60}s`:'No answer';
   l.msgs.push({me:true,at:t,ch:'ai_call',title:`AI call · ${SL[s.stage]} Day ${s.day}`,text:ok?`Call answered (${Math.floor(sec/60)}m ${sec%60}s). ${s.stage==='awareness'&&s.day<10?'Questions script: asked how customers find them today.':'Usual script: explained the services and the web app.'}`:'Call not answered. No retry for this day.'});
   ev('ai_call',`AI call to ${l.name}: ${s.note}`,l,t,'ai_call')}
  if(s.ch==='email'){if(!l.email){s.status='skipped';s.note='No email address';return true}
   l.msgs.push({me:true,at:t,ch:'email',title:`Email · ${fill(c.subject,l)}`,text:`To ${l.email}. ${c.body}`});ev('email',`Email “${fill(c.subject,l)}” sent to ${l.name}`,l,t,'email')}
- hist(l,`${CHL[s.ch]} · ${SL[s.stage]} Day ${s.day}: ${s.note||'sent'}`,t);
+ hist(l,`${stepName(s)}: ${s.note||'sent'}`,t);
  scriptAfter(l,s,t);return true}
 
 function tick(){
@@ -360,14 +373,13 @@ function seed(){
  S.events.sort((a,b)=>a.at-b.at);}
 
 function init(){S=load();if(!S){S=blank();ensureCards();seed();live=false;tick()}
- else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){if(s.status==='sending'){s.status='failed';s.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}}
+ else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){if(s.status==='sending'){s.status='failed';s.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}S.leads.forEach(splitWelcome)}
  S.lastTick=now();S.lib=S.lib||{};ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
 
 
 /* ---------- real sending (through this app's own server, which holds the keys) ---------- */
 let REAL={},PW='',SERVER='checking';
 try{PW=localStorage.getItem('amuwa_proto_pw')||''}catch(e){}
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const isReal=(l,ch)=>!l.demo&&!!REAL[ch];
 async function api(path,body){
  const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'content-type':'application/json','x-demo-password':PW},body:body?JSON.stringify(body):undefined});
@@ -391,7 +403,7 @@ function refreshBand(){
  else if(SERVER==='none')t='Running offline: nothing is really sent';
  else t='Checking the connection…';
  $('realBand').innerHTML='<b>Prototype</b> · '+esc(t);$('realBand').title=t;
- const note=$('realNote');if(note)note.innerHTML=on.length?`<b>This lead gets real messages:</b> ${on.map(k=>n[k]).join(', ')}. WhatsApp at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then the rest of the flow. Keep this page open. Make the lead reply with the buttons in its panel.`:`Simulated: WhatsApp at once, the AI call ${ivLabel()} later, the email ${ivLabel()} after that, then the rest of the flow. Make the lead reply with the buttons in its panel.`}
+ const note=$('realNote');if(note)note.innerHTML=on.length?`<b>This lead gets real messages:</b> ${on.map(k=>n[k]).join(', ')}. Only the welcome goes now. WhatsApp Day 1 follows ${ivLabel()} later, then the AI call, the email and the rest of the flow, ${ivLabel()} apart. Keep this page open. Make the lead reply with the buttons in its panel.`:`Simulated: Only the welcome goes now. WhatsApp Day 1 follows ${ivLabel()} later, then the AI call, the email and the rest of the flow, ${ivLabel()} apart. Make the lead reply with the buttons in its panel.`}
 /* ---------- the welcome with a video (as in the main app): one message for everyone, only the video changes ---------- */
 const VID_TEXT=['Namaste! Hum Amuwa Corporation se hain. 😊','Upar ek chhota sa video hai, aap jaise business ke liye.','Dekhiye yeh kaise kaam karta hai. Aur jaanna ho toh More Info dabaiye.'];
 /* Which box of Content plan > Videos goes to this lead ('' = none, then the usual welcome): people who know us get the video of their service, everyone else AIQR;
@@ -422,13 +434,13 @@ async function realSend(l,s,c){
  try{
   let r;
   if(s.ch==='whatsapp'){
-   if(s.welcome&&!s.welcomed){
+   if(s.day===0){
     const vk=vidFor(l);
     if(vk){s.note='Putting the video online…';const id=await vidOnline(vk);s.note='Sending…';
-     const w=await api('send',{channel:'whatsapp',lead,key:key+':welcome',video:id,stage:'awareness',day:0,parts:VID_TEXT});if(!w.ok)throw new Error(w.error||'The welcome video was not sent');
-     s.welcomed=true;vidSent(l,vk,now());commit();await sleep(15000)}
-    else{const w=await api('send',{channel:'welcome',lead});if(!w.ok)throw new Error(w.error||'The welcome was not sent');s.welcomed=true;l.msgs.push({me:true,at:now(),ch:'whatsapp',title:'Welcome',text:`Welcome message sent through the WhatsApp panel.`});commit();if(!w.skipped)await sleep(4000)}}
-   r=await api('send',{channel:'whatsapp',lead,key,image:c.img||'',stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
+     r=await api('send',{channel:'whatsapp',lead,key:key+':welcome',video:id,stage:'awareness',day:0,parts:VID_TEXT});if(!r.ok)throw new Error(r.error||'The welcome video was not sent');
+     vidSent(l,vk,now())}
+    else{r=await api('send',{channel:'welcome',lead});if(!r.ok)throw new Error(r.error||'The welcome was not sent');l.msgs.push({me:true,at:now(),ch:'whatsapp',title:'Welcome',text:`Welcome message sent through the WhatsApp panel.`});}}
+   else r=await api('send',{channel:'whatsapp',lead,key,image:c.img||'',stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
   else if(s.ch==='ai_call')r=await api('send',{channel:'ai_call',lead,key,stage:s.stage,day:s.day});
   else{if(!l.email){s.status='skipped';s.note='No email address';s.doneAt=now();commit();return}
    r=await api('send',{channel:'email',lead,key,image:c.img||'',subject:fill(c.subject,l),body:c.body,stage:s.stage,day:s.day})}
@@ -436,15 +448,16 @@ async function realSend(l,s,c){
   if(r.busy){s.tries=(s.tries||0)+1;if(s.tries<=15){s.status='waiting';s.dueAt=t+60000;s.note=`Phone line busy: trying again in a minute (try ${s.tries})`;commit();return}throw new Error('The phone line stayed busy')}
   if(!r.ok)throw new Error(r.error||'Not sent');
   s.status='sent';s.doneAt=t;s.note=s.ch==='ai_call'?`Call handed to Bolify (${r.script==='questions'?'questions script':'usual script'})`:('Sent for real'+(s.set?` · messages for ${s.set}`:''));
-  if(s.ch==='whatsapp'){
+  if(s.day===0)ev('whatsapp',`Welcome sent to ${l.name}`,l,t,'whatsapp');
+  else if(s.ch==='whatsapp'){
    l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
-   ev('whatsapp',`WhatsApp ${s.welcome?'welcome + ':''}${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
+   ev('whatsapp',`WhatsApp ${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
   if(s.ch==='ai_call'){l.msgs.push({me:true,at:t,ch:'ai_call',title:`AI call · ${SL[s.stage]} Day ${s.day}`,text:`The AI caller was asked to ring ${fmtPhone(l.phone,l.cc)}. What was said is in the Bolify dashboard.`});ev('ai_call',`AI call to ${l.name} started`,l,t,'ai_call')}
   if(s.ch==='email'){l.msgs.push({me:true,at:t,ch:'email',title:`Email · ${fill(c.subject,l)}`,text:`To ${l.email}. ${c.body}`});ev('email',`Email “${fill(c.subject,l)}” sent to ${l.name}`,l,t,'email')}
-  hist(l,`${CHL[s.ch]} · ${SL[s.stage]} Day ${s.day}: ${s.note}`,t);scriptAfter(l,s,t)
+  hist(l,`${stepName(s)}: ${s.note}`,t);scriptAfter(l,s,t)
  }catch(e){
   const t=now();s.status='failed';s.doneAt=t;s.note=String(e&&e.message||'Not sent').slice(0,200);
-  hist(l,`${CHL[s.ch]} · ${SL[s.stage]} Day ${s.day} failed: ${s.note}`,t);ev('held',`${CHL[s.ch]} to ${l.name} failed: ${s.note}`,l,t,'close')}
+  hist(l,`${stepName(s)} failed: ${s.note}`,t);ev('held',`${s.day===0?'Welcome':CHL[s.ch]} to ${l.name} failed: ${s.note}`,l,t,'close')}
  live=true;commit()}
 
 
@@ -477,7 +490,7 @@ function where(l){
  if(l.eng==='review')return`${SL[l.stage]} · Needs review`;
  if(!l.steps.length)return`${SL[l.stage]} · not started`;
  return SL[l.stage]}
-function stepText(s){return s.ch==='close'?'Close if no reply':`${CHL[s.ch]} · Day ${s.day}${s.welcome?' + welcome':''}`}
+function stepText(s){return s.ch==='close'?'Close if no reply':s.day===0?'WhatsApp · Welcome':`${CHL[s.ch]} · Day ${s.day}`}
 function dueSub(s){return s.status==='held'?`<span class="pill warn">On hold</span> ${esc(s.note)}`:`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span> · ${tm(s.dueAt)}`}
 function nextCell(l){const s=nextStep(l);
  if(!s){const m=l.stage==='closed'?'Nothing (closed)':l.onboarded?'Onboarded':l.source==='csv'&&!l.steps.length?'Waiting for Trigger':'Nothing scheduled';return`<span class="hint">${m}</span>`}
@@ -847,7 +860,7 @@ function viewCampaigns(){
  $('bMode').onclick=()=>{const t=now();if(S.mode==='off'){const gap=t-S.pausedAt;for(const l of S.leads)for(const s of l.steps)if(s.status==='waiting')s.dueAt+=gap;S.mode='live';ev('system','Sending resumed')}else{S.mode='off';S.pausedAt=t;ev('system','Sending paused')}commit()};
  $('bRun').onclick=()=>{const t=now();let n=0;for(const l of S.leads){const s=nextStep(l);if(s&&s.status==='waiting'){const gap=s.dueAt-t;if(gap>0){for(const x of l.steps)if(x.status==='waiting')x.dueAt-=gap;n++}}}toast(n?`Brought forward the next step of ${n} leads`:'Nothing was waiting','system');commit()};
  $('bStop').onclick=()=>confirmBox('Stop everything?','Every waiting message, call and email is cancelled for every lead. Leads stay where they are.',()=>{const t=now();for(const l of S.leads)cancelWaiting(l,t,'Stopped by a person',false);ev('system','Stop everything: all waiting steps cancelled');commit()});
- $('view').querySelectorAll('[data-trig]').forEach(b=>b.onclick=()=>{const bt=S.batches.find(x=>x.id===b.dataset.trig);const ls=S.leads.filter(l=>l.batch===bt.id&&!l.steps.length&&l.consent==='in');confirmBox(`Trigger ${bt.name}?`,`${ls.length} people start ${SL[bt.startStage||'awareness']} now: WhatsApp at once, then the AI call and the email, ${ivLabel()} apart.${realList().length?' Real messages go to these numbers.':''}`,()=>{const t=now();bt.triggered=true;bt.start=t;ls.forEach(l=>{if(bt.startStage&&bt.startStage!=='awareness'){l.eng='engaged';startStage(l,bt.startStage,t)}else startStage(l,'awareness',t,{welcome:true})});ev('system',`${bt.name} triggered: ${ls.length} leads started`);commit()})})}
+ $('view').querySelectorAll('[data-trig]').forEach(b=>b.onclick=()=>{const bt=S.batches.find(x=>x.id===b.dataset.trig);const ls=S.leads.filter(l=>l.batch===bt.id&&!l.steps.length&&l.consent==='in');confirmBox(`Trigger ${bt.name}?`,`${ls.length} people start ${SL[bt.startStage||'awareness']} now: ${bt.startStage&&bt.startStage!=='awareness'?'WhatsApp at once':'the welcome at once, then WhatsApp Day 1'}, then the AI call and the email, ${ivLabel()} apart.${realList().length?' Real messages go to these numbers.':''}`,()=>{const t=now();bt.triggered=true;bt.start=t;ls.forEach(l=>{if(bt.startStage&&bt.startStage!=='awareness'){l.eng='engaged';startStage(l,bt.startStage,t)}else startStage(l,'awareness',t,{welcome:true})});ev('system',`${bt.name} triggered: ${ls.length} leads started`);commit()})})}
 
 /* timeline */
 let tmore=false;
@@ -857,7 +870,7 @@ function viewTimeline(){
  const changed=JSON.stringify(tdraft)!==JSON.stringify(S.tl);
  const pend=[];for(const st of STAGES)for(let d=1;d<=21;d++)for(const ch of CH){const a=(tdraft[st][d]||[]).includes(ch),b=(S.tl[st][d]||[]).includes(ch);if(a!==b)pend.push(`${SL[st]} Day ${d}: ${CHL[ch]} ${a?'added':'removed'}`)}
  $('view').innerHTML=`${head('Timeline')}
- <div class="tl-page"><div class="lg-alert info tl-banner">${ic('info')}<span>One schedule for the whole app: for each stage, choose which channel goes on which day. In the prototype the days run in order, ${ivLabel()} apart; the first WhatsApp, AI call and email of a stage go first. Awareness Day 1 on WhatsApp always goes.</span></div>
+ <div class="tl-page"><div class="lg-alert info tl-banner">${ic('info')}<span>One schedule for the whole app: for each stage, choose which channel goes on which day. In the prototype the days run in order, ${ivLabel()} apart; a new lead gets only the welcome at first, then the first WhatsApp, AI call and email of the stage. Awareness Day 1 on WhatsApp always goes.</span></div>
  <div class="tl-top"><div class="seg" role="group" aria-label="Stage" id="tts">${STAGES.map(s=>`<button data-s="${s}" aria-pressed="${tstage===s}">${SL[s]}</button>`).join('')}</div><span class="hint">${Object.values(tdraft[tstage]).flat().filter(c=>SENDS[c]).length} sends in ${SL[tstage]}</span></div>
  <div class="tl-legend" aria-label="Channels">${SHOW.map(c=>`<span class="tl-leg ${SENDS[c]?'':'later'}">${ic(CHICON[c])} ${CHL[c]}${SENDS[c]?'':'<i> · not sent yet</i>'}</span>`).join('')}<button type="button" class="btn sm ghost tl-more" id="tMore">${tmore?'Hide planned channels':'More channels (RCS, Meta Ads, Crocodial call)'}</button></div>
  <ol class="tl-days" aria-label="${SL[tstage]} days">${Array.from({length:21},(_,i)=>i+1).map(d=>{const on=tdraft[tstage][d]||[];return`<li class="tl-day ${on.length?'has':''}"><span class="tl-dn">Day ${d}</span><span class="tl-chs">${SHOW.map(ch=>{const lock=tstage==='awareness'&&d===1&&ch==='whatsapp';return`<button type="button" class="tl-ch ${SENDS[ch]?'':'later'}" data-d="${d}" data-ch="${ch}" aria-pressed="${on.includes(ch)}" ${lock?'disabled title="Always on: starts the flow"':`title="${CHL[ch]} on Day ${d}"`}>${ic(CHICON[ch])}<span>${CHL[ch]}</span></button>`}).join('')}</span></li>`}).join('')}</ol>

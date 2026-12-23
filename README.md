@@ -2,7 +2,7 @@
 
 A separate copy of the Amuwa sales flow for testing. It is **not** connected to the main Amuwa Sales Admin: its own page, its own server functions, nothing shared except the outside services you give it keys for.
 
-**What it does:** you add a lead on the page. The page then runs the flow. WhatsApp (welcome + Awareness Day 1) goes at once, the AI call 2 minutes later, the email 2 minutes after that, then every next step of the Timeline, 2 minutes apart. The leads you add send **real** messages, calls and emails. The 13 sample leads on the page are never sent anything.
+**What it does:** you add a lead on the page. The page then runs the flow. Only the **welcome** goes at once. Awareness Day 1 on WhatsApp follows 2 minutes later (never together with the welcome, and it waits if the welcome failed), then the AI call, the email and every next step of the Timeline, 2 minutes apart. An uploaded list works the same way after Trigger. The leads you add send **real** messages, calls and emails. The 13 sample leads on the page are never sent anything.
 
 ## Important to know
 - **Keep the page open.** The page is the clock. If you close it, the flow stops, and it carries on from where it was when you open it again (nothing is sent in a burst).

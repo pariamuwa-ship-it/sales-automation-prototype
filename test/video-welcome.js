@@ -36,7 +36,8 @@ srv.stdout.on('data', (d) => String(d).split('\n').filter((x) => x.startsWith('O
   assert.match((await lead('Pet shop', 'AIQR', 'yes', /AIQR · Pet shop \(pets\.mp4\)/)).body.video_url, /api\/video/);
   assert.match((await lead('gym', 'AIQR', '', /Any business \(any\.mp4\)/)).body.video_url, /api\/video/);
   const none = await lead('clothing', 'SEO', 'yes', /no video for SEO yet/); assert.match(none.url, /welcome$/);
-  // Day 1 follows the video, once
+  // Day 1 follows the video, once, one step later (Send next step now)
+  assert.equal(out.filter((o) => o.body.phone === "919876500001").length, 1); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); await p.getByText('Test 1', { exact: true }).first().click(); await p.click('[data-act="skip"]');
   for (let i = 0; i < 200 && !out.some((o) => o.body.phone === '919876500001' && o.body.template_name === 'booking_service'); i++) await p.waitForTimeout(100);
   assert.deepEqual(out.filter((o) => o.body.phone === '919876500001').map((o) => o.body.template_name), ['service_update', 'booking_service']);
   assert.deepEqual(errors, []); await b.close(); srv.kill(); console.log('video welcome checks passed', dir);
