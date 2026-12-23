@@ -408,7 +408,8 @@ function refreshBand(){
 const VID_WORD={clothing:'Clothing shop',salon:'Salon',food:'Food business',grocery:'Kirana shop',health:'Clinic',jewellery:'Jewellery shop',electronics:'Electronics shop',education:'Coaching class',fitness:'Gym',property:'Property business',auto:'Auto business',home:'Home decor shop',services:'Service business'};
 const vidOwn=l=>l.industry==='other'&&(S.vidInd||[]).find(i=>normInd(i.n)===normInd(l.industryOther));
 /* The kind of business saved with the lead goes into the second line; a kind the team added uses its own name, not known = Business. */
-const vidText=l=>['Chai phir thandi ho gayi? ☕😅',`${(vidOwn(l)||{}).n||VID_WORD[libIndustryOf(l)]||'Business'} walon ke liye kuch hai. 🤫`,'Play kijiye 👆'];
+const bizType=l=>(vidOwn(l)||{}).n||VID_WORD[libIndustryOf(l)]||'Business';
+const vidText=l=>['Chai phir thandi ho gayi? ☕😅',`${bizType(l)} walon ke liye kuch hai. 🤫`,'Play kijiye 👆'];
 /* Which box of Content plan > Videos goes to this lead ('' = none, then no welcome goes): people who know us get the video of their service, everyone else AIQR;
    the one for their kind of business, else Any business. Only leads added by hand. */
 function vidFor(l){
@@ -432,7 +433,7 @@ function vidNote(){const src=$('aSrc').value,k=vidFor({source:src,aware:$('aAwar
  $('vidNote').textContent=k?`Welcome video: ${vidName(k)} (${S.vids[k].name})`:src==='manual'?`Welcome video: none. There is no video for ${$('aAware').value==='yes'&&$('aSvc').value||'AIQR'} yet, so no welcome goes. WhatsApp Day 1 goes instead.`:'No welcome goes: only leads added by hand (Manual entry) get the video welcome for now.'}
 ['aSrc','aSvc','aAware'].forEach(x=>$(x).addEventListener('change',vidNote));
 async function realSend(l,s,c){
- const key=`${l.id}:${s.id}`,lead={id:l.id,name:l.name,phone:digits(l.phone),cc:ccOf(l),business:l.business,email:l.email};
+ const key=`${l.id}:${s.id}`,lead={id:l.id,name:l.name,phone:digits(l.phone),cc:ccOf(l),business:l.business,type:bizType(l),email:l.email};
  s.status='sending';s.note='Sending…';s.sentAt=now();save();
  try{
   let r;

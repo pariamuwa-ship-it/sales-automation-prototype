@@ -33,7 +33,7 @@ srv.stdout.on('data', (d) => String(d).split('\n').filter((x) => x.startsWith('O
   await p.click('[data-watch]'); await p.waitForSelector('#dlgVid video');
   const s = await lead('salon', 'AIQR', 'yes', /AIQR · Salon and beauty \(salon\.mp4\)/); await same(s, salon); assert.match(s.body.var_3, /^Salon walon/); assert.deepEqual([s.body.var_2, s.body.var_4], [a.body.var_2, a.body.var_4]);
   const again = await lead('salon', 'SEO', 'no', /salon\.mp4/); assert.equal(again.body.video_url, s.body.video_url, 'put online once');
-  const pet = await lead('Pet shop', 'AIQR', 'yes', /AIQR · Pet shop \(pets\.mp4\)/); assert.match(pet.body.video_url, /api\/video/); assert.match(pet.body.var_3, /^Pet shop walon/);
+  const pet = await lead('Pet shop', 'AIQR', 'yes', /AIQR · Pet shop \(pets\.mp4\)/); assert.match(pet.body.video_url, /api\/video/); assert.match(pet.body.var_3, /^Pet shop walon/); assert.deepEqual([a, s, pet].map((x) => x.body.business_type), ['Clothing shop', 'Salon', 'Pet shop']);
   assert.match((await lead('gym', 'AIQR', '', /Any business \(any\.mp4\)/)).body.video_url, /api\/video/);
   const none = await lead('clothing', 'SEO', 'yes', /no video for SEO yet/); assert.equal(none, undefined, 'no video = no welcome');
   // Day 1 follows the video, once, one step later (Send next step now)
