@@ -404,17 +404,20 @@ function refreshBand(){
  else t='Checking the connection…';
  $('realBand').innerHTML='<b>Prototype</b> · '+esc(t);$('realBand').title=t;
  const note=$('realNote');if(note)note.innerHTML=on.length?`<b>This lead gets real messages:</b> ${on.map(k=>n[k]).join(', ')}. Only the welcome goes now. WhatsApp Day 1 follows ${ivLabel()} later, then the AI call, the email and the rest of the flow, ${ivLabel()} apart. Keep this page open. Make the lead reply with the buttons in its panel.`:`Simulated: Only the welcome goes now. WhatsApp Day 1 follows ${ivLabel()} later, then the AI call, the email and the rest of the flow, ${ivLabel()} apart. Make the lead reply with the buttons in its panel.`}
-/* ---------- the welcome with a video (as in the main app): one message for everyone, only the video changes ---------- */
-const VID_TEXT=['Namaste! Hum Amuwa Corporation se hain. 😊','Upar ek chhota sa video hai, aap jaise business ke liye.','Dekhiye yeh kaise kaam karta hai. Aur jaanna ho toh More Info dabaiye.'];
+/* ---------- the welcome with a video (as in the main app): one message for everyone; the video and the kind of business in line 1 change ---------- */
+const VID_WORD={clothing:'Clothing shop',salon:'Salon',food:'Food business',grocery:'Kirana shop',health:'Clinic',jewellery:'Jewellery shop',electronics:'Electronics shop',education:'Coaching class',fitness:'Gym',property:'Property business',auto:'Auto business',home:'Home decor shop',services:'Service business'};
+const vidOwn=l=>l.industry==='other'&&(S.vidInd||[]).find(i=>normInd(i.n)===normInd(l.industryOther));
+/* The kind of business saved with the lead goes into the first line; a kind the team added uses its own name, not known = Business. */
+const vidText=l=>[`${(vidOwn(l)||{}).n||VID_WORD[libIndustryOf(l)]||'Business'} sambhalte sambhalte chai phir thandi ho gayi? ☕😅`,'Aap jaise logon ke liye ek chhoti si cheez hai. 🤫','Kya hai? Play kijiye, khud samajh jayenge. 👆'];
 /* Which box of Content plan > Videos goes to this lead ('' = none, then no welcome goes): people who know us get the video of their service, everyone else AIQR;
    the one for their kind of business, else Any business. Only leads added by hand. */
 function vidFor(l){
  if(l.source!=='manual')return'';
  const asked=l.aware==='yes'&&S.services.find(s=>s.n===l.service&&!s.hidden),svc=asked||S.services.find(s=>!s.hidden&&normInd(s.n).replace(/ /g,'')==='aiqr');
  if(!svc||!svc.id)return'';
- const own=l.industry==='other'&&(S.vidInd||[]).find(i=>normInd(i.n)===normInd(l.industryOther));
+ const own=vidOwn(l);
  return [own?own.k:libIndustryOf(l),'any'].filter(Boolean).map(i=>i+'|'+svc.id).find(k=>(S.vids||{})[k])||''}
-function vidSent(l,k,t){l.msgs.push({me:true,at:t,ch:'whatsapp',title:`Welcome · video ${vidName(k)}`,text:VID_TEXT.join('\n\n'),btn:true,vid:k});hist(l,`Welcome sent with the video ${vidName(k)} (${S.vids[k].name})`,t)}
+function vidSent(l,k,t){l.msgs.push({me:true,at:t,ch:'whatsapp',title:`Welcome · video ${vidName(k)}`,text:vidText(l).join('\n\n'),btn:true,vid:k});hist(l,`Welcome sent with the video ${vidName(k)} (${S.vids[k].name})`,t)}
 /* WhatsApp fetches the video from a web address, so it is put online in small pieces the first time it is needed (kept 3 days there). */
 async function vidOnline(k){
  const v=S.vids[k];if(v.online){const c=await api('video',{id:v.online,check:true});if(c.there)return v.online}
@@ -438,7 +441,7 @@ async function realSend(l,s,c){
     const vk=vidFor(l);
     if(!vk)throw new Error('The video was removed');
     s.note='Putting the video online…';const id=await vidOnline(vk);s.note='Sending…';
-     r=await api('send',{channel:'whatsapp',lead,key:key+':welcome',video:id,stage:'awareness',day:0,parts:VID_TEXT});if(!r.ok)throw new Error(r.error||'The welcome video was not sent');
+     r=await api('send',{channel:'whatsapp',lead,key:key+':welcome',video:id,stage:'awareness',day:0,parts:vidText(l)});if(!r.ok)throw new Error(r.error||'The welcome video was not sent');
      vidSent(l,vk,now())}
    else r=await api('send',{channel:'whatsapp',lead,key,image:c.img||'',stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
   else if(s.ch==='ai_call')r=await api('send',{channel:'ai_call',lead,key,stage:s.stage,day:s.day});
