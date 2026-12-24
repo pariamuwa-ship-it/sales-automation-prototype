@@ -7,6 +7,7 @@ A separate copy of the Amuwa sales flow for testing. It is **not** connected to 
 ## Important to know
 - **Keep the page open.** The page is the clock. If you close it, the flow stops, and it carries on from where it was when you open it again (nothing is sent in a burst).
 - **One tab at a time.** A second tab of the same browser says "Already open in another tab" and does nothing until you press Use this tab or close the first one; two running tabs would send every message twice. Another browser or computer has its own leads: do not add the same number there while you test. Check: `test/one-tab.js`.
+- **No connection, no pretending.** A lead added while the page is connected only ever gets real sends. While the page is connecting, offline or asks for the password, its steps show "Waiting for the connection" and go on by themselves afterwards. Checks: `test/connection.js`, `test/soak.js` (many leads, random replies and failures).
 - **Data is stored in the browser** you use, not on the server. Reset demo data (left bar) starts over.
 - **Replies** come back only when the reply store and `REPLY_SECRET` are set up and the WhatsApp panel calls `/api/reply`. Without that, press the reply buttons in the lead's panel to move a lead on.
 - **Cost and limits are real.** The same WhatsApp template (booking_service) and the same Resend free plan (100 emails a day, shared with the main app). Bolify's phone line takes one call at a time, so a call can come a few minutes late.

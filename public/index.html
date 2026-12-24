@@ -371,16 +371,22 @@ function execute(l,s,t){
  hist(l,`${stepName(s)}: ${s.note||'sent'}`,t);
  scriptAfter(l,s,t);return true}
 
+/* A lead added while the page was connected is a real one (l.real): its steps are never only pretended. While the page is still connecting, offline or asks for the password they wait. */
+const unlinked=l=>!l.demo&&(SERVER==='checking'||(!!l.real&&SERVER!=='ok'));
+/* back after a longer wait: the steps move on by the time that was lost, so they do not all go at once */
+function relink(){for(const l of S.leads){if(unlinked(l)){l.offAt=l.offAt||now();continue}
+ if(l.offAt){const gap=now()-l.offAt;delete l.offAt;if(gap>30000)for(const s of l.steps)if(s.status==='waiting')s.dueAt+=gap}}}
 function tick(){
+ relink();
  if(S.mode==='off')return false;
  let changed=false,guard=0;
  while(guard++<2000){
   const t0=now();let best=null,bl=null;
-  for(const l of S.leads)for(const s of l.steps)if((s.status==='waiting')&&s.dueAt<=t0&&(!best||s.dueAt<best.dueAt)){best=s;bl=l}
+  for(const l of S.leads)if(!unlinked(l))for(const s of l.steps)if((s.status==='waiting')&&s.dueAt<=t0&&(!best||s.dueAt<best.dueAt)){best=s;bl=l}
   if(!best)break;
   if(execute(bl,best,best.dueAt))changed=true;
  }
- for(const l of S.leads)for(const s of l.steps)if(s.status==='held'){
+ for(const l of S.leads)if(!unlinked(l))for(const s of l.steps)if(s.status==='held'){
   if(execute(l,s,now()))changed=true}
  return changed}
 
@@ -392,6 +398,7 @@ function addLead(o){
  const ex=S.leads.find(x=>digits(x.phone)===d&&ccOf(x)===String(o.cc||'91').replace(/\D/g,''));if(ex)return{err:`${ex.name} already has this number. One lead per person.`,lead:ex};
  const t=o.at??now();const l=makeLead({...o,at:t});
  if(S.dnc.includes(d)){l.consent='out';hist(l,'On the do-not-contact list: created Opted out',t)}
+ l.real=!l.demo&&SERVER==='ok'&&realList().length>0;
  S.leads.unshift(l);
  ev('lead',`New lead: ${l.name} (${SRCL[l.source]})`,l,t,'system');
  if(o.source==='csv'){hist(l,'Waiting for Trigger in Campaign plan',t);return{lead:l}}
@@ -439,7 +446,8 @@ function engMail(){if(S.engMail)return;S.engMail=1;const c=S.tl.conversation||{}
  if(!Object.values(c).some(a=>a.includes('whatsapp'))||Object.values(c).some(a=>a.includes('email')))return;
  for(const d of [4,8])c[d]=[...(c[d]||[]),'email']}
 function init(){S=load();if(!S){S=blank();S.lib=S.lib||{};ensureCards();seed();live=false;tick()}
- else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){/* an email is safe to send again within a day: Resend never sends the same key twice */if(s.status==='sending'&&(s.writing||(s.ch==='email'&&s.mail&&t-(s.sentAt||0)<72e6))){delete s.writing;s.status='waiting';s.note='';s.dueAt=t}else if(s.status==='sending'){s.status='failed';s.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}S.leads.forEach(splitWelcome)}
+ else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){/* an email is safe to send again within a day: Resend never sends the same key twice */if(s.status==='sending'&&(s.writing||(s.ch==='email'&&s.mail&&t-(s.sentAt||0)<72e6))){delete s.writing;s.status='waiting';s.note='';s.dueAt=t}else if(s.status==='sending'){s.status='failed';s.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}S.leads.forEach(splitWelcome);
+  for(const l of S.leads){if(l.offAt&&gap>30000)l.offAt+=gap;if(!l.demo&&l.real===undefined)l.real=l.steps.some(s=>/^(Sent for real|Call handed to)/.test(s.note||''))}}
  S.lastTick=now();S.lib=S.lib||{};newLink();newMail();engMail();for(const l of S.leads)if(!l.demo&&l.source!=='manual'&&/@example\.com$/i.test(l.email))l.demo=true;ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
 
 
@@ -456,15 +464,19 @@ const simOnly=()=>{try{return sessionStorage.getItem('amuwa_sim')==='1'}catch(e)
 async function loadStatus(){
  try{const r=await fetch('/api/status',{headers:{'x-demo-password':PW}});
   if(r.status===401){SERVER='password';REAL={};refreshBand();if(!simOnly()&&!$('dlgPw').open){$('pwIn').value='';$('dlgPw').showModal()}return}
+  if(!r.ok)throw new Error('The server answered '+r.status);
   const j=await r.json();
   if(!j.configured){SERVER='nopw';REAL={}}else{SERVER='ok';REAL={whatsapp:j.whatsapp,ai_call:j.ai_call,email:j.email};REAL._info=j}
  }catch(e){SERVER='none';REAL={}}
  refreshBand()}
+/* no connection: try again by itself */
+setInterval(()=>{if(SERVER==='none'&&tabOn)loadStatus()},10000);addEventListener('online',()=>{if(SERVER==='none'&&tabOn)loadStatus()});
 function realList(){return ['whatsapp','ai_call','email'].filter(k=>REAL[k])}
 function refreshBand(){
  const n={whatsapp:'WhatsApp',ai_call:'AI call',email:'Email'};const on=realList(),off=['whatsapp','ai_call','email'].filter(k=>!REAL[k]);
  let t='';
  if(SERVER==='ok')t=on.length?`Live: ${on.map(k=>n[k]).join(', ')}${off.length?` · test only: ${off.map(k=>n[k]).join(', ')}`:''}`:'Connected, no channel set up yet: nothing is really sent';
+ else if(S.leads.some(l=>l.real&&unlinked(l)&&nextStep(l)))t=SERVER==='password'?'Password needed: your real leads wait (Campaign plan > Change password)':'No connection: your real leads wait. Trying again every few seconds';
  else if(SERVER==='password')t='Sample mode: nothing is really sent';
  else if(SERVER==='nopw')t='Sending is not set up yet (no password on the server)';
  else if(SERVER==='none')t='Running offline: nothing is really sent';
@@ -530,6 +542,7 @@ async function showMail(l,again){
 $('mAgain').onclick=()=>{const l=S.leads.find(x=>x.id===sel);if(l)showMail(l,true)};
 let leaving=false;addEventListener('pagehide',()=>{leaving=true});addEventListener('pageshow',()=>{leaving=false});
 async function realSend(l,s,c){
+ l.real=true;
  const key=`${l.id}:${s.id}`,lead={id:l.id,name:l.name,phone:digits(l.phone),cc:ccOf(l),business:l.business,type:bizType(l),email:l.email};
  s.status='sending';s.note='Checking for a reply first…';s.sentAt=now();save();
  /* a Yes or STOP may have arrived since the last check (the page asks every 10 seconds, and after the page was closed it sends before it has asked): look once more, right before sending */
@@ -608,10 +621,10 @@ function where(l){
  if(!l.steps.length)return`${SL[l.stage]} · not started`;
  return SL[l.stage]}
 function stepText(s){return s.ch==='close'?'Close if no reply':s.day===0?'WhatsApp · Welcome':`${CHL[s.ch]} · Day ${s.day}`}
-function dueSub(s){return s.status==='held'?`<span class="pill warn">On hold</span> ${esc(s.note)}`:`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span> · ${tm(s.dueAt)}`}
+function dueSub(s,l){return l&&unlinked(l)?'<span class="pill warn">Waiting for the connection</span>':s.status==='held'?`<span class="pill warn">On hold</span> ${esc(s.note)}`:`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span> · ${tm(s.dueAt)}`}
 function nextCell(l){const s=nextStep(l);
  if(!s){const m=l.stage==='closed'?'Nothing (closed)':l.onboarded?'Onboarded':l.source==='csv'&&!l.steps.length?'Waiting for Trigger':'Nothing scheduled';return`<span class="hint">${m}</span>`}
- return `${esc(stepText(s))}<small class="sub">${dueSub(s)}</small>`}
+ return `${esc(stepText(s))}<small class="sub">${dueSub(s,l)}</small>`}
 function tabOf(l){if(l.stage==='closed')return'closed';if(l.onboarded)return'onboarded';return l.stage}
 function replyOf(l){const k=l.lastReply?.kind;return k==='yes'||k==='paid'?'yes':k==='no'?'no':k==='unclear'?'other':k==='stop'?'stop':'none'}
 const dayEnd=()=>{const d=new Date(now());d.setHours(23,59,59,999);return d.getTime()};
