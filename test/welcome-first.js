@@ -20,13 +20,13 @@ srv.stdout.on('data', (d) => String(d).split('\n').filter((x) => x.startsWith('O
   await add('Asha One', '9876500001'); await run(60000);
   assert.deepEqual(wa('9876500001'), ['welcome'], 'only the welcome in the first minute'); console.log(await st('Asha One'));
   await p.screenshot({ path: path.join(process.env.SHOTS || '/tmp', 'welcome-first.png') });
-  await run(75000); assert.deepEqual(wa('9876500001'), ['welcome', 'day1']); console.log(await st('Asha One'));
+  await run(75000); assert.deepEqual(wa('9876500001'), ['welcome'], 'the welcome replaces WhatsApp Day 1'); assert.match(await st('Asha One'), /^whatsapp0:sent whatsapp1:skipped ai_call2:/); console.log(await st('Asha One'));
   // the welcome fails: Day 1 waits, and goes one step after the retry
   await p.route('**/api/send', (r) => (r.request().postDataJSON().video ? r.fulfill({ json: { ok: false, error: 'refused' } }) : r.continue()));
   await add('Asha Two', '9876500002'); await run(150000);
   assert.deepEqual(wa('9876500002').filter((x) => x === 'day1'), []); assert.match(await st('Asha Two'), /^whatsapp0:failed whatsapp1:held/);
   await p.unroute('**/api/send'); await p.click('[data-retry]'); await run(30000); assert.deepEqual(wa('9876500002').filter((x) => /welcome|day1/.test(x)), ['welcome']);
-  await run(110000); assert.deepEqual(wa('9876500002').filter((x) => /welcome|day1/.test(x)), ['welcome', 'day1']);
+  await run(110000); assert.deepEqual(wa('9876500002').filter((x) => /welcome|day1/.test(x)), ['welcome'], 'Day 1 is dropped once the retried welcome went'); assert.match(await st('Asha Two'), /^whatsapp0:sent whatsapp1:skipped/);
   // simulated lead from before there was a video: no welcome, Day 1 two minutes later
   const sim = await p.evaluate(() => { window.dispatchEvent(new Event('beforeunload')); const l = JSON.parse(localStorage.getItem('amuwa_sales_proto_v1')).leads.find((x) => x.name === 'Kavya Rao'); return l.msgs.slice(0, 2).map((m) => m.title + '@' + (m.at - l.createdAt)); }); console.log(sim); assert.match(sim[0], /Day 1.*@120000$/);
   // a lead saved by the older page (welcome inside Day 1) is split when the page opens

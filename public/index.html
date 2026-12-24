@@ -326,6 +326,7 @@ function execute(l,s,t){
  if(l.consent!=='in'){s.status='skipped';s.note='Consent not confirmed';s.doneAt=t;return true}
  const w=welcomeOf(l,s);
  if(w&&w.status!=='sent'){if(s.status!=='held'){s.status='held';s.note='Waiting for the welcome to go first';return true}return false}
+ if(w){s.status='skipped';s.note='The welcome was sent instead';s.doneAt=t;hist(l,'Awareness Day 1 WhatsApp not sent: the welcome went instead',t);return true}
  if(w&&s.status==='held'&&s.note.startsWith('Waiting for the welcome')){s.status='waiting';s.note='';s.dueAt=Math.max(t,w.doneAt+iv());return true}
  let c=null;
  if(s.day!==0&&(s.ch==='whatsapp'||s.ch==='email')){c=pickCard(l,s);if(!cardReady(c)){if(s.status!=='held'){s.status='held';s.note='Card not approved yet (Content plan)';ev('held',`${l.name}: ${SL[s.stage]} Day ${s.day} ${CHL[s.ch]} held, card not approved`,l,t,'system');return true}return false}}
@@ -441,7 +442,7 @@ function refreshBand(){
  else if(SERVER==='none')t='Running offline: nothing is really sent';
  else t='Checking the connection…';
  $('realBand').innerHTML='<b>Demo</b> · '+esc(t);$('realBand').title=t;
- const note=$('realNote');if(note)note.innerHTML=on.length?`<b>This lead gets real messages:</b> ${on.map(k=>n[k]).join(', ')}. Only the welcome goes now. WhatsApp Day 1 follows ${ivLabel()} later, then the AI call, the email and the rest of the flow, ${ivLabel()} apart. Keep this page open. Make the lead reply with the buttons in its panel.`:`Simulated: Only the welcome goes now. WhatsApp Day 1 follows ${ivLabel()} later, then the AI call, the email and the rest of the flow, ${ivLabel()} apart. Make the lead reply with the buttons in its panel.`}
+ const note=$('realNote');if(note)note.innerHTML=on.length?`<b>This lead gets real messages:</b> ${on.map(k=>n[k]).join(', ')}. The welcome goes now and takes the place of the WhatsApp Day 1 message. The AI call, the email and the rest of the flow follow, ${ivLabel()} apart. Keep this page open. Make the lead reply with the buttons in its panel.`:`Simulated: The welcome goes now and takes the place of the WhatsApp Day 1 message. The AI call, the email and the rest of the flow follow, ${ivLabel()} apart. Make the lead reply with the buttons in its panel.`}
 /* ---------- the welcome with a video (as in the main app): one message for everyone; the video and the kind of business in line 2 change ---------- */
 const VID_WORD={clothing:'Clothing shop',salon:'Salon',food:'Food business',grocery:'Kirana shop',health:'Clinic',jewellery:'Jewellery shop',electronics:'Electronics shop',education:'Coaching class',fitness:'Gym',property:'Property business',auto:'Auto business',home:'Home decor shop',services:'Service business'};
 const vidOwn=l=>l.industry==='other'&&(S.vidInd||[]).find(i=>normInd(i.n)===normInd(l.industryOther));
@@ -502,7 +503,11 @@ $('mAgain').onclick=()=>{const l=S.leads.find(x=>x.id===sel);if(l)showMail(l,tru
 let leaving=false;addEventListener('pagehide',()=>{leaving=true});addEventListener('pageshow',()=>{leaving=false});
 async function realSend(l,s,c){
  const key=`${l.id}:${s.id}`,lead={id:l.id,name:l.name,phone:digits(l.phone),cc:ccOf(l),business:l.business,type:bizType(l),email:l.email};
- s.status='sending';s.note='Sending…';s.sentAt=now();save();
+ s.status='sending';s.note='Checking for a reply first…';s.sentAt=now();save();
+ /* a Yes or STOP may have arrived since the last check (the page asks every 10 seconds, and after the page was closed it sends before it has asked): look once more, right before sending */
+ await Promise.race([pollReplies(),new Promise(r=>setTimeout(r,5000))]);
+ if(!S.leads.includes(l)||l.stage!==s.stage||l.stage==='closed'||l.consent==='out'||l.onboarded){s.status='cancelled';s.note='Not sent: they replied first';s.doneAt=now();commit();return}
+ s.note='Sending…';save();
  try{
   let r;
   if(s.ch==='whatsapp'){

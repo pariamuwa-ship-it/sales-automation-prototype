@@ -36,9 +36,10 @@ srv.stdout.on('data', (d) => String(d).split('\n').filter((x) => x.startsWith('O
   const pet = await lead('Pet shop', 'AIQR', 'yes', /AIQR · Pet shop \(pets\.mp4\)/); assert.match(pet.body.video_url, /api\/video/); assert.match(pet.body.var_3, /^Pet shop walon/); assert.deepEqual([a, s, pet].map((x) => x.body.business_type), ['Clothing shop', 'Salon', 'Pet shop']);
   assert.match((await lead('gym', 'AIQR', '', /Any business \(any\.mp4\)/)).body.video_url, /api\/video/);
   const none = await lead('clothing', 'SEO', 'yes', /no video for SEO yet/); assert.equal(none, undefined, 'no video = no welcome');
-  // Day 1 follows the video, once, one step later (Send next step now)
+  // the welcome replaces WhatsApp Day 1: pressing "Send next step now" goes on to the next step (the AI call), not to Day 1
   assert.equal(out.filter((o) => o.body.phone === "919876500001").length, 1); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); await p.getByText('Test 1', { exact: true }).first().click(); await p.click('[data-act="skip"]');
-  for (let i = 0; i < 200 && !out.some((o) => o.body.phone === '919876500001' && o.body.template_name === 'booking_service'); i++) await p.waitForTimeout(100);
-  assert.deepEqual(out.filter((o) => o.body.phone === '919876500001').map((o) => o.body.template_name), ['service_update', 'booking_service']);
+  await p.waitForTimeout(3000);
+  assert.deepEqual(out.filter((o) => o.body.phone === '919876500001').map((o) => o.body.template_name || o.body.channel), ['service_update'], 'no Day 1 WhatsApp after the welcome');
+  const d1 = await p.evaluate(() => { window.dispatchEvent(new Event('beforeunload')); const l = JSON.parse(localStorage.getItem('amuwa_sales_proto_v1')).leads.find((x) => x.name === 'Test 1'); return l.steps.find((x) => x.ch === 'whatsapp' && x.day === 1).status; }); assert.equal(d1, 'skipped');
   assert.deepEqual(errors, []); await b.close(); srv.kill(); console.log('video welcome checks passed', dir);
 })().catch((e) => { console.error(e); srv.kill(); process.exit(1); });
