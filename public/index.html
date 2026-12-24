@@ -201,6 +201,12 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
  <div class="dlg-f"><span class="grow"></span><button class="btn" id="cfNo">Cancel</button><button class="btn primary" id="cfYes">Yes</button></div>
 </div></dialog>
 
+<dialog class="modal" id="dlgTab" aria-labelledby="tabT"><div class="dlg">
+ <div class="dlg-h"><div class="t"><h2 id="tabT">Already open in another tab</h2></div></div>
+ <div class="dlg-b"><p style="margin:0">The flow runs in the other tab, so every message goes out only once. Close the other tab and this one takes over by itself, or use this tab now.</p></div>
+ <div class="dlg-f"><span class="grow"></span><button type="button" class="btn primary" id="tabUse">Use this tab</button></div>
+</div></dialog>
+
 <script src="icons.js"></script>
 <script>
 {
@@ -269,7 +275,9 @@ function blank(){return{v:1,engMail:1,leads:[],events:[],cards:{},tl:JSON.parse(
  {id:'b1',name:'Batch 01 · Dec',kind:'monthly',start:now()-86400000*3,triggered:true},
  {id:'drip',name:'Leads added by hand',kind:'drip',start:now()-86400000*20,triggered:true},
  {id:'web',name:'Web app leads · engagement',kind:'drip',start:now()-86400000*20,triggered:true}]}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+/* Only one tab of this browser runs the flow: two would send every message twice and save over each other. tabOn = this tab is the one. */
+let tabOn=!navigator.locks,tabLeaving=false;
+function save(){if(!tabOn)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const x=JSON.parse(r);if(x&&x.v===1)return x}}catch(e){}return null}
 
 function ev(kind,text,lead,t,ch){S.events.push({id:uid(),at:t??now(),kind,text,lead:lead?.id||null,ch:ch||kind});if(S.events.length>400)S.events.splice(0,S.events.length-400);if(live&&['whatsapp','ai_call','email','reply','stage','closed','lead'].includes(kind))toast(text,ch||kind)}
@@ -1144,7 +1152,7 @@ document.querySelectorAll('.x').forEach(b=>{if(!b.innerHTML.trim())b.innerHTML=i
 document.querySelectorAll('[data-ic]').forEach(s=>s.innerHTML=(window.ICONS||{})[s.dataset.ic]||'');
 $('bandIc').innerHTML=(window.ICONS||{}).info||'';
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-document.querySelectorAll('dialog.modal,dialog.drawer').forEach(d=>d.addEventListener('click',e=>{if(e.target===d&&d.id!=='dlgConfirm'&&d.id!=='dlgPw')d.close()}));
+document.querySelectorAll('dialog.modal,dialog.drawer').forEach(d=>d.addEventListener('click',e=>{if(e.target===d&&d.id!=='dlgConfirm'&&d.id!=='dlgPw'&&d.id!=='dlgTab')d.close()}));
 $('dlgLead').addEventListener('close',()=>{sel=null});
 $('wzNext').onclick=()=>{if(wzCheck()){wz++;wzShow()}};
 $('wzBack').onclick=()=>{wz--;wzShow()};
@@ -1265,6 +1273,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();PW=$('pwIn').value;try{localStora
 window.addEventListener('beforeunload',save);
 /* replies from the WhatsApp panel: /api/reply keeps them, the page picks them up and moves the lead */
 async function pollReplies(){
+ if(!tabOn||tabLeaving)return;
  if(SERVER!=='ok'||!REAL._info||!REAL._info.replies)return;
  let j;try{j=await api('replies')}catch(e){return}
  if(!j||!j.ok)return;
@@ -1372,8 +1381,29 @@ function busyNow(){const a=document.activeElement;return askBusy||S.leads.some(l
 async function verCheck(){const v=await verNow();if(v===null||!v.replace(/\|/g,''))return;if(verSeen===null){verSeen=v;return}
  if(v!==verSeen){if(!busyNow()){save();location.reload()}else if(!verPending){verPending=true;toast('A new version is ready. It loads when you close the open window.','system')}}}
 setInterval(()=>{verCheck().then(()=>{if(verPending&&!busyNow()){save();location.reload()}})},30000);verCheck();
-show();refresh();loadStatus();
-let ticks=0;setInterval(()=>{S.lastTick=now();if(++ticks%10===0)save();if(tick())commit();document.querySelectorAll('[data-due]').forEach(e=>e.textContent=cd(+e.dataset.due))},1000);
+show();refresh();
+const TAB='amuwa_sales_proto_tab',tabTalk=window.BroadcastChannel?new BroadcastChannel(TAB):null;
+let tabFree=()=>{};
+/* holds the lock until this tab closes, hands over (tabFree) or another tab takes it by force */
+function tabHold(o){return new Promise((ok,no)=>{navigator.locks.request(TAB,o,k=>{if(!k){ok(false);return}ok(true);return new Promise(r=>{tabFree=r})}).catch(e=>{if(tabOn)tabStop();no(e)})})}
+function tabStop(){tabOn=false;document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('tabUse').disabled=false;$('tabUse').textContent='Use this tab';$('dlgTab').showModal();
+ /* the other tab was closed: free at two looks in a row (a tab that only reloads is back by then) */
+ let free=0;const w=setInterval(async()=>{const q=await navigator.locks.query();if(q.held.some(x=>x.name===TAB)||q.pending.some(x=>x.name===TAB)){free=0;return}if(++free>1){clearInterval(w);location.reload()}},2000)}
+$('dlgTab').addEventListener('cancel',e=>e.preventDefault());$('dlgTab').addEventListener('close',()=>{if(!tabOn)$('dlgTab').showModal()});
+$('tabUse').onclick=async()=>{const b=$('tabUse');b.disabled=true;b.textContent='Moving here…';if(tabTalk)tabTalk.postMessage('take');
+ /* the other tab finishes the message it is sending, saves, and lets go; one that does not answer is overruled */
+ const stop=new AbortController(),t=setTimeout(()=>stop.abort(),20000);
+ try{await tabHold({signal:stop.signal})}catch(e){await tabHold({steal:true}).catch(()=>{})}
+ clearTimeout(t);location.reload()};
+if(tabTalk)tabTalk.onmessage=async e=>{if(e.data!=='take'||!tabOn||tabLeaving)return;tabLeaving=true;
+ for(let i=0;i<30&&S.leads.some(l=>l.steps.some(x=>x.status==='sending'));i++)await new Promise(r=>setTimeout(r,500));
+ save();tabStop();tabFree();tabLeaving=false};
+(async()=>{
+ if(!tabOn){let ok=false;try{ok=await tabHold({ifAvailable:true})}catch(e){}
+  if(!ok){tabStop();return}
+  tabOn=true;save()}
+ loadStatus()})();
+let ticks=0;setInterval(()=>{if(!tabOn||tabLeaving)return;S.lastTick=now();if(++ticks%10===0)save();if(tick())commit();document.querySelectorAll('[data-due]').forEach(e=>e.textContent=cd(+e.dataset.due))},1000);
 }
 </script>
 </body>
