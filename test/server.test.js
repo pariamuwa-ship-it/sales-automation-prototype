@@ -106,6 +106,11 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   assert.equal((await run(repliesOut, { method: "GET", pw: "bad" })).code, 401);
   const got = (await run(repliesOut, { method: "GET" })).body.replies;
   assert.deepEqual(got.map((x) => x.kind), ["yes", "no", "automated", "stop", "unclear"], "replies read like the main app, oldest first");
+  // any button the lead taps means interested (the welcome template has "Check now"); No and Stop buttons are still No and Stop; typed words are read as before
+  const { classifyReply } = require("../api/_classify");
+  for (const b of ["Check now", "Know more", "Explore offer", "Yes"]) assert.equal(classifyReply(b, true), "yes", b + " (button)");
+  assert.equal(classifyReply("No", true), "no"); assert.equal(classifyReply("Not interested", true), "no"); assert.equal(classifyReply("STOP", true), "stop");
+  assert.equal(classifyReply("check now", false), "unclear", "typed words are not a button");
   assert.ok(got.every((x) => x.phone === "9876543210"), "phone kept as 10 digits");
   assert.equal((await run(status)).body.replies, true);
   // Pictures: the AI draws an SVG, the app makes a PNG and keeps it; the picture is public by its random code and is used in WhatsApp and email.

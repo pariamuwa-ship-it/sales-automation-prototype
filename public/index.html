@@ -509,6 +509,7 @@ async function realSend(l,s,c){
  /* a Yes or STOP may have arrived since the last check (the page asks every 10 seconds, and after the page was closed it sends before it has asked): look once more, right before sending */
  await Promise.race([pollReplies(),new Promise(r=>setTimeout(r,5000))]);
  if(!S.leads.includes(l)||l.stage!==s.stage||l.stage==='closed'||l.consent==='out'||l.onboarded){s.status='cancelled';s.note='Not sent: they replied first';s.doneAt=now();commit();return}
+ if(l.eng==='review'){s.status='held';s.note='Waiting: their reply needs review';commit();return}
  s.note='Sending…';save();
  try{
   let r;

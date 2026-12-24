@@ -25,7 +25,8 @@ function classifyReply(message, isButton) {
   if (has(P.optOut, t)) return "stop";
   if (isButton && has(P.buttonRefusal, t)) return "no";
   if (t.length <= 50 && !String(message).includes("?") && !has(P.interestOther, t) && has(P.typedRefusal, t)) return "no";
-  if (isButton && has(P.buttonPositive, t)) return "yes";
+  // owner, 24 Dec: any button the lead taps (Check now, Know more, Register now, ...) means interested; only No / Stop buttons are different
+  if (isButton) return "yes";
   if (t.length <= 60 && !has(P.link, t) && !has(P.negation, t) && has(P.positiveText, t)) return "yes";
   return "unclear";
 }
