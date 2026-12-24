@@ -70,11 +70,15 @@ async function email(req, b) {
   if (saved !== "OK") return { ok: false, error: "The unsubscribe link could not be saved, so the email was not sent" };
   const site = L.originOf(req), unsub = `${site}/api/unsub?id=${b.mail}`;
   const { html, text } = M.layout(mail, { picture: mail.image ? L.imageUrl(req, mail.image) : `${site}/api/email-picture?id=${b.mail}`, link: L.webAppLink(b.lead.id), unsub });
-  const r = await post("https://api.resend.com/emails", { authorization: `Bearer ${key}`, "Idempotency-Key": String(b.key || "").slice(0, 200) },
+  const go = () => post("https://api.resend.com/emails", { authorization: `Bearer ${key}`, "Idempotency-Key": String(b.key || "").slice(0, 200) },
     { from, to: [to], subject: mail.subject, html, text, headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
+  let r = await go();
+  // Busy for a moment (too many at once, or a fault at Resend): twice more. The same key means it can never arrive twice.
+  for (const ms of [1200, 2500]) { if (r.status < 500 && !(r.status === 429 && !/quota/i.test(r.text))) break; await new Promise((x) => setTimeout(x, ms)); r = await go(); }
+  if (r.status === 409) return { ok: false, error: "This email already reached Resend earlier, so it was not sent a second time" };
   if (r.status < 200 || r.status >= 300) {
     let why = ""; try { why = JSON.parse(r.text).message || ""; } catch { /* not JSON */ }
-    return { ok: false, error: L.clean(why || r.text) || `Resend answered ${r.status}` };
+    return { ok: false, refused: r.status < 500, error: L.clean(why || r.text) || `Resend answered ${r.status}` };
   }
   let id = null; try { id = JSON.parse(r.text).id; } catch { /* not JSON */ }
   return { ok: true, ref: id };

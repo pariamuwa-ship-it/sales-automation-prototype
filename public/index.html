@@ -391,7 +391,7 @@ function newMail(){for(const c of Object.values(S.cards))if(c.ch==='email'&&c.ow
 const OLD_LINK=['Web app link','Shukriya {name} ji! Aapka personal link taiyaar hai.','2 minute mein dekhiye {business} online kaise dikh raha hai.','Link: amuwa.com/app?lead={id}'];
 function newLink(){const w=WA.conversation[1];for(const c of [S.cards.whatsapp_conversation_1,...Object.values(S.lib||{}).map(z=>z.cards.conversation_1)])if(c&&c.parts&&c.parts.join('|')===OLD_LINK.slice(1).join('|')){c.title=w[0];c.parts=w.slice(1)}}
 function init(){S=load();if(!S){S=blank();ensureCards();seed();live=false;tick()}
- else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){if(s.status==='sending'){s.status='failed';s.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}S.leads.forEach(splitWelcome)}
+ else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){/* an email is safe to send again within a day: Resend never sends the same key twice */if(s.status==='sending'&&(s.writing||(s.ch==='email'&&s.mail&&t-(s.sentAt||0)<72e6))){delete s.writing;s.status='waiting';s.note='';s.dueAt=t}else if(s.status==='sending'){s.status='failed';s.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}S.leads.forEach(splitWelcome)}
  S.lastTick=now();S.lib=S.lib||{};newLink();newMail();for(const l of S.leads)if(!l.demo&&l.source!=='manual'&&/@example\.com$/i.test(l.email))l.demo=true;ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
 
 
@@ -453,14 +453,17 @@ function vidNote(){const src=$('aSrc').value,k=vidFor({source:src,aware:$('aAwar
 /* One email for one lead: the server writes it (or uses the standard words), draws its picture and keeps it, so what is shown is exactly what goes. */
 const mailPic=m=>m.image?`api/image?id=${m.image}`:`api/email-picture?id=${m.id}`;
 const nextMail=l=>l.stage!=='closed'&&!l.onboarded&&l.steps.filter(s=>s.ch==='email'&&['waiting','held','failed'].includes(s.status)).sort((a,b)=>a.dueAt-b.dueAt)[0];
+/* what the email was made from: when any of it changes, a new one is written */
+const mailSig=(l,c)=>JSON.stringify([l.name,l.business,l.city,l.industry,l.industryOther,l.category,l.service,c&&c.own?[c.subject,c.body,c.img]:0]);
 async function writeMail(l,s,c){
+ const sig=mailSig(l,c);
  const days=Object.keys(S.tl[s.stage]).map(Number).filter(d=>S.tl[s.stage][d].includes('email')).sort((a,b)=>a-b);
  const role=s.day===days[0]?'hello':s.day===days[days.length-1]?'last':s.stage==='awareness'&&s.day===11?'after_call':'middle';
  const r=await api('email',{lead:{name:l.name,business:l.business,city:l.city,industry:libIndustryOf(l),industryOther:l.industryOther,category:l.category,service:l.service},role,guide:S.guide||'',
   services:S.services.filter(x=>!x.hidden).map(x=>x.n),earlier:l.steps.filter(x=>x!==s&&x.mail&&x.status==='sent').flatMap(x=>[x.mail.subject,x.mail.headline]),
   own:c&&c.own?{subject:fill(c.subject,l),body:fill(c.body,l),image:c.img||''}:null});
  if(!r.ok)throw new Error(r.error||'The email could not be written');
- return{id:r.id,subject:r.subject,headline:r.headline,note:r.note,image:r.image,by:r.by,why:r.why}}
+ return{sig,id:r.id,subject:r.subject,headline:r.headline,note:r.note,image:r.image,by:r.by,why:r.why}}
 /* Shows the next email of a lead before it goes. It is the very email that is sent, unless it is written again. */
 let mailBusy=false;
 async function showMail(l,again){
@@ -469,13 +472,14 @@ async function showMail(l,again){
  if(!$('dlgMail').open)$('dlgMail').showModal();
  if(SERVER!=='ok'){b.innerHTML='<p class="hint" style="margin:0">Enter the password first (Campaign plan &gt; Change password).</p>';$('mAgain').hidden=true;return}
  $('mAgain').hidden=!!(c&&c.own);
- if(!s.mail||again||(c&&c.own)){
+ if(!s.mail||again||s.mail.sig!==mailSig(l,c)){
   mailBusy=true;$('mAgain').disabled=true;b.innerHTML='<p role="status" style="margin:0">Writing the email… about 10 seconds</p>';
   try{const m=await writeMail(l,s,c);if(!['waiting','held','failed'].includes(s.status)){b.innerHTML='<p style="margin:0">This email has just been sent. Open “What they received” in the lead to see it.</p>';return}s.mail=m;save()}
   catch(e){b.innerHTML=`<p style="margin:0;color:var(--bad)">${esc(e.message||'The email could not be written')}</p>`;return}
   finally{mailBusy=false;$('mAgain').disabled=false}}
  const m=s.mail;b.innerHTML=`<p style="margin:0"><span class="hint">Subject</span><br><b>${esc(m.subject)}</b></p><img src="${mailPic(m)}" alt="The picture in this email" style="width:100%;aspect-ratio:3/2;object-fit:contain;border-radius:10px;background:var(--surface-2)">${m.note?`<p style="margin:0;white-space:pre-line">${esc(m.note)}</p>`:''}<p class="hint" style="margin:0">${m.by==='ai'?'Written by the AI for this lead.':m.by==='team'?'Your own words from Content plan.':`Standard words, because ${esc(m.why)}.`} A click on the picture or the button opens the web app. The email also has an Unsubscribe link.</p>`}
 $('mAgain').onclick=()=>{const l=S.leads.find(x=>x.id===sel);if(l)showMail(l,true)};
+let leaving=false;addEventListener('pagehide',()=>{leaving=true});addEventListener('pageshow',()=>{leaving=false});
 async function realSend(l,s,c){
  const key=`${l.id}:${s.id}`,lead={id:l.id,name:l.name,phone:digits(l.phone),cc:ccOf(l),business:l.business,type:bizType(l),email:l.email};
  s.status='sending';s.note='Sending…';s.sentAt=now();save();
@@ -491,8 +495,14 @@ async function realSend(l,s,c){
    else r=await api('send',{channel:'whatsapp',lead,key,image:c.img||'',stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
   else if(s.ch==='ai_call')r=await api('send',{channel:'ai_call',lead,key,stage:s.stage,day:s.day});
   else{if(!l.email){s.status='skipped';s.note='No email address';s.doneAt=now();commit();return}
-   if(!s.mail){s.note='Writing the email…';commit();s.mail=await writeMail(l,s,c);s.note='Sending…';save()}
-   r=await api('send',{channel:'email',lead,key,mail:s.mail.id});
+   if(!s.mail||s.mail.sig!==mailSig(l,c)){s.writing=true;s.note='Writing the email…';commit();s.mail=await writeMail(l,s,c);
+    /* writing takes some seconds: the lead may have answered, or someone pressed Pause or Stop, in the meantime */
+    const still=S.leads.includes(l)&&l.stage===s.stage&&l.consent!=='out'&&!l.onboarded&&!s.stop;delete s.writing;
+    if(!still){s.status='cancelled';s.note='Not sent: the lead moved on while it was being written';s.doneAt=now();commit();return}
+    if(S.mode==='off'){s.status='waiting';s.note='';s.dueAt=now();commit();return}
+    s.note='Sending…';save()}
+   r=await api('send',{channel:'email',lead,key:key+(s.turn?':'+s.turn:''),mail:s.mail.id});
+   if(r.refused)s.turn=(s.turn||0)+1;
    if(r.rewrite)delete s.mail;
    if(r.skipped){const t=now();s.status='skipped';s.note=r.reason;s.doneAt=t;l.mailOff=true;hist(l,`${stepName(s)} not sent: ${r.reason}`,t);commit();return}}
   const t=now();
@@ -508,7 +518,8 @@ async function realSend(l,s,c){
    l.msgs.push({me:true,at:t,ch:'email',title:`Email · ${s.mail.subject}`,text:s.mail.note,pic:mailPic(s.mail)});ev('email',`Email “${s.mail.subject}” sent to ${l.name}`,l,t,'email')}
   hist(l,`${stepName(s)}: ${s.note}`,t);scriptAfter(l,s,t)
  }catch(e){
-  const t=now();s.status='failed';s.doneAt=t;s.note=String(e&&e.message||'Not sent').slice(0,200);
+  if(leaving)return; /* the browser cut the connection because the page closed: init() sorts this step out next time */
+  delete s.writing;const t=now();s.status='failed';s.doneAt=t;s.note=String(e&&e.message||'Not sent').slice(0,200);
   hist(l,`${stepName(s)} failed: ${s.note}`,t);ev('held',`${s.day===0?'Welcome':CHL[s.ch]} to ${l.name} failed: ${s.note}`,l,t,'close')}
  live=true;commit()}
 
@@ -916,7 +927,7 @@ function viewCampaigns(){
  $('ivSel').onchange=e=>{S.stepMs=+e.target.value;ev('system',`Time between steps set to ${ivLabel()}`);commit()};
  $('bMode').onclick=()=>{const t=now();if(S.mode==='off'){const gap=t-S.pausedAt;for(const l of S.leads)for(const s of l.steps)if(s.status==='waiting')s.dueAt+=gap;S.mode='live';ev('system','Sending resumed')}else{S.mode='off';S.pausedAt=t;ev('system','Sending paused')}commit()};
  $('bRun').onclick=()=>{const t=now();let n=0;for(const l of S.leads){const s=nextStep(l);if(s&&s.status==='waiting'){const gap=s.dueAt-t;if(gap>0){for(const x of l.steps)if(x.status==='waiting')x.dueAt-=gap;n++}}}toast(n?`Brought forward the next step of ${n} leads`:'Nothing was waiting','system');commit()};
- $('bStop').onclick=()=>confirmBox('Stop everything?','Every waiting message, call and email is cancelled for every lead. Leads stay where they are.',()=>{const t=now();for(const l of S.leads)cancelWaiting(l,t,'Stopped by a person',false);ev('system','Stop everything: all waiting steps cancelled');commit()});
+ $('bStop').onclick=()=>confirmBox('Stop everything?','Every waiting message, call and email is cancelled for every lead. Leads stay where they are.',()=>{const t=now();for(const l of S.leads){for(const x of l.steps)if(x.writing)x.stop=true;cancelWaiting(l,t,'Stopped by a person',false)}ev('system','Stop everything: all waiting steps cancelled');commit()});
  $('view').querySelectorAll('[data-trig]').forEach(b=>b.onclick=()=>{const bt=S.batches.find(x=>x.id===b.dataset.trig);const ls=S.leads.filter(l=>l.batch===bt.id&&!l.steps.length&&l.consent==='in');confirmBox(`Trigger ${bt.name}?`,`${ls.length} people start ${SL[bt.startStage||'awareness']} now: ${bt.startStage&&bt.startStage!=='awareness'?'WhatsApp at once':'the welcome at once, then WhatsApp Day 1'}, then the AI call and the email, ${ivLabel()} apart.${realList().length?' Real messages go to these numbers.':''}`,()=>{const t=now();bt.triggered=true;bt.start=t;ls.forEach(l=>{if(bt.startStage&&bt.startStage!=='awareness'){l.eng='engaged';startStage(l,bt.startStage,t)}else startStage(l,'awareness',t,{welcome:true})});ev('system',`${bt.name} triggered: ${ls.length} leads started`);commit()})})}
 
 /* timeline */

@@ -59,6 +59,12 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   await run(send, { body: { channel: "email", lead, key: "k3", mail: own.id } }); c = calls.pop(); assert.ok(c.body.html.includes("Shubh Diwali!") && c.body.text.includes("Shubh Diwali!"));
   r = await run(send, { body: { channel: "email", lead, subject: "old page", body: "x" } }); assert.equal(r.body.ok, false); assert.equal(r.body.rewrite, true); assert.equal(calls.length, 0);
   assert.equal((await run(send, { body: { channel: "email", lead: { ...lead, email: "a@b.co,c@d.co" }, mail: em.id } })).body.ok, false, "one address only");
+  // Busy for a moment: tried again with the same key. A used-up daily limit or a refusal: not tried again. Never twice.
+  let left = 1; reply = (u) => (/resend/.test(u) && left-- > 0 ? { status: 429, body: { name: "rate_limit_exceeded", message: "Too many requests" } } : { status: 200, body: { id: "em2" } }); calls.length = 0;
+  r = await run(send, { body: { channel: "email", lead, key: "k6", mail: em.id } }); assert.equal(r.body.ok, true); assert.deepEqual(calls.map((x) => x.headers["Idempotency-Key"]), ["k6", "k6"]);
+  for (const [st, body, want] of [[429, { name: "daily_quota_exceeded", message: "You have reached your daily email sending quota." }, /daily/], [403, { message: "The domain is not verified" }, /not verified/], [409, { message: "x" }, /not sent a second time/]]) {
+    calls.length = 0; reply = () => ({ status: st, body }); r = await run(send, { body: { channel: "email", lead, key: "k7", mail: em.id } }); assert.equal(r.body.ok, false); assert.match(r.body.error, want); assert.equal(calls.length, 1); }
+  say = GOODMAIL; left = 1; reply = (u) => (/anthropic/.test(u) && left-- > 0 ? { status: 529, body: { error: { message: "Overloaded" } } } : ai()); assert.equal((await compose()).body.by, "ai", "the AI was busy once: asked again"); calls.length = 0; reply = () => ({ status: 200, body: { id: "em1" } });
   // Opening the link only asks; the button (or the mail app's one click) unsubscribes, whatever capitals the address has
   assert.equal((await page(unsub, "GET", { id: "0".repeat(24) })).code, 404); assert.match((await page(unsub, "GET", { id: em.id })).body, /Yes, unsubscribe me/);
   r = await run(send, { body: { channel: "email", lead, key: "k4", mail: em.id } }); assert.equal(calls.length, 1, "opening the link changed nothing"); calls.length = 0;
