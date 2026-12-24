@@ -20,7 +20,7 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   let r = await run(send, { body: { channel: "whatsapp", lead, key: "k1", stage: "awareness", day: 1, parts: ["one", "two", "three"] } });
   assert.equal(r.body.ok, true); const wa = calls.pop().body;
   assert.equal(wa.template_name, "booking_service"); assert.equal(wa.phone, "919876543210"); assert.equal(wa.var_1, "Asha Rao"); assert.deepEqual([wa.var_2, wa.var_3, wa.var_4], ["one", "two", "three"]);
-  assert.equal(wa.image_url, "https://app.example/header.png"); assert.equal(wa.contract_version, 1); assert.equal(wa.idempotency_key, "k1");
+  assert.equal(wa.image_url, "https://app.example/amuwa-banner.png"); assert.equal(wa.contract_version, 1); assert.equal(wa.idempotency_key, "k1");
   r = await run(send, { body: { channel: "whatsapp", lead, parts: ["one", "", "three"] } }); assert.equal(r.body.ok, false, "needs all 3 parts"); assert.equal(calls.length, 0);
 
   r = await run(send, { body: { channel: "welcome", lead } }); assert.equal(r.body.ok, true); assert.equal(calls.pop().body.phone, "919876543210");
@@ -54,7 +54,7 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   r = await run(send, { body: { channel: "email", lead, key: "k2", mail: em.id } }); assert.equal(r.body.ok, true);
   c = calls.pop(); assert.equal(c.headers.authorization, "Bearer rk"); assert.equal(c.headers["Idempotency-Key"], "k2"); assert.deepEqual(c.body.to, ["asha@example.com"]); assert.equal(c.body.subject, em.subject);
   assert.ok(c.body.html.includes("lead=L1") && c.body.html.includes(`https://app.example/api/email-picture?id=${em.id}`) && c.body.html.includes("Aapki dukaan, phone par"));
-  assert.ok(!/One clickable picture|header\.png|STOP|test message|prototype/i.test(c.body.html + c.body.text), "nothing meant for the team is in the email");
+  assert.ok(!/One clickable picture|header\.png|amuwa-banner|STOP|test message|prototype/i.test(c.body.html + c.body.text), "nothing meant for the team is in the email");
   assert.equal(c.body.headers["List-Unsubscribe"], `<https://app.example/api/unsub?id=${em.id}>`); assert.ok(c.body.html.includes(`/api/unsub?id=${em.id}`));
   await run(send, { body: { channel: "email", lead, key: "k3", mail: own.id } }); c = calls.pop(); assert.ok(c.body.html.includes("Shubh Diwali!") && c.body.text.includes("Shubh Diwali!"));
   r = await run(send, { body: { channel: "email", lead, subject: "old page", body: "x" } }); assert.equal(r.body.ok, false); assert.equal(r.body.rewrite, true); assert.equal(calls.length, 0);

@@ -71,7 +71,7 @@ function readPanelAnswer(status, text) {
 }
 
 const originOf = (req) => `https://${req.headers["x-forwarded-host"] || req.headers.host}`;
-const imageUrl = (req, id) => (id && /^[a-f0-9]{16,40}$/.test(String(id)) ? `${originOf(req)}/api/image?id=${id}` : env("IMAGE_URL") || `${originOf(req)}/header.png`);
+const imageUrl = (req, id) => (id && /^[a-f0-9]{16,40}$/.test(String(id)) ? `${originOf(req)}/api/image?id=${id}` : env("IMAGE_URL") || `${originOf(req)}/amuwa-banner.png`);
 const videoUrl = (req, id) => (/^[a-f0-9]{24}$/.test(String(id || "")) ? `${originOf(req)}/api/video?id=${id}&name=video.mp4` : "");
 const webAppLink = (id) => `${env("WEB_APP_URL") || "https://customer-qualification.pages.dev/"}${(env("WEB_APP_URL") || "https://customer-qualification.pages.dev/").includes("?") ? "&" : "?"}lead=${encodeURIComponent(id)}`;
 

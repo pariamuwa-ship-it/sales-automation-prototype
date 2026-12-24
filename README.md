@@ -44,6 +44,14 @@ When someone taps **Yes** on a message, the lead moves to the next stage and the
 3. In the WhatsApp panel add `https://<this app>/api/reply?key=<REPLY_SECRET>` as an **extra** place replies are sent. Keep the main app's address as it is.
 Replies are kept for 24 hours and only apply to leads added in this prototype. Sample leads are never touched.
 
+## Before you show it to a customer
+1. Press **Reset demo data** (left bar), so the sample leads start fresh: they finish their flow in about 25 minutes.
+2. Choose **Sample mode** in the password window to show everything without sending, or enter the password to send real messages to your own number.
+3. For the video welcome, add at least the **AIQR / Any business** video in Content plan > Videos in the browser you will use.
+4. Campaign plan > Time between steps: **30 seconds** shows the whole flow in a few minutes.
+
+The sample leads, "Simulate a new lead" and the example list in Upload CSV use made-up numbers and are never really messaged. Check: `node test/demo-ready.js`.
+
 ## Emails: one for each lead
 Every email is made for the lead who gets it: **one picture** about the service they need, for their kind of business and with their business name on it, a button to the web app with their code, and an **Unsubscribe** link. No service and no kind of business saved: they get the picture with all the services.
 - The AI writes the words (Hinglish). Only the kind of business, the kind of seller and the service are sent to it, never a name, number or address. Prices, numbers, free offers, guarantees, made-up facts and "our call" are refused; then, or when the AI cannot answer, checked standard words about the service are used and the lead's Flow says why.
@@ -60,7 +68,7 @@ In Content plan, open a WhatsApp or Email card and use **Picture > Make image**.
 `npm test` checks the server (password, test list, the exact messages sent). Locally: `node dev-server.js`.
 
 ## Files
-`public/index.html` is the whole page. `api/send.js` sends one WhatsApp message, call or email. `api/write.js` writes a card with Claude. `api/status.js` tells the page which channels are connected. `public/header.png` is the standard picture used in WhatsApp.
+`public/index.html` is the whole page. `api/send.js` sends one WhatsApp message, call or email. `api/write.js` writes a card with Claude. `api/status.js` tells the page which channels are connected. `public/amuwa-banner.png` is the standard picture used in WhatsApp.
 
 ## Look and feel
 Stage names follow the main app: Awareness, Engagement, Qualification (Win and Lost on the Report page). Leads > Report counts the leads in this browser by stage, by days, by product or by lead source.

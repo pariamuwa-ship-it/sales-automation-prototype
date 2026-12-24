@@ -105,3 +105,10 @@ button.sv-none:hover:not(:disabled) span { color: var(--brand); font-weight: 600
 .sv-has b { color: color-mix(in srgb, #15803d 72%, var(--ink)); font-size: 13.5px; font-weight: 700; }
 .sv-has span { font-size: 11.5px; }
 @media (max-width: 600px) { .sv-table thead th, .sv-table tbody th { font-size: 13px; } }
+
+/* Message library: long names of a business wrap instead of running under the boxes */
+.pg-table th[scope="row"] { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+/* the number of new replies must be readable in the dark look too */
+.nav a:not([aria-current="page"]) .nav-badge { background: #fff; color: #10183f; }
+input[type="file"] { font: inherit; font-size: 13.5px; max-width: 100%; }
+input[type="file"]::file-selector-button { font: inherit; font-weight: 600; padding: 7px 12px; margin-right: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
