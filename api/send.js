@@ -1,4 +1,5 @@
 const L = require("./_lib");
+const M = require("../lib/email/mail");
 
 const post = async (url, headers, body) => {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
@@ -52,20 +53,25 @@ async function aiCall(b) {
   return { ok: true, script: early ? "questions" : "usual" };
 }
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-// Email = the subject and one clickable picture (as in the main app), plus a short note so it is not an empty mail.
+// Sends an email that api/email.js wrote (b.mail is its code), exactly as it was shown. Nobody who unsubscribed gets one.
 async function email(req, b) {
   const key = L.env("RESEND_API_KEY"), rawFrom = L.env("EMAIL_FROM_ADDRESS"), from = L.fromAddress(rawFrom);
   if (!key || !rawFrom) return { ok: false, error: "The email service is not set up" };
   if (!from) return { ok: false, error: "The sender address (EMAIL_FROM_ADDRESS in Vercel) is not a valid email. Use hello@yourdomain.com or Name <hello@yourdomain.com>" };
   const to = String(b.lead.email || "").trim();
-  if (!/^\S+@\S+\.\S+$/.test(to)) return { ok: false, error: "This lead has no valid email address" };
-  const link = L.webAppLink(b.lead.id);
-  const subject = String(b.subject || "").slice(0, 200);
-  const html = `<div style="max-width:600px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#241A12"><a href="${esc(link)}"><img src="${esc(L.imageUrl(req, b.image))}" alt="${esc(subject)}" style="width:100%;border:0;display:block"></a><p style="font-size:15px;line-height:1.5">${esc(String(b.body || ""))}</p><p style="font-size:12px;color:#75685B">This is a test message from the Sales automation prototype. Reply with STOP and you will not get more.</p></div>`;
-  const text = `${subject}\n\n${b.body || ""}\n\n${link}\n\nTest message. Reply with STOP to stop.`;
-  const r = await post("https://api.resend.com/emails", { authorization: `Bearer ${key}`, "Idempotency-Key": String(b.key || "").slice(0, 200) }, { from, to: [to], subject, html, text });
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) return { ok: false, error: "This lead has no valid email address" };
+  if (!M.hasStore()) return { ok: false, error: M.NO_STORE };
+  const mail = await M.load(b.mail);
+  if (!mail) return { ok: false, rewrite: true, error: "This email is not in the store any more. Press Try again and a new one is written (reload the page first if it was open for long)" };
+  const who = M.hash(to);
+  // The address code is saved first, so the unsubscribe link works the moment the email arrives.
+  const [gone, saved] = await L.redis([["EXISTS", M.unsubKey(who)], ["SET", "proto:mailto:" + b.mail, who, "EX", String(M.KEEP)]]);
+  if (gone) return { ok: true, skipped: true, reason: "They unsubscribed from emails" };
+  if (saved !== "OK") return { ok: false, error: "The unsubscribe link could not be saved, so the email was not sent" };
+  const site = L.originOf(req), unsub = `${site}/api/unsub?id=${b.mail}`;
+  const { html, text } = M.layout(mail, { picture: mail.image ? L.imageUrl(req, mail.image) : `${site}/api/email-picture?id=${b.mail}`, link: L.webAppLink(b.lead.id), unsub });
+  const r = await post("https://api.resend.com/emails", { authorization: `Bearer ${key}`, "Idempotency-Key": String(b.key || "").slice(0, 200) },
+    { from, to: [to], subject: mail.subject, html, text, headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
   if (r.status < 200 || r.status >= 300) {
     let why = ""; try { why = JSON.parse(r.text).message || ""; } catch { /* not JSON */ }
     return { ok: false, error: L.clean(why || r.text) || `Resend answered ${r.status}` };

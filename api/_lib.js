@@ -92,4 +92,4 @@ async function claude(key, body, timeoutMs) {
   return { ok: true, status: r.status, message: "", text, stop: (j && j.stop_reason) || "" };
 }
 
-module.exports = { claude, clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, countryCode, fullPhone, allowedNumber, cleanVar, readPanelAnswer, imageUrl, videoUrl, webAppLink, fromAddress };
+module.exports = { claude, clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, countryCode, fullPhone, allowedNumber, cleanVar, readPanelAnswer, originOf, imageUrl, videoUrl, webAppLink, fromAddress };

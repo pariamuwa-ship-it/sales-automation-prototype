@@ -33,9 +33,39 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   reply = () => ({ status: 400, body: { message: "All 1 channel on this SIP number are busy" } });
   r = await run(send, { body: { channel: "ai_call", lead, stage: "awareness", day: 2 } }); assert.equal(r.body.busy, true); calls.length = 0;
 
+  // Emails: written for one lead, kept, drawn, sent as shown, with a working unsubscribe link
+  const email = require("../api/email"), emailPic = require("../api/email-picture"), unsub = require("../api/unsub");
+  const page = async (h, method, query) => { const o = {}; await h({ method, query, headers: {} }, { setHeader(k, v) { o[k] = v; }, status(n) { o.code = n; return this; }, end(x) { o.body = x; } }); return o; };
+  const GOODMAIL = { subject: "{business} ke customers online kya dekhte hain", headline: "Aapki dukaan, phone par", line: "Ek website jahan customers aapka kaam dekh sakein", benefits: ["Products aur services ek jagah", "Ek tap mein contact", "Phone aur laptop par saaf dikhe"] };
+  let say = GOODMAIL; const ai = () => ({ status: 200, body: { content: [{ type: "text", text: JSON.stringify(say) }] } });
+  const elead = { name: "Asha Rao", business: "Rao Bakery", city: "Pune", industry: "food", category: "retailer", service: "AI Website" };
+  const compose = (o = {}) => run(email, { body: { lead: elead, role: "hello", services: ["AI Website", "SEO"], ...o } });
+  assert.equal((await run(email, { pw: "bad", body: { lead: elead } })).code, 401); reply = ai;
+  let em = (await compose()).body; assert.deepEqual([em.ok, em.by, em.subject], [true, "ai", "Rao Bakery ke customers online kya dekhte hain"]);
+  c = calls.pop(); assert.ok(/food business/.test(JSON.stringify(c.body)) && /AI Website/.test(JSON.stringify(c.body))); assert.ok(!/Asha|Rao|Pune|9876/.test(JSON.stringify(c.body)), "no name, business name or city goes to the AI");
+  const ep = await page(emailPic, "GET", { id: em.id }); assert.equal(ep.code, 200); assert.equal(Buffer.from(ep.body).slice(1, 4).toString(), "PNG");
+  assert.equal((await page(emailPic, "GET", { id: "0".repeat(24) })).code, 404); assert.equal((await page(emailPic, "GET", { sample: "1" })).code, 200);
+  for (const [bad, why] of [[{ line: "Sirf 499 mein website, abhi le lijiye" }, "a number"], [{ headline: "Free website lijiye" }, "a free offer"], [{ subject: "Humne aapka business dekha" }, "a false claim"], [{ headline: "Call ke baad agla kadam" }, "a call that may not have happened"], [{ subject: "Pune ke liye website" }, "a city"], [{ benefits: ["ek hi baat"] }, "one benefit"]]) {
+    say = { ...GOODMAIL, ...bad }; calls.length = 0; const x = (await compose()).body; assert.deepEqual([x.ok, x.by, x.headline], [true, "standard", "AI Website"], why); assert.equal(calls.length, 2, "asked once more, then the standard words"); }
+  reply = () => ({ status: 401, body: { error: { message: "invalid x-api-key" } } }); let std = (await compose({ role: "after_call" })).body; assert.deepEqual([std.by, std.subject], ["standard", "Aapke time ke liye shukriya"]); assert.match(std.why, /401/);
+  calls.length = 0; std = (await compose({ lead: { name: "A" } })).body; assert.equal(std.by, "standard"); assert.equal(calls.length, 0, "nothing known: the all-services email, no AI"); assert.equal((await page(emailPic, "GET", { id: std.id })).code, 200);
+  const own = (await compose({ own: { subject: "Diwali wishes, Asha", body: "Shubh Diwali!" } })).body; assert.deepEqual([own.by, own.note], ["team", "Shubh Diwali!"]); assert.equal(calls.length, 0);
   reply = () => ({ status: 200, body: { id: "em1" } });
-  r = await run(send, { body: { channel: "email", lead, key: "k2", subject: "Hi Asha", body: "Words", stage: "awareness", day: 4 } }); assert.equal(r.body.ok, true);
-  c = calls.pop(); assert.equal(c.headers.authorization, "Bearer rk"); assert.deepEqual(c.body.to, ["asha@example.com"]); assert.ok(c.body.html.includes("lead=L1") && c.body.html.includes("header.png") && /STOP/.test(c.body.html));
+  r = await run(send, { body: { channel: "email", lead, key: "k2", mail: em.id } }); assert.equal(r.body.ok, true);
+  c = calls.pop(); assert.equal(c.headers.authorization, "Bearer rk"); assert.equal(c.headers["Idempotency-Key"], "k2"); assert.deepEqual(c.body.to, ["asha@example.com"]); assert.equal(c.body.subject, em.subject);
+  assert.ok(c.body.html.includes("lead=L1") && c.body.html.includes(`https://app.example/api/email-picture?id=${em.id}`) && c.body.html.includes("Aapki dukaan, phone par"));
+  assert.ok(!/One clickable picture|header\.png|STOP|test message|prototype/i.test(c.body.html + c.body.text), "nothing meant for the team is in the email");
+  assert.equal(c.body.headers["List-Unsubscribe"], `<https://app.example/api/unsub?id=${em.id}>`); assert.ok(c.body.html.includes(`/api/unsub?id=${em.id}`));
+  await run(send, { body: { channel: "email", lead, key: "k3", mail: own.id } }); c = calls.pop(); assert.ok(c.body.html.includes("Shubh Diwali!") && c.body.text.includes("Shubh Diwali!"));
+  r = await run(send, { body: { channel: "email", lead, subject: "old page", body: "x" } }); assert.equal(r.body.ok, false); assert.equal(r.body.rewrite, true); assert.equal(calls.length, 0);
+  assert.equal((await run(send, { body: { channel: "email", lead: { ...lead, email: "a@b.co,c@d.co" }, mail: em.id } })).body.ok, false, "one address only");
+  // Opening the link only asks; the button (or the mail app's one click) unsubscribes, whatever capitals the address has
+  assert.equal((await page(unsub, "GET", { id: "0".repeat(24) })).code, 404); assert.match((await page(unsub, "GET", { id: em.id })).body, /Yes, unsubscribe me/);
+  r = await run(send, { body: { channel: "email", lead, key: "k4", mail: em.id } }); assert.equal(calls.length, 1, "opening the link changed nothing"); calls.length = 0;
+  assert.match((await page(unsub, "POST", { id: em.id })).body, /You are unsubscribed/);
+  r = await run(send, { body: { channel: "email", lead: { ...lead, email: "Asha@Example.com" }, key: "k5", mail: own.id } }); assert.equal(r.body.skipped, true); assert.equal(calls.length, 0, "no email after unsubscribing");
+  assert.ok(!JSON.stringify(require("./fake-redis").db).toLowerCase().includes("asha@example.com"), "the address itself is never kept");
+  const keep = process.env.UPSTASH_REDIS_REST_URL; delete process.env.UPSTASH_REDIS_REST_URL; assert.match((await compose()).body.error, /Redis store/); assert.match((await run(send, { body: { channel: "email", lead, mail: em.id } })).body.error, /Redis store/); process.env.UPSTASH_REDIS_REST_URL = keep; assert.equal(calls.length, 0);
   reply = () => ({ status: 200, body: { status: "error", message: "template not approved https://x.example/secret" } });
   r = await run(send, { body: { channel: "whatsapp", lead, parts: ["a", "b", "c"] } }); assert.equal(r.body.ok, false); assert.ok(!/https?:/.test(r.body.error), "no addresses in errors");
   // Write with AI

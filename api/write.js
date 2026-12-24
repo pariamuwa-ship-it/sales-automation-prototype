@@ -8,7 +8,7 @@ const STAGE_BRIEF = {
     2: "Supporting message.", 3: "Hint. A small hint of what is possible, still not the service.",
     4: "Business insight email.", 5: "Short nudge with the web app link.",
     7: "Reveals the services (website, Google profile, WhatsApp automation) in a friendly way.",
-    8: "Educational email about how the services work.", 11: "Thank-you email after a call.",
+    8: "Educational email about how the services work.", 11: "Thank them for their time and show the easiest first step. Never say a phone call happened: it may not have.",
     12: "Packages overview.", 15: "How the services help a business like theirs, with a real-feeling benefit.",
     18: "Final reminder email.", 19: "Gentle nudge to open the web app.", 21: "Last message. Polite, no pressure, door stays open.",
   },

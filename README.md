@@ -21,7 +21,7 @@ Safety: without `DEMO_PASSWORD` nothing real is sent. Set `TEST_NUMBERS` (10-dig
 ## Where the values come from
 - `PANEL_SEND_WEBHOOK_URL`, `PANEL_WELCOME_WEBHOOK_URL`: the same two addresses the main app uses (Vercel settings of the main project).
 - `BOLIFY_API_KEY`, `BOLIFY_ASSISTANT_ID`, `BOLIFY_DIALER_ID`, `BOLIFY_EARLY_CALL_ASSISTANT_ID`: the same as the main app (`Bolify_API_KEY` is also accepted as the key's name).
-- `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`: the same as the main app.
+- `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`: the same as the main app. Emails also need the **Redis store** (see Replies below): it keeps each email's words and who unsubscribed. Without it no email goes out and the page says so.
 
 ## Message library
 **Message library** (Outreach, under Content plan) is one set of WhatsApp messages for each kind of business (13) and each kind of seller (Manufacturer, Wholesaler, Retailer), plus a General set. A set is made the first time you open it, with one card for each WhatsApp day on the Timeline. Open a card to write it, use **Write with AI** (the AI is told the kind of business and seller, and only ours from the fixed list), then approve it; **Write empty cards with AI** and **Approve all ready cards** do a whole set. **Fill from my current messages** copies the approved Content plan messages into the empty cards of the General set. Sets are kept in this browser (`lib` in the saved data).
@@ -44,6 +44,15 @@ When someone taps **Yes** on a message, the lead moves to the next stage and the
 3. In the WhatsApp panel add `https://<this app>/api/reply?key=<REPLY_SECRET>` as an **extra** place replies are sent. Keep the main app's address as it is.
 Replies are kept for 24 hours and only apply to leads added in this prototype. Sample leads are never touched.
 
+## Emails: one for each lead
+Every email is made for the lead who gets it: **one picture** about the service they need, for their kind of business and with their business name on it, a button to the web app with their code, and an **Unsubscribe** link. No service and no kind of business saved: they get the picture with all the services.
+- The AI writes the words (Hinglish). Only the kind of business, the kind of seller and the service are sent to it, never a name, number or address. Prices, numbers, free offers, guarantees, made-up facts and "our call" are refused; then, or when the AI cannot answer, checked standard words about the service are used and the lead's Flow says why.
+- **Read it before it goes:** open a lead and press **Show the next email**. That is the very email that is sent. **Write again** makes a new one.
+- **Your own words for a day:** Content plan > Email > open the card > Words > "Our own words, the same for everyone".
+- **Unsubscribe** asks once, then no more emails go to that address (WhatsApp is not changed). Only a one-way code of the address is kept.
+- Code: `api/email.js` (writes), `api/email-picture.js` (draws), `api/send.js` (sends), `api/unsub.js`, words and rules in `lib/email/words.js`.
+- Checks: `npm test` and `node test/email-page.js`.
+
 ## Pictures for cards
 In Content plan, open a WhatsApp or Email card and use **Picture > Make image**. Describe what it should show (or leave it empty): Claude draws a flat illustration (it cannot write words on it), the app turns it into a PNG and keeps it in the Redis store for 30 days. Press **Use this picture** to attach it: it becomes the WhatsApp header and the email picture for that card. Without a picture of its own a card uses the standard banner. Needs `ANTHROPIC_API_KEY` and the Redis store. The picture address is public (`/api/image?id=<long random code>`) because WhatsApp and mail apps must be able to open it.
 
@@ -51,7 +60,7 @@ In Content plan, open a WhatsApp or Email card and use **Picture > Make image**.
 `npm test` checks the server (password, test list, the exact messages sent). Locally: `node dev-server.js`.
 
 ## Files
-`public/index.html` is the whole page. `api/send.js` sends one WhatsApp message, call or email. `api/write.js` writes a card with Claude. `api/status.js` tells the page which channels are connected. `public/header.png` is the picture used in WhatsApp and email.
+`public/index.html` is the whole page. `api/send.js` sends one WhatsApp message, call or email. `api/write.js` writes a card with Claude. `api/status.js` tells the page which channels are connected. `public/header.png` is the standard picture used in WhatsApp.
 
 ## Look and feel
 Stage names follow the main app: Awareness, Engagement, Qualification (Win and Lost on the Report page). Leads > Report counts the leads in this browser by stage, by days, by product or by lead source.
