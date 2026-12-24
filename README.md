@@ -54,6 +54,7 @@ The sample leads, "Simulate a new lead" and the example list in Upload CSV use m
 
 ## Emails: one for each lead
 Every email is made for the lead who gets it: **one picture** about the service they need, for their kind of business and with their business name on it, a button to the web app with their code, and an **Unsubscribe** link. No service and no kind of business saved: they get the picture with all the services.
+- They go in Awareness (Day 4, 8, 11, 18) and in Engagement (Day 4, 8); change the days on the Timeline. The first one of a stage goes 2 minutes or so after its first WhatsApp message (in Awareness after the AI call too). A Yes cancels the Awareness emails that are still waiting, and the Engagement ones take over.
 - The AI writes the words (Hinglish). Only the kind of business, the kind of seller and the service are sent to it, never a name, number or address. Prices, numbers, free offers, guarantees, made-up facts and "our call" are refused; then, or when the AI cannot answer, checked standard words about the service are used and the lead's Flow says why.
 - **Read it before it goes:** open a lead and press **Show the next email**. That is the very email that is sent. **Write again** makes a new one.
 - **Your own words for a day:** Content plan > Email > open the card > Words > "Our own words, the same for everyone".

@@ -215,7 +215,7 @@ const SRCL=Object.fromEntries(SOURCES);
 const DEF_SERVICES=['AI Website','Google Business Profile','WhatsApp Automation','Social Media Marketing','SEO','RCS Messages','Meta Ads','Bulk WhatsApp','Chatbot','Online Store','Branding'];
 const DEF_TL={
  awareness:{1:['whatsapp'],2:['ai_call'],3:['whatsapp'],4:['email'],7:['whatsapp'],8:['email'],10:['ai_call'],11:['email'],15:['whatsapp'],18:['email'],21:['whatsapp']},
- conversation:{1:['whatsapp'],3:['whatsapp'],7:['whatsapp'],15:['whatsapp'],21:['whatsapp']},
+ conversation:{1:['whatsapp'],3:['whatsapp'],4:['email'],7:['whatsapp'],8:['email'],15:['whatsapp'],21:['whatsapp']},
  conversion:{1:['whatsapp'],3:['whatsapp'],7:['whatsapp'],15:['whatsapp'],21:['whatsapp']}};
 const BIZ_IND={'Sharma Sweets':'food','Patil Hardware':'home','Joshi Clinic':'health','Shaikh Travels':'services','Rao Bakery':'food','Mehta Electronics':'electronics','Kulkarni Classes':'education','Khan Footwear':'clothing','Desai Interiors':'home','Singh Motors':'auto','Iyer Tiffins':'food','Ali Opticals':'health','Nair Spa':'salon','Gupta Traders':'grocery','Kale Cakes':'food','Jadhav Auto':'auto'};
 /* the numbers of the sample leads and of the example list in Upload CSV: made up, so never really messaged */
@@ -237,6 +237,7 @@ const WA={
   15:['Check-in','Kya koi sawaal reh gaya hai, {name} ji?','Hamari team call pe sab samjha degi.','Call chahiye toh Yes dabaiye.'],
   21:['Last step','{name} ji, aapka plan ready hai.','Jab aap tayyar hon, bas humein bata dijiye.','Yes dabaiye, hamari team aapse baat karegi.']}};
 const EM={4:['Business insight','Why customers cannot find {business} online'],8:['How the services work','How the services work, in 3 pictures'],11:['Thank you and first step','Thanks for your time on the call, {name}'],18:['Final reminder','One last note for {business}']};
+const EE={4:['Thank you and first step'],8:['How it helps them']};
 const BIZ=['Sharma Sweets','Patil Hardware','Joshi Clinic','Shaikh Travels','Rao Bakery','Mehta Electronics','Kulkarni Classes','Khan Footwear','Desai Interiors','Singh Motors','Iyer Tiffins','Ali Opticals','Nair Spa','Gupta Traders'];
 
 let S=null, cur='leads', sel=null, filt={stage:'awareness',src:'',q:'',reply:'',batch:'',quick:''}, ctab='whatsapp', tstage='awareness', tdraft=null, live=false;
@@ -258,13 +259,13 @@ function cardKey(ch,stage,day){return `${ch}_${stage}_${day}`}
 function defaultCard(ch,stage,day){
  if(ch==='whatsapp'){const w=WA[stage]?.[day];return w?{ch,stage,day,title:w[0],parts:w.slice(1),status:'approved'}:{ch,stage,day,title:`${SL[stage]} · Day ${day}`,parts:['','',''],status:'missing'}}
  /* an email card holds no words: the email is written for each lead when it is due (own = the team's own words, the same for everyone) */
- if(ch==='email')return{ch,stage,day,title:(stage==='awareness'&&EM[day]||[`${SL[stage]} email · Day ${day}`])[0],subject:'',body:'',own:false,status:'approved'};
+ if(ch==='email')return{ch,stage,day,title:(stage==='awareness'&&EM[day]||stage==='conversation'&&EE[day]||[`${SL[stage]} email · Day ${day}`])[0],subject:'',body:'',own:false,status:'approved'};
  return {ch,stage,day,title:`${CHL[ch]} · ${SL[stage]} Day ${day}`,parts:[''],status:'missing'}}
 function ensureCards(){for(const st of STAGES)for(const [d,chs] of Object.entries(S.tl[st]))for(const ch of chs){if(ch!=='whatsapp'&&ch!=='email'&&ch!=='rcs')continue;const k=cardKey(ch,st,d);if(!S.cards[k])S.cards[k]=defaultCard(ch,st,+d)}}
 function cardReady(c){if(!c||c.status!=='approved')return false;if(c.ch==='whatsapp')return c.parts.every(p=>p.trim());if(c.ch==='email')return !c.own||!!c.subject.trim();return true}
 function fill(t,l){return String(t).replace(/\{name\}/g,l.name.split(' ')[0]).replace(/\{business\}/g,l.business||'your business').replace(/\{id\}/g,l.id)}
 
-function blank(){return{v:1,leads:[],events:[],cards:{},tl:JSON.parse(JSON.stringify(DEF_TL)),services:DEF_SERVICES.map(n=>({n,hidden:false})),stepMs:120000,mode:'live',pausedAt:0,readAt:0,dnc:[],batches:[
+function blank(){return{v:1,engMail:1,leads:[],events:[],cards:{},tl:JSON.parse(JSON.stringify(DEF_TL)),services:DEF_SERVICES.map(n=>({n,hidden:false})),stepMs:120000,mode:'live',pausedAt:0,readAt:0,dnc:[],batches:[
  {id:'b1',name:'Batch 01 · Dec',kind:'monthly',start:now()-86400000*3,triggered:true},
  {id:'drip',name:'Leads added by hand',kind:'drip',start:now()-86400000*20,triggered:true},
  {id:'web',name:'Web app leads · engagement',kind:'drip',start:now()-86400000*20,triggered:true}]}}
@@ -425,9 +426,13 @@ function newLink(){
  for(const c of [...Object.values(S.cards),...Object.values(S.lib||{}).flatMap(z=>Object.values(z.cards))]){const x=c&&c.ch!=='email'&&c.parts&&m[c.parts.join('|')];if(x){if(c.title===x[0]||c.title==='Web app link')c.title=x[1][0];c.parts=x[1].slice(1)}}
  for(const b of S.batches)if(b.name==='Web app leads · conversation')b.name='Web app leads · engagement';
  for(const l of S.leads)if(l.demo&&!l.industry)l.industry=BIZ_IND[l.business]||''}
+/* owner, 24 Dec: Engagement has emails too (Day 4 and 8). A Timeline saved before gets them once; days the team chose, or switched off later, are left alone. */
+function engMail(){if(S.engMail)return;S.engMail=1;const c=S.tl.conversation||{};
+ if(!Object.values(c).some(a=>a.includes('whatsapp'))||Object.values(c).some(a=>a.includes('email')))return;
+ for(const d of [4,8])c[d]=[...(c[d]||[]),'email']}
 function init(){S=load();if(!S){S=blank();S.lib=S.lib||{};ensureCards();seed();live=false;tick()}
  else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){/* an email is safe to send again within a day: Resend never sends the same key twice */if(s.status==='sending'&&(s.writing||(s.ch==='email'&&s.mail&&t-(s.sentAt||0)<72e6))){delete s.writing;s.status='waiting';s.note='';s.dueAt=t}else if(s.status==='sending'){s.status='failed';s.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}S.leads.forEach(splitWelcome)}
- S.lastTick=now();S.lib=S.lib||{};newLink();newMail();for(const l of S.leads)if(!l.demo&&l.source!=='manual'&&/@example\.com$/i.test(l.email))l.demo=true;ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
+ S.lastTick=now();S.lib=S.lib||{};newLink();newMail();engMail();for(const l of S.leads)if(!l.demo&&l.source!=='manual'&&/@example\.com$/i.test(l.email))l.demo=true;ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
 
 
 /* ---------- real sending (through this app's own server, which holds the keys) ---------- */
@@ -494,7 +499,7 @@ const mailSig=(l,c)=>JSON.stringify([l.name,l.business,l.city,l.industry,l.indus
 async function writeMail(l,s,c){
  const sig=mailSig(l,c);
  const days=Object.keys(S.tl[s.stage]).map(Number).filter(d=>S.tl[s.stage][d].includes('email')).sort((a,b)=>a-b);
- const role=s.day===days[0]?'hello':s.day===days[days.length-1]?'last':s.stage==='awareness'&&s.day===11?'after_call':'middle';
+ const role=s.stage!=='awareness'?(s.day===days[0]?'after_call':'middle'):s.day===days[0]?'hello':s.day===days[days.length-1]?'last':s.stage==='awareness'&&s.day===11?'after_call':'middle';
  const r=await api('email',{lead:{name:l.name,business:l.business,city:l.city,industry:libIndustryOf(l),industryOther:l.industryOther,category:l.category,service:l.service},role,guide:S.guide||'',
   services:S.services.filter(x=>!x.hidden).map(x=>x.n),earlier:l.steps.filter(x=>x!==s&&x.mail&&x.status==='sent').flatMap(x=>[x.mail.subject,x.mail.headline]),
   own:c&&c.own?{subject:fill(c.subject,l),body:fill(c.body,l),image:c.img||''}:null});

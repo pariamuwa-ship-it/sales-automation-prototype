@@ -29,7 +29,7 @@ srv.stdout.on('data', (d) => String(d).split('\n').filter((x) => x.startsWith('O
   let l = await lead('9876500041'); assert.equal(l.stage, 'conversation'); assert.equal(l.eng, 'engaged');
   assert.deepEqual(l.steps.filter((s) => s.stage === 'awareness' && ['waiting', 'held', 'sending'].includes(s.status)), [], 'nothing of Awareness is left waiting');
   await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); await p.click('#tabs [data-t="conversation"]'); const row = (await p.locator('tr', { hasText: 'Check Now' }).first().innerText()).replace(/\s+/g, ' '); console.log(row);
-  assert.match(row, /Interested/); assert.match(row, /Said Yes after WhatsApp · Welcome: Engagement messages go now/); assert.match(row, /WhatsApp · Day 3/);
+  assert.match(row, /Interested/); assert.match(row, /Said Yes after WhatsApp · Welcome: Engagement messages go now/); assert.match(row, /Email · Day 4/);
   if (process.env.SHOTS) { await p.screenshot({ path: path.join(process.env.SHOTS, 'yes-row.png') }); await p.locator('tr', { hasText: 'Check Now' }).first().click(); await p.waitForTimeout(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'yes-panel.png') }); }
 
   // 2. the same button twice in a row is one answer; the reply comes after the first Awareness call too
@@ -44,15 +44,20 @@ srv.stdout.on('data', (d) => String(d).split('\n').filter((x) => x.startsWith('O
   assert.equal((await lead('9876500044')).eng, 'review'); assert.deepEqual(went('9876500044'), ['welcome']); assert.equal((await lead('9876500045')).stage, 'closed'); assert.deepEqual(went('9876500045'), ['welcome']);
 
   // 4. the rest of the flow: all Engagement days in order, never an Awareness message, call or email again; a Yes there moves on to Qualification
-  await tap('9876500042', 'Yes'); await run(420000);
+  await tap('9876500042', 'Yes'); await run(560000);
   console.log('Check Now got:', went('9876500041').join(', ')); console.log('Double Tap got:', went('9876500042').join(', '));
-  assert.deepEqual(went('9876500041'), ['welcome', 'conversation 1', 'conversation 3', 'conversation 7', 'conversation 15', 'conversation 21']);
+  assert.deepEqual(went('9876500041'), ['welcome', 'conversation 1', 'email', 'conversation 3', 'conversation 7', 'email', 'conversation 15', 'conversation 21']);
+  const mails = (await lead('9876500041')).steps.filter((s) => s.ch === 'email'); assert.deepEqual(mails.map((s) => `${s.stage} ${s.day} ${s.status}`), ['awareness 4 cancelled', 'awareness 8 cancelled', 'awareness 11 cancelled', 'awareness 18 cancelled', 'conversation 4 sent', 'conversation 8 sent']);
   const q = went('9876500042'); assert.equal((await lead('9876500042')).stage, 'conversion'); assert.equal(q[q.findIndex((x) => /conversion/.test(x))], 'conversion 1'); assert.ok(!q.some((x) => /awareness/.test(x)));
 
-  // 5. a lead left in Engagement with no messages by the earlier rule starts them with its next Yes
+  // 5. a lead left in Engagement with no messages by the earlier rule starts them with its next Yes; a Timeline saved before gets the Engagement emails once
+  const K = 'amuwa_sales_proto_v1', emailDays = () => p.evaluate((K) => { window.dispatchEvent(new Event('beforeunload')); const c = JSON.parse(localStorage.getItem(K)).tl.conversation; return Object.keys(c).filter((d) => c[d].includes('email')).join(); }, K);
+  // changes the saved data and opens the page again (the page must not save over it while it closes)
+  const edit = async (fn) => { await p.evaluate(([K, f]) => { window.dispatchEvent(new Event('beforeunload')); const s = JSON.parse(localStorage.getItem(K)); (0, eval)('(' + f + ')')(s); localStorage.setItem(K, JSON.stringify(s)); Storage.prototype.setItem = function () {}; }, [K, fn.toString()]); await p.reload(); await p.waitForTimeout(500); };
   await add('Old Rule', '9876500046'); await run(10000);
-  await p.evaluate(() => { window.dispatchEvent(new Event('beforeunload')); const K = 'amuwa_sales_proto_v1', s = JSON.parse(localStorage.getItem(K)), l = s.leads.find((x) => x.phone === '9876500046'); l.stage = 'conversation'; l.eng = 'engaged'; l.lastReply = { kind: 'yes', text: 'Yes', at: Date.now() }; for (const x of l.steps) if (x.status === 'waiting') x.status = 'cancelled'; Storage.prototype.setItem.call(localStorage, K, JSON.stringify(s)); Storage.prototype.setItem = function () {}; });
-  await p.reload(); await p.waitForTimeout(500); await run(15000); assert.deepEqual(went('9876500046'), ['welcome']);
-  await tap('9876500046', 'Check now'); await run(20000); assert.deepEqual(went('9876500046'), ['welcome', 'conversation 1']);
+  await edit((s) => { const l = s.leads.find((x) => x.phone === '9876500046'); l.stage = 'conversation'; l.eng = 'engaged'; l.lastReply = { kind: 'yes', text: 'Yes', at: Date.now() }; for (const x of l.steps) if (x.status === 'waiting') x.status = 'cancelled'; delete s.engMail; delete s.tl.conversation[4]; delete s.tl.conversation[8]; });
+  assert.equal(await emailDays(), '4,8'); await run(15000); assert.deepEqual(went('9876500046'), ['welcome']);
+  await tap('9876500046', 'Check now'); await run(150000); assert.deepEqual(went('9876500046'), ['welcome', 'conversation 1', 'email']);
+  await edit((s) => { delete s.tl.conversation[4]; delete s.tl.conversation[8]; }); assert.equal(await emailDays(), '', 'emails the team switched off stay off');
   assert.deepEqual(errors, []); await b.close(); srv.kill(); console.log('yes-to-engagement checks passed');
 })().catch((e) => { console.error(e); srv.kill(); process.exit(1); });
