@@ -143,6 +143,12 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   r = await run(send, { body: { channel: "whatsapp", lead, key: "kv", stage: "awareness", day: 0, video: vid, parts: ["a", "b", "c"] } }); assert.equal(r.body.ok, true);
   const vc = calls.pop(), vb = vc.body; assert.equal(vb.business_type, "Business", "kind of business not known"); assert.equal(vc.url, "https://panel.example/welcome", "the video welcome goes to the welcome workflow"); assert.deepEqual([vb.template_name, vb.video_url, vb.media_url, vb.media_kind, vb.image_url, vb.var_2], ["service_update", `https://app.example/api/video?id=${vid}&name=video.mp4`, vb.video_url, "video", "", "a"]);
   assert.equal((await run(send, { body: { channel: "whatsapp", lead, video: "nope", parts: ["a", "b", "c"] } })).body.ok, false); assert.equal(calls.length, 0);
+  const ask = require("../api/ask"), hi = [{ role: "user", text: "Hi" }];
+  calls.length = 0; assert.equal((await run(ask, { pw: "bad", body: { messages: hi } })).code, 401); assert.equal((await run(ask, { body: { messages: [] } })).code, 400); assert.equal(calls.length, 0);
+  reply = () => ({ status: 200, body: { stop_reason: "end_turn", content: [{ type: "thinking", thinking: "" }, { type: "text", text: "Call +91 98765 43210" }] } });
+  r = await run(ask, { body: { messages: [...hi, { role: "user", text: "Who?" }], data: { a: "98765 43210 or asha@example.com" } } }); assert.equal(r.body.text, "Call (phone hidden)");
+  const aq = calls.pop().body; assert.equal(aq.messages.length, 1, "two questions in a row become one turn"); assert.ok(/phone hidden\) or \(email hidden/.test(aq.messages[0].content)); assert.ok(!aq.tools, "she has nothing to change things with");
+  reply = () => ({ status: 200, body: { stop_reason: "refusal", content: [] } }); assert.equal((await run(ask, { body: { messages: hi } })).body.ok, false);
   delete process.env.DEMO_PASSWORD; assert.equal((await run(send, { body: { channel: "whatsapp", lead } })).code, 403, "no password set = nothing real");
   console.log("server checks passed");
 })().catch((e) => { console.error(e); process.exit(1); });

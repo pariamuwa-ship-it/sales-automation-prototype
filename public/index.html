@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/design.css">
 <link rel="stylesheet" href="css/proto-ui.css">
 <link rel="stylesheet" href="css/theme-indigo.css">
+<link rel="stylesheet" href="css/anaya.css">
 <style>
 [hidden]{display:none!important}
 body{margin:0}
@@ -94,6 +95,12 @@ body{margin:0}
 </div>
 </div>
 <div class="toasts" id="toasts"></div>
+<button type="button" class="ask-open" id="askOpen" aria-label="Ask Anaya"><img class="anaya" src="anaya.webp" alt="" width="60" height="60"><span aria-hidden="true">Ask Anaya</span></button>
+<section class="ask" id="ask" role="dialog" aria-label="Anaya, your sales assistant" hidden>
+ <header class="ask-h"><img class="anaya" src="anaya.webp" alt="" width="40" height="40"><div><b>Anaya</b><small>Looks things up. Never changes or sends anything.</small></div><button type="button" class="btn sm ghost" id="askNew" hidden>New chat</button><button type="button" class="x" id="askX" aria-label="Close"></button></header>
+ <div class="ask-b" id="askB" aria-live="polite"></div>
+ <form class="ask-f" id="askF"><label class="sr" for="askT">Your question</label><textarea class="input" id="askT" rows="2" maxlength="2000" placeholder="Type your question"></textarea><button class="btn primary" id="askGo">Ask</button><button type="button" class="btn" id="askHalt" hidden>Stop</button></form>
+</section>
 <dialog class="drawer" id="dlgLead"></dialog>
 
 <dialog class="modal" id="dlgAdd"><form id="fAdd" class="dlg" novalidate>
@@ -946,7 +953,8 @@ function viewLibSet(){
   toast(fail?`${ok} written, then stopped: ${fail}`:`${ok} cards written as drafts. Read them, then approve.`,fail?'close':'system');commit();viewLibrary()}}
 
 /* campaign plan */
-function viewCampaigns(){
+/* what blocks the flow (Campaign plan and Anaya) */
+function attention(){
  const held=[];for(const l of S.leads)for(const s of l.steps)if(s.status==='held')held.push([l,s]);
  const review=S.leads.filter(l=>l.eng==='review'&&l.stage!=='closed');
  const att=[];
@@ -956,6 +964,9 @@ function viewCampaigns(){
  if(review.length)att.push(['info',`${review.length} repl${review.length>1?'ies':'y'} in Needs review: nothing is sent to ${review.length>1?'them':'this lead'} until a person decides.`]);
  if(REAL.email&&REAL._info&&!REAL._info.reply_store)att.push(['bad','Emails cannot go out: they need the Redis store. In Vercel open Storage, connect Upstash Redis to this project, then redeploy.']);
  S.batches.filter(b=>b.kind==='upload'&&!b.triggered).forEach(b=>att.push(['info',`${b.name}: uploaded, not triggered yet.`]));
+ return att}
+function viewCampaigns(){
+ const att=attention();
  const real=[['whatsapp','WhatsApp','A picture, a short message and Yes / No buttons'],['ai_call','AI calls','The AI caller rings the lead and asks what they need'],['email','Email','Each email is written for the lead who gets it'],['reply','Replies from WhatsApp','A tap on Yes or No moves the lead by itself']];
  const onK=k=>k==='reply'?!!(REAL._info&&REAL._info.replies):!!REAL[k];
  $('view').innerHTML=`${head('Campaign plan',`<button class="btn ${S.mode==='off'?'primary':''}" id="bMode">${ic(S.mode==='off'?'play':'pause')} ${S.mode==='off'?'Resume sending':'Pause sending'}</button><button class="btn" id="bRun">${ic('bolt')} Run now</button><button class="btn" id="bStop">${ic('warn')} Stop all sending</button>`)}
@@ -1260,10 +1271,93 @@ async function pollReplies(){
  if(n)commit();else save()}
 setInterval(pollReplies,10000);setTimeout(pollReplies,3000);
 
+/* ---------- Anaya, the assistant: her face waits in the corner, a click opens the chat at the side. She only reads this page's data. ---------- */
+const ASK_KEEP='amuwa.anaya.chat',ASK_IDEAS=['What should I fix first right now?','Which leads should I call today?','Why are messages not going out?','Which source brings the best leads?'];
+let askMsgs=[],askBusy=false,askStop=null;
+try{const x=JSON.parse(sessionStorage.getItem(ASK_KEEP)||'[]');if(Array.isArray(x))askMsgs=x}catch(e){}
+const askFace=n=>`<img class="anaya" src="anaya.webp" alt="" width="${n}" height="${n}">`;
+const askLead=l=>`[${l.name.replace(/[[\]*]/g,'')}](#lead-${l.id})`;
+/* people to talk to first: ready to buy, then said Yes, then a reply that needs a decision; newest reply first */
+function askHot(){const rank=l=>l.stage==='closed'||l.onboarded||l.consent==='out'?0:l.stage==='conversion'?3:l.lastReply&&l.lastReply.kind==='yes'?2:l.eng==='review'?1:0;
+ return S.leads.filter(rank).sort((a,b)=>rank(b)-rank(a)||((b.lastReply||{}).at||0)-((a.lastReply||{}).at||0))}
+const askWhy=l=>l.stage==='conversion'?'ready to buy, has not paid yet':l.eng==='review'?`unclear reply: “${String((l.lastReply||{}).text||'').slice(0,60)}”`:'said Yes, waiting for a person';
+/* What she is told about this page. No phone number and no email address is put in, and the server takes out any that sit inside a text. */
+function askData(){
+ const L=S.leads,count=(k)=>{const o={};for(const l of L){const n=k(l);o[n]=(o[n]||0)+1}return o};
+ const src={};for(const l of L){const n=SRCL[l.source]||l.source,o=src[n]=src[n]||{total:0};o.total++;const st=RP_STAGES.find(x=>x[0]===rpStage(l))[1];o[st]=(o[st]||0)+1}
+ const sent=ch=>L.reduce((a,l)=>a+l.steps.filter(s=>s.ch===ch&&s.status==='sent').length,0);
+ const when=t=>t<=now()?ago(t):cd(t).replace('in ','in min:sec ');
+ const hot=askHot(),stuck=L.filter(l=>l.steps.some(s=>s.status==='failed'||s.status==='held')),list=[...new Set([...hot,...stuck,...(sel?L.filter(l=>l.id===sel):[]),...L])].slice(0,120);
+ return{page:TITLES[cur],time:new Date().toLocaleString('en-IN'),
+  connection:{mode:SERVER==='ok'?'connected':'sample mode, nothing is really sent',live:realList().map(k=>CHL[k]),repliesConnected:!!(REAL._info&&REAL._info.replies)},
+  sending:S.mode==='off'?'paused':'running',stepEvery:ivLabel(),needsAttention:attention().map(a=>a[1]),
+  totals:{leads:L.length,byStage:count(l=>RP_STAGES.find(x=>x[0]===rpStage(l))[1]),bySource:src,byService:count(l=>l.service||'No service'),byKindOfBusiness:count(l=>indLabel(l)||'Not known'),
+   latestReply:count(l=>l.lastReply?l.lastReply.kind:'no reply'),needsReview:L.filter(l=>l.eng==='review'&&l.stage!=='closed').length,sampleLeads:L.filter(l=>l.demo).length,
+   sent:{whatsapp:sent('whatsapp'),aiCalls:sent('ai_call'),emails:sent('email')},failedSteps:L.reduce((a,l)=>a+l.steps.filter(s=>s.status==='failed').length,0),stepsOnHold:L.reduce((a,l)=>a+l.steps.filter(s=>s.status==='held').length,0)},
+  lists:S.batches.map(b=>({name:b.name,kind:b.kind==='drip'?'automatic':b.kind,started:!!b.triggered,leads:L.filter(l=>l.batch===b.id).length})),
+  timeline:Object.fromEntries(STAGES.map(st=>[SL[st],Object.fromEntries(Object.entries(S.tl[st]).map(([d,a])=>['Day '+d,a.map(c=>CHL[c])]))])),
+  contentPlan:Object.values(S.cards).map(c=>`${CHL[c.ch]} · ${SL[c.stage]} Day ${c.day} · ${c.title}: ${STATUS[c.status]||c.status}${c.status==='approved'&&!cardReady(c)?' but a part is empty':''}`),
+  messageLibrary:Object.keys(S.lib).map(k=>{const [i,c]=k.split('|'),z=libStat(i,c);return`${libName(i,c)}: ${z.approved} of ${z.total} approved`}),
+  videos:Object.keys(S.vids||{}).filter(k=>S.vids[k]).map(k=>vidName(k)),services:S.services.map(s=>s.n+(s.hidden?' (hidden)':'')),writingGuide:String(S.guide||'').slice(0,1500),
+  leadsShown:list.length,leads:list.map(l=>{const s=nextStep(l),bad=l.steps.filter(x=>x.status==='failed'||x.status==='held').slice(-3);
+   return{id:l.id,name:l.name,business:l.business||undefined,city:l.city||undefined,kind:indLabel(l)||undefined,source:SRCL[l.source]||l.source,service:l.service||undefined,stage:where(l),added:ago(l.createdAt),sample:l.demo||undefined,
+    lastReply:l.lastReply?`${l.lastReply.kind}: ${String(l.lastReply.text).slice(0,160)} (${ago(l.lastReply.at)})`:undefined,stopped:whereStopped(l)||undefined,next:s?`${stepText(s)}, ${s.status==='held'?'on hold: '+s.note:when(s.dueAt)}`:'nothing scheduled',
+    problems:bad.length?bad.map(x=>`${stepName(x)} ${x.status==='held'?'on hold':'failed'}: ${x.note}`):undefined,noEmail:!l.email||undefined,optedOut:l.consent==='out'||undefined,openOnScreen:l.id===sel||undefined}}),
+  justHappened:S.events.slice(-30).reverse().map(e=>`${ago(e.at)}: ${e.text}`)}}
+/* The four ready questions are answered from the page itself when the AI is not connected (sample mode), so they always work. */
+function askReady(i){
+ const pages=[[/Content plan/,'[Open Content plan](#content)'],[/Needs review/,'[Open Leads](#leads)']],att=attention(),fails=S.leads.filter(l=>l.steps.some(s=>s.status==='failed'));
+ const go=t=>(pages.find(p=>p[0].test(t))||[0,'[Open Campaign plan](#campaigns)'])[1];
+ if(i===0||i===2){const list=att.map(a=>`${a[1]} ${go(a[1])}`);if(fails.length)list.push(`${fails.length} lead${fails.length>1?'s have':' has'} a step that failed: ${fails.slice(0,3).map(askLead).join(', ')}. Open the lead and press Try again.`);
+  const hot=askHot().filter(l=>l.eng!=='review');
+  if(i===2)return list.length?`This is what holds messages back:\n${list.map((x,n)=>`${n+1}. ${x}`).join('\n')}`:`Nothing is blocked. Sending is running, and each lead gets its next step ${ivLabel()} after the last one. Keep this page open: the flow stops when it is closed.`;
+  if(hot.length)list.push(`${hot.length} lead${hot.length>1?'s are':' is'} waiting for a person: ${hot.slice(0,3).map(askLead).join(', ')}.`);
+  return list.length?`Start with these, in this order:\n${list.map((x,n)=>`${n+1}. ${x}`).join('\n')}`:'Nothing needs fixing right now. Sending is running and no reply is waiting for you.'}
+ if(i===1){const h=askHot();return h.length?`Call these first:\n${h.slice(0,6).map((l,n)=>`${n+1}. ${askLead(l)}${l.business?`, ${l.business}`:''}: ${askWhy(l)}`).join('\n')}${h.length>6?`\nand ${h.length-6} more in [Leads](#leads).`:''}`:'Nobody is waiting for a call right now. Leads who say Yes appear here.'}
+ const m={};for(const l of S.leads){const k=l.source==='csv'?'Manual upload':SRCL[l.source]||l.source,o=m[k]=m[k]||[0,0];o[0]++;if(['engagement','qualification','win'].includes(rpStage(l)))o[1]++}
+ const r=Object.entries(m).sort((a,b)=>b[1][1]-a[1][1]||b[1][1]/b[1][0]-a[1][1]/a[1][0]);
+ return r.length?`${r[0][1][1]?`**${r[0][0]}** has brought the most interested leads so far.`:'No source has brought an interested lead yet.'}\n${r.slice(0,6).map(([k,v])=>`- ${k}: ${v[1]} interested of ${v[0]}`).join('\n')}\nSee the [Report](#report).`:'There are no leads yet.'}
+/* her answer: paragraphs, lists, bold, and links to pages and leads of this app only */
+function askHtml(t){
+ const inl=x=>esc(x).replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(m,a,h)=>/^#(password|lead-[a-z0-9]+)$/.test(h)||VIEWS[h.slice(1)]&&h[0]==='#'?`<a href="${h}" data-ask="${h}">${a}</a>`:a).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+ return String(t).split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const n=/^(\d{1,2})[.)]\s+(.*)$/.exec(l),b=/^[-*•]\s+(.*)$/.exec(l);
+  return n||b?`<p class="li"><span class="mk" aria-hidden="true">${n?n[1]+'.':'•'}</span><span>${inl(n?n[2]:b[1])}</span></p>`:`<p>${inl(l.replace(/^#{1,4}\s+/,''))}</p>`}).join('')}
+function askDraw(){
+ $('askNew').hidden=!askMsgs.length||askBusy;$('askGo').hidden=askBusy;$('askHalt').hidden=!askBusy;
+ $('askB').innerHTML=(askMsgs.length?'':`<div class="ask-hi">${askFace(88)}<p><b>Hi, I am Anaya.</b> Ask me about your leads, messages, calls, emails or how anything here works. English or Hinglish, both are fine.</p>${ASK_IDEAS.map((q,i)=>`<button type="button" class="ask-idea" data-idea="${i}">${q}</button>`).join('')}</div>`)
+  +askMsgs.map(m=>m.role==='user'?`<div class="ask-q">${esc(m.text)}</div>`:`<div class="ask-r">${askFace(28)}<div class="ask-a ${m.failed?'failed':''}">${askHtml(m.text)}</div></div>`).join('')
+  +(askBusy?`<div class="ask-step">${askFace(28)}<i class="ask-dot"></i>Looking at your leads…</div>`:'');
+ $('askB').scrollTop=askMsgs.length||askBusy?1e6:0}
+function askKeep(){try{sessionStorage.setItem(ASK_KEEP,JSON.stringify(askMsgs.slice(-30)))}catch(e){}}
+function askOpen(on){$('ask').hidden=!on;$('askOpen').hidden=on;if(on){askDraw();$('askT').focus()}else $('askOpen').focus()}
+async function ask(q){
+ q=q.trim();if(!q||askBusy)return;
+ askMsgs.push({role:'user',text:q});$('askT').value='';
+ const say=(text,failed)=>{askMsgs.push({role:'assistant',text,failed});askBusy=false;askStop=null;askKeep();askDraw()};
+ if(SERVER!=='ok'||!(REAL._info&&REAL._info.ai)){const i=ASK_IDEAS.indexOf(q);
+  if(i>=0)return say(askReady(i));
+  return say(SERVER==='password'?'In sample mode I can answer the ready questions. To ask me anything else, [enter the password](#password).\nReady questions: '+ASK_IDEAS.map(x=>`“${x}”`).join(' '):'I can only answer the ready questions right now, because the AI is not connected: '+ASK_IDEAS.map(x=>`“${x}”`).join(' '),true)}
+ askBusy=true;askKeep();askDraw();const ctl=askStop=new AbortController();
+ try{const r=await fetch('/api/ask',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-demo-password':PW},body:JSON.stringify({data:askData(),messages:askMsgs.filter(m=>!m.failed).map(({role,text})=>({role,text}))})});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){REAL={};SERVER='password';refreshBand();return say('The password is needed again: [enter the password](#password).',true)}
+  j.ok?say(j.text):say(j.error||'I could not answer right now. Try again.',true)
+ }catch(e){say(ctl.signal.aborted?'Stopped.':'I could not be reached. Check your internet and try again.',true)}}
+$('askOpen').onclick=()=>askOpen(true);$('askX').onclick=()=>askOpen(false);
+$('ask').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();askOpen(false)}});
+$('askNew').onclick=()=>{askMsgs=[];askKeep();askDraw();$('askT').focus()};$('askHalt').onclick=()=>askStop&&askStop.abort();
+$('askF').onsubmit=e=>{e.preventDefault();ask($('askT').value)};
+$('askT').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask($('askT').value)}};
+$('askB').onclick=e=>{const i=e.target.closest('[data-idea]'),a=e.target.closest('[data-ask]');
+ if(i)return ask(ASK_IDEAS[+i.dataset.idea]);if(!a)return;const h=a.dataset.ask;
+ if(h==='#password'){e.preventDefault();$('pwIn').value='';$('pwErr').hidden=true;$('dlgPw').showModal();return}
+ if(innerWidth<=700)askOpen(false);
+ if(h.startsWith('#lead-')){e.preventDefault();const id=h.slice(6);if(S.leads.some(l=>l.id===id))openLead(id);else toast('That lead is no longer here','system')}};
+
 /* new version check: when a new deploy is live, the page reloads itself (saved data is kept in this browser) */
 let verSeen=null,verPending=false;
-async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','css/proto-ui.css','css/theme-indigo.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
-function busyNow(){const a=document.activeElement;return S.leads.some(l=>l.steps.some(x=>x.status==='sending'))||!!document.querySelector('dialog[open]')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
+async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','css/proto-ui.css','css/theme-indigo.css','css/anaya.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
+function busyNow(){const a=document.activeElement;return askBusy||S.leads.some(l=>l.steps.some(x=>x.status==='sending'))||!!document.querySelector('dialog[open]')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 async function verCheck(){const v=await verNow();if(v===null||!v.replace(/\|/g,''))return;if(verSeen===null){verSeen=v;return}
  if(v!==verSeen){if(!busyNow()){save();location.reload()}else if(!verPending){verPending=true;toast('A new version is ready. It loads when you close the open window.','system')}}}
 setInterval(()=>{verCheck().then(()=>{if(verPending&&!busyNow()){save();location.reload()}})},30000);verCheck();

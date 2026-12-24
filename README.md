@@ -64,6 +64,9 @@ Every email is made for the lead who gets it: **one picture** about the service 
 ## Pictures for cards
 In Content plan, open a WhatsApp or Email card and use **Picture > Make image**. Describe what it should show (or leave it empty): Claude draws a flat illustration (it cannot write words on it), the app turns it into a PNG and keeps it in the Redis store for 30 days. Press **Use this picture** to attach it: it becomes the WhatsApp header and the email picture for that card. Without a picture of its own a card uses the standard banner. Needs `ANTHROPIC_API_KEY` and the Redis store. The picture address is public (`/api/image?id=<long random code>`) because WhatsApp and mail apps must be able to open it.
 
+## Anaya, the assistant
+Her round face waits in the **bottom right corner** of every page, as in the main app. A click opens the chat at the side: questions about the leads, messages, calls, emails or how something works, in English or Hinglish. She **only reads** and links to the page or the lead. The page sends a summary of its data with each question (totals, what is blocked, cards, Timeline, up to 120 leads, `askData` in `public/index.html`) to `api/ask.js`, where Claude answers. **Phone numbers and email addresses never go to the AI**; names, businesses and replies do. What she knows about the app is the guide in `api/ask.js`: keep it current when behaviour changes. Needs the password and `ANTHROPIC_API_KEY`; without them (Sample mode) the four ready questions are answered by the page itself, without AI. The chat is kept in the browser tab only. Check: `node test/anaya.js`.
+
 ## Checks
 `npm test` checks the server (password, test list, the exact messages sent). Locally: `node dev-server.js`.
 
