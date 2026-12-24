@@ -314,7 +314,9 @@ function applyReply(l,kind,text,t){
  if(kind==='no'){l.noCount=(l.noCount||0)+1;ev('reply',`${l.name} said No (${l.noCount})`,l,t,'reply');if(l.noCount>=2){closeLead(l,'Said no twice',t)}else{l.eng='unengaged';hist(l,'Said no once: Unengaged, messages continue',t)}return}
  if(kind==='unclear'){l.attention=true;ev('reply',`${l.name} sent an unclear reply: needs your decision`,l,t,'reply');if(l.eng!=='engaged'){l.eng='review';hist(l,'Unclear reply: Needs review, nothing is sent until a person decides',t)}else hist(l,'Unclear reply flagged; stays Engaged',t);return}
  if(kind==='yes'){l.attention=true;l.eng='engaged';ev('reply',`${l.name} replied Yes`,l,t,'reply');
-  if(l.stage==='awareness'){ev('stage',`${l.name} moved to Engagement`,l,t,'reply');startStage(l,'conversation',t)}
+  if(l.stage==='awareness'){ev('stage',`${l.name} moved to Engagement`,l,t,'reply');
+   /* owner, 24 Dec: a tap on the Yes button means interested: nothing more is sent by the flow, a person takes over */
+   cancelWaiting(l,t,'Tapped Yes: interested');l.stage='conversation';l.stageAt=t;hist(l,'Tapped Yes: Interested. No more messages go out automatically; a person takes over.',t)}
   else if(l.stage==='conversation'&&sentIn(l,'conversation')>0){ev('stage',`${l.name} moved to Qualification`,l,t,'reply');startStage(l,'conversion',t)}
   else hist(l,'Positive reply noted',t)}}
 
@@ -581,7 +583,7 @@ function where(l){
 function stepText(s){return s.ch==='close'?'Close if no reply':s.day===0?'WhatsApp · Welcome':`${CHL[s.ch]} · Day ${s.day}`}
 function dueSub(s){return s.status==='held'?`<span class="pill warn">On hold</span> ${esc(s.note)}`:`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span> · ${tm(s.dueAt)}`}
 function nextCell(l){const s=nextStep(l);
- if(!s){const m=l.stage==='closed'?'Nothing (closed)':l.onboarded?'Onboarded':l.source==='csv'&&!l.steps.length?'Waiting for Trigger':'Nothing scheduled';return`<span class="hint">${m}</span>`}
+ if(!s){const m=l.stage==='closed'?'Nothing (closed)':l.onboarded?'Onboarded':l.lastReply&&l.lastReply.kind==='yes'&&l.eng==='engaged'&&l.stage==='conversation'?'Interested: a person takes over':l.source==='csv'&&!l.steps.length?'Waiting for Trigger':'Nothing scheduled';return`<span class="hint">${m}</span>`}
  return `${esc(stepText(s))}<small class="sub">${dueSub(s)}</small>`}
 function tabOf(l){if(l.stage==='closed')return'closed';if(l.onboarded)return'onboarded';return l.stage}
 function replyOf(l){const k=l.lastReply?.kind;return k==='yes'||k==='paid'?'yes':k==='no'?'no':k==='unclear'?'other':k==='stop'?'stop':'none'}
@@ -598,7 +600,7 @@ function lastSentLabel(l,before){const x=l.steps.filter(z=>z.status==='sent'&&z.
 function whereStopped(l){
  const r=l.lastReply;
  if(r&&r.kind!=='automated'){const a=lastSentLabel(l,r.at),at=a?` after ${a}`:'';
-  if(r.kind==='yes')return `Tapped Yes${at}: follow-ups of that stage stopped`;
+  if(r.kind==='yes')return `Tapped Yes${at}: no more messages go out`;
   if(r.kind==='no')return `Said No${at}`+(l.stage==='closed'?'':': messages continue');
   if(r.kind==='stop')return `Typed STOP${at}`;
   if(r.kind==='paid')return `Paid${at}`;
