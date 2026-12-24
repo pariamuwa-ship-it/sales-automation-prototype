@@ -38,7 +38,7 @@ In **Content plan**, open a card and press **Write with AI** (pick language and 
 
 ## Replies from WhatsApp (Yes / No / Stop)
 The first message after a Yes or More Info (Engagement Day 1) sends people to the company website, https://amuwa.com.
-When someone taps **Yes** on a message, the lead moves to the next stage and the old stage's waiting messages stop (**No** stops the pushes, **Stop** opts out). The panel sends replies to `/api/reply?key=<REPLY_SECRET>`; the page asks `/api/replies` every 10 seconds and applies them with the same rules as the buttons in the lead panel. Setup, once:
+When someone gives a positive reply (**Yes**, or any button such as **Check now** or **More info**), the old stage's waiting messages stop and the next stage's messages start: from Awareness to **Engagement**, whose Day 1 goes at once, then its own days. The same button tapped twice within 20 seconds counts once. **No** lets the messages continue (a second No closes the lead), **Stop** opts out. Check: `test/yes-to-engagement.js`. The panel sends replies to `/api/reply?key=<REPLY_SECRET>`; the page asks `/api/replies` every 10 seconds and applies them with the same rules as the buttons in the lead panel. Setup, once:
 1. Vercel project of this app > Storage > add **Upstash Redis** (free; it sets its own variables).
 2. Add `REPLY_SECRET` (a long random value you make up) and redeploy.
 3. In the WhatsApp panel add `https://<this app>/api/reply?key=<REPLY_SECRET>` as an **extra** place replies are sent. Keep the main app's address as it is.

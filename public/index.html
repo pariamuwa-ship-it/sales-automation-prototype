@@ -311,19 +311,25 @@ function scriptAfter(l,s,t){
  if(s.stage==='conversion'&&sc==='full'&&n===1)scheduleReply(l,'paid',r,'Payment done');}
 
 function closeLead(l,why,t){cancelWaiting(l,t,why,false);l.prevStage=l.stage;l.stage='closed';l.closedReason=why;l.closedAt=t;hist(l,`Closed: ${why}`,t);ev('closed',`${l.name} closed: ${why}`,l,t,'close')}
-function applyReply(l,kind,text,t){
+/* `real` is the moment the reply reached the server (WhatsApp replies only) */
+function applyReply(l,kind,text,t,real){
+ const before=l.lastReply;
  if(l.stage==='closed'&&kind!=='stop'){hist(l,`Replied after closing: “${text}”`,t);return}
  l.msgs.push({me:false,at:t,text,ch:'whatsapp'});
  if(kind==='automated'){hist(l,`Automated reply ignored: “${text}”`,t);ev('reply',`${l.name}: automated reply, counted as no reply`,l,t,'reply');return}
- l.lastReply={kind,text,at:t};
+ l.lastReply={kind,text,at:t,real};
  if(kind==='stop'){l.consent='out';S.dnc.push(digits(l.phone));ev('reply',`${l.name} typed STOP: opted out`,l,t,'reply');closeLead(l,'Opted out',t);return}
  if(kind==='paid'){l.paid=true;l.onboarded=true;cancelWaiting(l,t,'Paid: onboarded',false);l.stage='conversion';hist(l,'Onboarded: paid. No more messages.',t);ev('stage',`${l.name} paid: Onboarded`,l,t,'reply');return}
  if(kind==='no'){l.noCount=(l.noCount||0)+1;ev('reply',`${l.name} said No (${l.noCount})`,l,t,'reply');if(l.noCount>=2){closeLead(l,'Said no twice',t)}else{l.eng='unengaged';hist(l,'Said no once: Unengaged, messages continue',t)}return}
  if(kind==='unclear'){l.attention=true;ev('reply',`${l.name} sent an unclear reply: needs your decision`,l,t,'reply');if(l.eng!=='engaged'){l.eng='review';hist(l,'Unclear reply: Needs review, nothing is sent until a person decides',t)}else hist(l,'Unclear reply flagged; stays Engaged',t);return}
  if(kind==='yes'){l.attention=true;l.eng='engaged';ev('reply',`${l.name} replied Yes`,l,t,'reply');
-  if(l.stage==='awareness'){ev('stage',`${l.name} moved to Engagement`,l,t,'reply');
-   /* owner, 24 Dec: a tap on the Yes button means interested: nothing more is sent by the flow, a person takes over */
-   cancelWaiting(l,t,'Tapped Yes: interested');l.stage='conversation';l.stageAt=t;hist(l,'Tapped Yes: Interested. No more messages go out automatically; a person takes over.',t)}
+  /* owner, 24 Dec: a positive reply ends Awareness and starts the Engagement messages: Day 1 at once, then its own days.
+     A lead left in Engagement with no messages (the rule before this one) starts them with its next Yes. */
+  if(l.stage==='awareness'||(l.stage==='conversation'&&!l.steps.some(s=>s.stage==='conversation'&&s.ch!=='reply'))){
+   if(l.stage==='awareness')ev('stage',`${l.name} moved to Engagement`,l,t,'reply');
+   hist(l,`Positive reply (“${text}”): Awareness messages stop, Engagement messages start`,t);startStage(l,'conversation',t)}
+  /* the same button tapped twice in a row is one answer, not a second Yes */
+  else if(real&&before&&before.real&&before.kind==='yes'&&before.text===text&&real-before.real<20000)hist(l,'Tapped the same button again: nothing changes',t);
   else if(l.stage==='conversation'&&sentIn(l,'conversation')>0){ev('stage',`${l.name} moved to Qualification`,l,t,'reply');startStage(l,'conversion',t)}
   else hist(l,'Positive reply noted',t)}}
 
@@ -591,7 +597,7 @@ function where(l){
 function stepText(s){return s.ch==='close'?'Close if no reply':s.day===0?'WhatsApp · Welcome':`${CHL[s.ch]} · Day ${s.day}`}
 function dueSub(s){return s.status==='held'?`<span class="pill warn">On hold</span> ${esc(s.note)}`:`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span> · ${tm(s.dueAt)}`}
 function nextCell(l){const s=nextStep(l);
- if(!s){const m=l.stage==='closed'?'Nothing (closed)':l.onboarded?'Onboarded':l.lastReply&&l.lastReply.kind==='yes'&&l.eng==='engaged'&&l.stage==='conversation'?'Interested: a person takes over':l.source==='csv'&&!l.steps.length?'Waiting for Trigger':'Nothing scheduled';return`<span class="hint">${m}</span>`}
+ if(!s){const m=l.stage==='closed'?'Nothing (closed)':l.onboarded?'Onboarded':l.source==='csv'&&!l.steps.length?'Waiting for Trigger':'Nothing scheduled';return`<span class="hint">${m}</span>`}
  return `${esc(stepText(s))}<small class="sub">${dueSub(s)}</small>`}
 function tabOf(l){if(l.stage==='closed')return'closed';if(l.onboarded)return'onboarded';return l.stage}
 function replyOf(l){const k=l.lastReply?.kind;return k==='yes'||k==='paid'?'yes':k==='no'?'no':k==='unclear'?'other':k==='stop'?'stop':'none'}
@@ -604,11 +610,11 @@ function lastAct(l){
  if(sent)return `${esc(CHL[sent.ch])} sent<small class="sub">${ago(st||l.createdAt)}</small>`;
  return `Added<small class="sub">${ago(l.createdAt)}</small>`}
 /* where the lead stopped: the last message that went out before their reply (or, with no reply, the last one sent) */
-function lastSentLabel(l,before){const x=l.steps.filter(z=>z.status==='sent'&&z.ch!=='reply'&&(before==null||(z.sentAt||z.doneAt||0)<=before)).sort((a,b)=>(b.sentAt||b.doneAt||0)-(a.sentAt||a.doneAt||0))[0];return x?stepName(x):''}
+function lastSentLabel(l,before){const x=l.steps.filter(z=>z.status==='sent'&&z.ch!=='reply'&&(before==null||(z.sentAt||z.doneAt||0)<before)).sort((a,b)=>(b.sentAt||b.doneAt||0)-(a.sentAt||a.doneAt||0))[0];return x?stepName(x):''}
 function whereStopped(l){
  const r=l.lastReply;
  if(r&&r.kind!=='automated'){const a=lastSentLabel(l,r.at),at=a?` after ${a}`:'';
-  if(r.kind==='yes')return `Tapped Yes${at}: no more messages go out`;
+  if(r.kind==='yes')return `Said Yes${at}`+(['conversation','conversion'].includes(l.stage)&&nextStep(l)?`: ${SL[l.stage]} messages go now`:'');
   if(r.kind==='no')return `Said No${at}`+(l.stage==='closed'?'':': messages continue');
   if(r.kind==='stop')return `Typed STOP${at}`;
   if(r.kind==='paid')return `Paid${at}`;
@@ -733,7 +739,7 @@ function renderPanel(){
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="pill ${l.eng==='review'?'warn':STAGEPILL[tabOf(l)]||'info'}">${esc(where(l))}</span>
    ${nx?`<span class="pill ${nx.status==='held'?'warn':''}">Next: ${esc(stepText(nx))} · ${nx.status==='held'?'held':`<span data-due="${nx.dueAt}">${cd(nx.dueAt)}</span>`}</span>`:(canAct&&l.steps.length?'<span class="hint">No next action scheduled</span>':'')}
    ${l.source==='csv'&&!l.steps.length?'<span class="pill warn">Waiting for Trigger</span>':''}</div>
-  ${whereStopped(l)?`<p class="hint" id="stopTag" style="margin:8px 0 0">Where they stopped: ${esc(whereStopped(l))}</p>`:''}
+  ${whereStopped(l)?`<p class="hint" id="stopTag" style="margin:8px 0 0">Where they are: ${esc(whereStopped(l))}</p>`:''}
   ${l.eng==='review'?`<section aria-label="Needs review"><div class="lg-alert info" role="status">${ic('warn')}<span><b>Needs review.</b> This reply is not clearly a yes or a no, so no message is sent to this lead until you decide.</span></div><pre style="white-space:pre-wrap;word-break:break-word;font:inherit;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)">${esc(l.lastReply?.text)}</pre><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="interested">${ic('check')} Interested (Engaged)</button><button class="btn" data-act="notyet">${ic('x')} Not interested yet (Unengaged)</button></div></section>`:''}
   ${l.lastReply&&l.eng!=='review'?`<section aria-label="Their last reply"><h3>Their last reply</h3><p style="margin:0 0 4px;white-space:pre-wrap;word-break:break-word">“${esc(l.lastReply.text)}”</p><small class="hint">${ago(l.lastReply.at)}</small></section>`:''}
   ${cyc?`<section aria-label="Campaign cycle"><h3 style="margin:0 0 2px">${SL[l.stage]||'Closed'} · WhatsApp days</h3><small class="hint" style="display:block;margin-bottom:8px">${l.batch?esc(S.batches.find(b=>b.id===l.batch)?.name||''):'Not in a batch'}</small><ol class="cy-strip">${cyc}</ol></section>`:''}
@@ -1265,7 +1271,7 @@ async function pollReplies(){
    else if(r.at<l.createdAt-120000)toast(`${KN[r.kind]||'A reply'} from ${l.name} is older than the lead, so it was ignored`,'system');
    else toast(`${KN[r.kind]||'A reply'} from ${l.name} received from WhatsApp`,'reply')}
   if(!l||r.at<l.createdAt-120000)continue;
-  live=true;applyReply(l,r.kind,r.text,now());n++}
+  live=true;applyReply(l,r.kind,r.text,now(),r.at);n++}
  const last=j.replies[j.replies.length-1];REAL.lastReply=last||null;if(cur==='campaigns'&&!$('dlgCard').open)viewCampaigns();
  if(S.seenReplies.length>300)S.seenReplies=S.seenReplies.slice(-300);
  if(n)commit();else save()}
@@ -1280,7 +1286,7 @@ const askLead=l=>`[${l.name.replace(/[[\]*]/g,'')}](#lead-${l.id})`;
 /* people to talk to first: ready to buy, then said Yes, then a reply that needs a decision; newest reply first */
 function askHot(){const rank=l=>l.stage==='closed'||l.onboarded||l.consent==='out'?0:l.stage==='conversion'?3:l.lastReply&&l.lastReply.kind==='yes'?2:l.eng==='review'?1:0;
  return S.leads.filter(rank).sort((a,b)=>rank(b)-rank(a)||((b.lastReply||{}).at||0)-((a.lastReply||{}).at||0))}
-const askWhy=l=>l.stage==='conversion'?'ready to buy, has not paid yet':l.eng==='review'?`unclear reply: “${String((l.lastReply||{}).text||'').slice(0,60)}”`:'said Yes, waiting for a person';
+const askWhy=l=>l.stage==='conversion'?'ready to buy, has not paid yet':l.eng==='review'?`unclear reply: “${String((l.lastReply||{}).text||'').slice(0,60)}”`:'said Yes, interested';
 /* What she is told about this page. No phone number and no email address is put in, and the server takes out any that sit inside a text. */
 function askData(){
  const L=S.leads,count=(k)=>{const o={};for(const l of L){const n=k(l);o[n]=(o[n]||0)+1}return o};
@@ -1311,7 +1317,7 @@ function askReady(i){
  if(i===0||i===2){const list=att.map(a=>`${a[1]} ${go(a[1])}`);if(fails.length)list.push(`${fails.length} lead${fails.length>1?'s have':' has'} a step that failed: ${fails.slice(0,3).map(askLead).join(', ')}. Open the lead and press Try again.`);
   const hot=askHot().filter(l=>l.eng!=='review');
   if(i===2)return list.length?`This is what holds messages back:\n${list.map((x,n)=>`${n+1}. ${x}`).join('\n')}`:`Nothing is blocked. Sending is running, and each lead gets its next step ${ivLabel()} after the last one. Keep this page open: the flow stops when it is closed.`;
-  if(hot.length)list.push(`${hot.length} lead${hot.length>1?'s are':' is'} waiting for a person: ${hot.slice(0,3).map(askLead).join(', ')}.`);
+  if(hot.length)list.push(`${hot.length} lead${hot.length>1?'s are':' is'} interested and worth a call: ${hot.slice(0,3).map(askLead).join(', ')}.`);
   return list.length?`Start with these, in this order:\n${list.map((x,n)=>`${n+1}. ${x}`).join('\n')}`:'Nothing needs fixing right now. Sending is running and no reply is waiting for you.'}
  if(i===1){const h=askHot();return h.length?`Call these first:\n${h.slice(0,6).map((l,n)=>`${n+1}. ${askLead(l)}${l.business?`, ${l.business}`:''}: ${askWhy(l)}`).join('\n')}${h.length>6?`\nand ${h.length-6} more in [Leads](#leads).`:''}`:'Nobody is waiting for a call right now. Leads who say Yes appear here.'}
  const m={};for(const l of S.leads){const k=l.source==='csv'?'Manual upload':SRCL[l.source]||l.source,o=m[k]=m[k]||[0,0];o[0]++;if(['engagement','qualification','win'].includes(rpStage(l)))o[1]++}

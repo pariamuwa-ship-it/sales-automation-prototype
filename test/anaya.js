@@ -1,7 +1,7 @@
-// Browser check: Anaya, the assistant. Starts its own mock server (port 3117), nothing real is sent.
+// Browser check: Anaya, the assistant. Starts its own mock server (port 3120), nothing real is sent.
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
-const assert = require('node:assert/strict'), path = require('path'), cp = require('child_process'), U = 'http://localhost:3117', asks = [], errors = [];
-const srv = cp.spawn('node', [path.join(__dirname, 'mock-server.js')], { env: { ...process.env, PORT: '3117' } });
+const assert = require('node:assert/strict'), path = require('path'), cp = require('child_process'), U = 'http://localhost:3120', asks = [], errors = [];
+const srv = cp.spawn('node', [path.join(__dirname, 'mock-server.js')], { env: { ...process.env, PORT: '3120' } });
 let buf = ''; srv.stderr.on('data', (d) => process.stderr.write(d)); srv.stdout.on('data', (d) => { buf += d; const l = buf.split('\n'); buf = l.pop(); l.filter((x) => x.startsWith('ASK ')).forEach((x) => asks.push(JSON.parse(x.slice(4)))); });
 const SHOT = process.env.SHOT_DIR, KEY = require('fs').readFileSync(path.join(__dirname, '../public/index.html'), 'utf8').match(/KEY='([^']+)'/)[1];
 const saved = (p) => p.evaluate((k) => { save(); return JSON.parse(localStorage.getItem(k)); }, KEY), rest = (s) => JSON.stringify([s.leads.length, s.cards, s.tl, s.lib]);

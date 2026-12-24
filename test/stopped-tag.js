@@ -18,9 +18,9 @@ const srv = cp.spawn('node', [path.join(__dirname, 'mock-server.js')], { env: { 
   // Yara taps Yes: Interested, with the point where she stopped
   await p.evaluate(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); const id = [...document.querySelectorAll('tr[data-id]')].find((r) => r.innerText.includes('Yes Yara')).dataset.id; openLead(id); });
   await p.click('[data-r="yes"]'); await p.waitForTimeout(300);
-  const panel = await p.innerText('#dlgLead'); assert.match(panel, /Where they stopped: Tapped Yes after .*Awareness/);
+  const panel = await p.innerText('#dlgLead'); assert.match(panel, /Where they are: Said Yes after .*Awareness.*: Engagement messages go now/);
   await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
   await p.click('#tabs [data-t="conversation"]'); await p.waitForTimeout(200);
-  const y = await rowOf('Yes Yara'); console.log(y); assert.match(y, /Interested/); assert.match(y, /Tapped Yes after .*Awareness.*no more messages go out/);
+  const y = await rowOf('Yes Yara'); console.log(y); assert.match(y, /Interested/); assert.match(y, /Said Yes after .*Awareness.*Engagement messages go now/);
   assert.deepEqual(errors, []); await b.close(); srv.kill(); console.log('stopped-tag checks passed');
 })().catch((e) => { console.error(e); srv.kill(); process.exit(1); });

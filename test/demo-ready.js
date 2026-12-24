@@ -59,7 +59,7 @@ const INSIDE = /prototype|vercel|readme|redis|bolify|resend|booking_service|not 
     const p = await open(); await p.clock.install(); await p.goto(U + '/#leads'); await p.clock.runFor(500); await p.waitForSelector('#dlgPw[open]'); await p.click('#pwSkip'); await p.evaluate(() => openAdd());
     await p.fill('#aName', 'Ravi Kulkarni'); await p.fill('#aPhone', '9876512345'); await p.click('#wzNext'); await p.fill('#aBiz', 'Kulkarni Sweets'); await p.fill('#aEmail', 'ravi@x.test'); await p.fill('#aIndQ', 'sweets'); await p.clock.runFor(200); await p.click('#aBiz'); await p.click('#wzNext'); await p.selectOption('#aSvc', 'SEO'); await p.click('#wzAdd'); await p.clock.runFor(500);
     const me = async () => (await saved(p)).leads.find((l) => l.phone === '9876512345'), on = (ms) => p.clock.runFor(ms);
-    await on(270000); await p.click('[data-r="yes"]'); await on(1500); assert.equal((await me()).stage, 'conversation'); await on(5000); await p.click('[data-r="yes"]'); await on(1500); assert.equal((await me()).stage, 'conversation', 'a second Yes changes nothing: no message was sent after the first one');
+    await on(270000); await p.click('[data-r="yes"]'); await on(1500); assert.equal((await me()).stage, 'conversation'); await on(5000); await p.click('[data-r="yes"]'); await on(1500); assert.equal((await me()).stage, 'conversion', 'a Yes to the Engagement message moves on to Qualification');
     await p.click('[data-r="paid"]'); await on(1500); assert.ok((await me()).onboarded); await words(p, 'lead panel'); await p.click('#pClose');
     for (let i = 0; i < 9; i++) await on(300000);
     const s = await saved(p), end = Math.max(...s.events.map((e) => e.at));
