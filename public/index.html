@@ -528,7 +528,7 @@ async function realSend(l,s,c){
   const t=now();
   if(r.busy){s.tries=(s.tries||0)+1;if(s.tries<=15){s.status='waiting';s.dueAt=t+60000;s.note=`Phone line busy: trying again in a minute (try ${s.tries})`;commit();return}throw new Error('The phone line stayed busy')}
   if(!r.ok)throw new Error(r.error||'Not sent');
-  s.status='sent';s.doneAt=t;s.note=s.ch==='ai_call'?`Call handed to Bolify (${r.script==='questions'?'questions script':'usual script'})`:('Sent for real'+(s.set?` · messages for ${s.set}`:''));
+  s.status='sent';s.doneAt=t;s.note=s.ch==='ai_call'?`AI call started (${r.script==='questions'?'questions script':'usual script'})`:('Sent for real'+(s.set?` · messages for ${s.set}`:''));
   if(s.day===0)ev('whatsapp',`Welcome sent to ${l.name}`,l,t,'whatsapp');
   else if(s.ch==='whatsapp'){
    l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});

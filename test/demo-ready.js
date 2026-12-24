@@ -53,6 +53,7 @@ const INSIDE = /prototype|vercel|readme|redis|bolify|resend|booking_service|not 
     for (let i = 0; i < 3; i++) { await p.click('#bRun'); await p.waitForTimeout(1200); }
     l = (await saved(p)).leads; assert.ok(l.find((x) => x.phone === '9000011201').steps.some((x) => x.status === 'sent')); const text = JSON.stringify(out);
     assert.ok(text.includes('919876543210'), 'the real list is messaged'); assert.ok(!/900001[01]\d{3}/.test(text), 'no made-up number is messaged'); assert.ok(text.includes('/amuwa-banner.png'));
+    assert.ok(!/Bolify/.test(JSON.stringify((await saved(p)).leads)), 'a real call is noted in plain words');
   };
   // A long demo, fast-forwarded 45 minutes: a lead goes the whole way, nothing hangs
   const long = async () => {
