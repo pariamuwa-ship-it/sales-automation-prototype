@@ -593,15 +593,29 @@ function lastAct(l){
  if(rt&&rt>=(st||0))return `${l.lastReply.kind==='yes'?'Said Yes':l.lastReply.kind==='no'?'Said No':l.lastReply.kind==='stop'?'Typed STOP':'Replied'}<small class="sub">${ago(rt)}</small>`;
  if(sent)return `${esc(CHL[sent.ch])} sent<small class="sub">${ago(st||l.createdAt)}</small>`;
  return `Added<small class="sub">${ago(l.createdAt)}</small>`}
+/* where the lead stopped: the last message that went out before their reply (or, with no reply, the last one sent) */
+function lastSentLabel(l,before){const x=l.steps.filter(z=>z.status==='sent'&&z.ch!=='reply'&&(before==null||(z.sentAt||z.doneAt||0)<=before)).sort((a,b)=>(b.sentAt||b.doneAt||0)-(a.sentAt||a.doneAt||0))[0];return x?stepName(x):''}
+function whereStopped(l){
+ const r=l.lastReply;
+ if(r&&r.kind!=='automated'){const a=lastSentLabel(l,r.at),at=a?` after ${a}`:'';
+  if(r.kind==='yes')return `Tapped Yes${at}: follow-ups of that stage stopped`;
+  if(r.kind==='no')return `Said No${at}`+(l.stage==='closed'?'':': messages continue');
+  if(r.kind==='stop')return `Typed STOP${at}`;
+  if(r.kind==='paid')return `Paid${at}`;
+  return `Unclear reply${at}`+(l.eng==='review'?': on hold':'')}
+ const a=lastSentLabel(l);return a?`No reply yet: last sent ${a}`:''}
+const stoppedSub=l=>{const t=whereStopped(l);return t?`<small class="sub">${esc(t)}</small>`:''};
 function statusPill(l){
- if(l.stage==='closed')return '<span class="pill plain">Closed</span>';
- if(l.onboarded)return '<span class="pill good">Paid</span>';
- if(l.eng==='review')return '<span class="pill warn">Needs review</span>';
+ const tag=stoppedSub(l);
+ if(l.stage==='closed')return '<span class="pill plain">Closed</span>'+tag;
+ if(l.onboarded)return '<span class="pill good">Paid</span>'+tag;
+ if(l.eng==='review')return '<span class="pill warn">Needs review</span>'+tag;
  const s=nextStep(l);
- if(l.steps.some(x=>x.status==='failed'))return '<span class="pill warn">Failed step</span>';
- if(!s)return `<span class="pill plain">${l.source==='csv'&&!l.steps.length?'Waiting for Trigger':'Nothing scheduled'}</span>`;
- if(s.status==='held')return '<span class="pill warn">On hold</span>';
- return '<span class="pill info">Scheduled</span>'}
+ if(l.steps.some(x=>x.status==='failed'))return '<span class="pill warn">Failed step</span>'+tag;
+ if(l.lastReply&&l.lastReply.kind==='yes'&&l.eng==='engaged')return '<span class="pill good">Interested</span>'+tag;
+ if(!s)return `<span class="pill plain">${l.source==='csv'&&!l.steps.length?'Waiting for Trigger':'Nothing scheduled'}</span>`+tag;
+ if(s.status==='held')return '<span class="pill warn">On hold</span>'+tag;
+ return '<span class="pill info">Scheduled</span>'+tag}
 function matches(l,ignoreStage){
  if(filt.src&&(filt.src==='manual'?!['manual','csv'].includes(l.source):l.source!==filt.src))return false;
  if(filt.batch&&l.batch!==filt.batch)return false;
@@ -670,7 +684,7 @@ function updLeads(){
   awareness:UNI,conversation:UNI,conversion:UNI,
   onboarded:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Industry',indCell],['Interested in',l=>esc(l.service)||'<span class="hint">Not set</span>'],['Paid',()=>'<span class="pill good">Paid</span>']],
   review:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Industry',indCell],['Their reply',l=>`“${esc(String(l.lastReply?.text||'').slice(0,70))}”`],['Source',srcCell],['Added',l=>ago(l.createdAt)]],
-  closed:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Industry',indCell],['Why closed',l=>esc(l.closedReason)],['Closed on',l=>l.closedAt?ago(l.closedAt):'']]}[st];
+  closed:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Industry',indCell],['Why closed',l=>esc(l.closedReason)+stoppedSub(l)],['Closed on',l=>l.closedAt?ago(l.closedAt):'']]}[st];
  const sy=($('ltab').querySelector('.table-wrap')||{}).scrollTop||0;
  $('lCount').textContent=`${rows.length} of ${allRows.length} lead${allRows.length===1?'':'s'}`;
  $('ltab').innerHTML=rows.length?`<div class="table-wrap lscroll"><table class="stage-table"><thead><tr>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(l=>`<tr data-id="${l.id}" style="cursor:pointer">${COLS.map((c,i)=>i===0?`<td><div class="who"><span class="av" aria-hidden="true">${esc(initials(l.name))}</span><div><button class="linkbtn" data-id="${l.id}">${esc(l.name)}</button>${l.attention?'<span class="pill plain new-reply">New reply</span>':''}<small>${esc(fmtPhone(l.phone,l.cc))}</small></div></div></td>`:`<td>${c[1](l)}</td>`).join('')}</tr>`).join('')}</tbody></table>${allRows.length>rows.length?`<div class="showmore"><button type="button" class="btn" id="lMore">Show more ${ic('down')}</button><small class="hint">${allRows.length-rows.length} more lead${allRows.length-rows.length===1?'':'s'} in ${esc(STAGE_INFO[st][0])}</small></div>`:''}</div><div class="table-foot" style="padding:10px 16px"><span class="hint">Showing ${rows.length} of ${allRows.length} in ${esc(STAGE_INFO[st][0])}${allRows.length>rows.length?'. Press Show more for the next '+PAGE:''}</span></div>`
@@ -709,6 +723,7 @@ function renderPanel(){
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="pill ${l.eng==='review'?'warn':STAGEPILL[tabOf(l)]||'info'}">${esc(where(l))}</span>
    ${nx?`<span class="pill ${nx.status==='held'?'warn':''}">Next: ${esc(stepText(nx))} · ${nx.status==='held'?'held':`<span data-due="${nx.dueAt}">${cd(nx.dueAt)}</span>`}</span>`:(canAct&&l.steps.length?'<span class="hint">No next action scheduled</span>':'')}
    ${l.source==='csv'&&!l.steps.length?'<span class="pill warn">Waiting for Trigger</span>':''}</div>
+  ${whereStopped(l)?`<p class="hint" id="stopTag" style="margin:8px 0 0">Where they stopped: ${esc(whereStopped(l))}</p>`:''}
   ${l.eng==='review'?`<section aria-label="Needs review"><div class="lg-alert info" role="status">${ic('warn')}<span><b>Needs review.</b> This reply is not clearly a yes or a no, so no message is sent to this lead until you decide.</span></div><pre style="white-space:pre-wrap;word-break:break-word;font:inherit;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)">${esc(l.lastReply?.text)}</pre><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="interested">${ic('check')} Interested (Engaged)</button><button class="btn" data-act="notyet">${ic('x')} Not interested yet (Unengaged)</button></div></section>`:''}
   ${l.lastReply&&l.eng!=='review'?`<section aria-label="Their last reply"><h3>Their last reply</h3><p style="margin:0 0 4px;white-space:pre-wrap;word-break:break-word">“${esc(l.lastReply.text)}”</p><small class="hint">${ago(l.lastReply.at)}</small></section>`:''}
   ${cyc?`<section aria-label="Campaign cycle"><h3 style="margin:0 0 2px">${SL[l.stage]||'Closed'} · WhatsApp days</h3><small class="hint" style="display:block;margin-bottom:8px">${l.batch?esc(S.batches.find(b=>b.id===l.batch)?.name||''):'Not in a batch'}</small><ol class="cy-strip">${cyc}</ol></section>`:''}
