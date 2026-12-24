@@ -1,8 +1,8 @@
-// Browser check: emails written for each lead (preview, sending, unsubscribe, card window, an older browser's cards). Starts its own mock server (port 3114), nothing real is sent.
+// Browser check: emails written for each lead (preview, sending, unsubscribe, card window, an older browser's cards). Starts its own mock server (port 3116), nothing real is sent.
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const assert = require('node:assert/strict'), path = require('path'), fs = require('fs'), os = require('os'), cp = require('child_process');
-const dir = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'em-')), U = 'http://localhost:3114', out = [];
-const srv = cp.spawn('node', [path.join(__dirname, 'mock-server.js')], { env: { ...process.env, PORT: '3114' } });
+const dir = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'em-')), U = 'http://localhost:3116', out = [];
+const srv = cp.spawn('node', [path.join(__dirname, 'mock-server.js')], { env: { ...process.env, PORT: '3116' } });
 srv.stderr.on('data', (d) => process.stderr.write(d));
 srv.stdout.on('data', (d) => String(d).split('\n').filter((x) => x.startsWith('OUT ')).forEach((x) => out.push(JSON.parse(x.slice(4)))));
 const mails = () => out.filter((o) => /resend/.test(o.url)).map((o) => o.body);
@@ -39,7 +39,7 @@ const until = async (f, what) => { for (let i = 0; i < 150; i++) { if (await f()
   if (!mails().length) console.log(JSON.stringify((await saved()).leads[0].steps.slice(0, 8).map((x) => [x.ch, x.day, x.status, x.note])));
   assert.equal(mails().length, 1); const m = mails()[0]; assert.ok(m.html.includes(shown), 'the email that was shown is the one that went'); assert.deepEqual(m.to, ['asha@shop.test']); assert.equal(m.subject, 'Asha Salon ke customers online kya dekhte hain');
   await until(() => p.$('.wa-bubble img[src*="email-picture"]'), 'the email in What they received'); await p.locator('.wa-bubble img[src*="email-picture"]').scrollIntoViewIfNeeded(); await p.waitForTimeout(500); await p.screenshot({ path: path.join(dir, 'lead.png') });
-  const q = await ctx.newPage(); await q.setViewportSize({ width: 640, height: 640 }); await q.setContent(m.html.replace(/https:\/\/localhost:3114/g, U)); await q.waitForLoadState('networkidle'); await q.screenshot({ path: path.join(dir, 'mail.png') });
+  const q = await ctx.newPage(); await q.setViewportSize({ width: 640, height: 640 }); await q.setContent(m.html.replace(/https:\/\/localhost:3116/g, U)); await q.waitForLoadState('networkidle'); await q.screenshot({ path: path.join(dir, 'mail.png') });
   // The customer unsubscribes: the next email is not sent, WhatsApp goes on
   const u = new URL(m.headers['List-Unsubscribe'].slice(1, -1)); await q.goto(U + u.pathname + u.search); await q.screenshot({ path: path.join(dir, 'unsub.png') }); await q.click('button'); await q.waitForSelector('text=You are unsubscribed'); await q.close();
   const wa = () => out.filter((o) => /panel/.test(o.url)).length, before = wa(); for (let i = 0; i < 5 && !(await p.$('text=They unsubscribed from emails')); i++) await next();
