@@ -53,4 +53,5 @@
 }
 /* white workspace: cards keep a thin border so they still stand out */
 :root:not([data-theme="dark"]) .panel,:root:not([data-theme="dark"]) .kpi,:root:not([data-theme="dark"]) .table-wrap{border:1px solid var(--line);box-shadow:none}
-:root:not([data-theme="dark"]) #band{background:#F5F6FA}
+:root[data-theme="light"] #band{background:#F5F6FA}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) #band{background:#F5F6FA}}

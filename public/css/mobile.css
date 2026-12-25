@@ -1,0 +1,226 @@
+/* Phone layout, the same as the main app (web/app/mobile.css). Loaded last, so it wins. Everything here is for screens up to 700px wide: the computer and tablet layouts do not change.
+   Leads, calls and emails become cards, the Content plan grid becomes a list of days, the three-column library fits the screen,
+   and a bar at the bottom opens the screens used most ("More" = the whole menu). */
+.phone-bar, .lead-line { display: none; }
+
+@media (max-width: 700px) {
+  :root { --bar: calc(58px + env(safe-area-inset-bottom, 0px)); }
+  body { margin: 0; }
+  .side:not(.open) { box-shadow: none; visibility: hidden; transition: transform .3s var(--ease), visibility 0s .3s; }
+
+  /* ---------- Bottom bar ---------- */
+  .phone-bar { position: fixed; inset: auto 0 0; z-index: 28; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: var(--bar); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--surface); border-top: 1px solid var(--line); }
+  .phone-bar a, .phone-bar button { all: unset; box-sizing: border-box; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; cursor: pointer; color: var(--muted); font-size: 11.5px; font-weight: 600; -webkit-tap-highlight-color: transparent; }
+  .phone-bar .icn, .phone-bar svg { display: block; width: 21px; height: 21px; }
+  .phone-bar [aria-current="page"] { color: var(--brand); }
+  .phone-bar [aria-current="page"]::before { content: ""; position: absolute; top: 0; width: 34px; height: 3px; border-radius: 0 0 3px 3px; background: var(--brand); }
+  .phone-bar a:focus-visible, .phone-bar button:focus-visible { outline: 2px solid var(--brand); outline-offset: -4px; border-radius: 12px; }
+  .phone-bar .nav-badge { position: absolute; top: 5px; left: calc(50% + 6px); margin: 0; min-width: 16px; height: 16px; padding: 0 4px; line-height: 16px; font-size: 10px; text-align: center; border-radius: 8px; background: var(--brand); color: var(--bg, #fff); }
+  .content { padding-bottom: calc(var(--bar) + 84px) !important; }
+  .ask-open { bottom: calc(var(--bar) + 12px); width: 50px; height: 50px; }
+  .ask-open .anaya { width: 46px; height: 46px; }
+  .cp-toast, .toasts { bottom: calc(var(--bar) + 12px); }
+
+  /* ---------- Top bar: search gets the room, the menu is under More ---------- */
+  .topbar { padding: 8px 12px; gap: 6px; }
+  .topbar .menu-btn, .topbar > .grow { display: none; }
+  .topbar .iconbtn { width: 40px; height: 40px; }
+  .topbar .me-btn { padding: 4px; }
+  .topbar .me-btn > svg { display: none; }
+  .lsearch { position: static; }
+  .lsearch > .icn { left: 22px; }
+  .lsearch .input { height: 42px; min-height: 42px; font-size: 16px; text-overflow: ellipsis; }
+  .lsearch .input::placeholder { color: var(--muted); font-size: 14.5px; }
+  .lsearch-list { left: 12px; right: 12px; width: auto; }
+  .topbar .me { position: static !important; }
+  .topbar .me > .iconbtn { position: relative; }
+  .topbar .me-menu[role="dialog"] { left: 12px !important; right: 12px !important; top: calc(100% + 4px) !important; width: auto !important; max-width: none !important; max-height: calc(100dvh - 160px) !important; }
+
+  /* ---------- Page heads, tabs, filters ---------- */
+  .page-head { gap: 10px; }
+  .page-head .head-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .page-head .head-tools > .btn { flex: 1 1 auto; justify-content: center; }
+  .btn { white-space: nowrap; }
+  select.input { display: inline-flex; align-items: center; padding-block: 0; }
+  .content > .btn.sm.ghost { justify-self: start; align-self: flex-start; margin: 0 0 0 -14px !important; }
+  .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg button { flex: none; min-height: 38px; }
+  .banner[role="note"]:not(:has(svg)) { display: block; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; min-height: 44px; }
+  .stage-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; margin-bottom: 4px; }
+  .stage-tabs button { flex-direction: column-reverse; justify-content: center; gap: 3px; min-height: 56px; padding: 6px 2px 9px; font-size: 12.5px; letter-spacing: -.01em; }
+  .stage-tabs button .num { padding: 0 9px; font-size: 13px; font-weight: 700; }
+  .ss-top .ss-title { display: none; }
+  .src-strip > * { flex-basis: 172px; }
+  .stage-head { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 0; }
+  .stage-head .stage-title, .stage-head .search { grid-column: 1 / -1; }
+  .stage-head h2 { font-size: 17px; }
+  .stage-head select.input { width: 100%; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qf-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+  .qf-row::-webkit-scrollbar { display: none; }
+  .qf-p { flex: none; min-height: 38px; padding-inline: 14px; }
+
+  /* ---------- Leads, AI calls and emails: one card for each person ---------- */
+  .panel:has(> .table-wrap > .stage-table) { border: 0 !important; background: transparent; }
+  .panel > .table-wrap:has(> .stage-table) { border: 0 !important; border-radius: 0; overflow: visible; }
+  .stage-table, .stage-table tbody { display: block; width: 100%; }
+  .stage-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stage-table tr { position: relative; display: block; margin-bottom: 10px; padding: 13px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .stage-table tr:active { background: var(--surface-2); }
+  .stage-table td { display: inline-block; vertical-align: top; width: 50%; padding: 8px 8px 0 0 !important; border: 0 !important; background: none !important; font-size: 14px; overflow-wrap: anywhere; }
+  .stage-table td:first-child { display: block; width: auto; padding: 0 !important; }
+  /* the name has its own line, tags go under it, so nothing touches the state at the top right */
+  .stage-table td:first-child:not([colspan]) .linkbtn { display: block; max-width: calc(100% - 96px); text-align: left; }
+  .stage-table .who .pill, .stage-table .who .tag { display: inline-flex; width: max-content; margin: 2px 6px 2px 0; }
+  .stage-table .who { align-items: flex-start; }
+  .stage-table .who > div { flex: 1; min-width: 0; }
+  .stage-table td[colspan] { padding: 0 !important; }
+  .stage-table td[data-label="Email"] { width: 100%; }
+  /* business, industry and source are one line under the phone number (.lead-line), not three boxes */
+  .stage-table td:is([data-label="Business"], [data-label="Industry"], [data-label="Source"]) { display: none; }
+  .stage-table .lead-line { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+  .stage-table td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; margin-bottom: 1px; font-size: 12px; color: var(--muted); }
+  .stage-table td[data-empty] { display: none !important; }
+  .stage-table td[data-label="Status"]:not(:first-child) { position: absolute; top: 14px; right: 14px; width: auto; max-width: 150px; padding: 0 !important; text-align: right; }
+  .stage-table td[data-label="Status"]:not(:first-child)::before { display: none; }
+  .stage-table td[data-label="Status"] small.sub { display: none; }
+  .stage-table .linkbtn { font-size: 15.5px; }
+  .stage-table td:not(:first-child) .linkbtn { min-height: 32px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+  .table-foot { flex-wrap: wrap; padding-inline: 2px !important; }
+
+  /* ---------- Content plan ---------- */
+  .cp-views { flex-wrap: nowrap; gap: 4px; padding: 4px; margin: 0; border-radius: 14px; }
+  .cp-view { flex: 1 1 0; min-width: 0; min-height: 44px; justify-content: center; gap: 7px; padding: 6px; }
+  .cp-view-ic { width: 26px; height: 26px; border-radius: 8px; }
+  .cp-view-t b { font-size: 14px; }
+  .cp-meter { flex-wrap: nowrap; justify-content: flex-start; margin: 0; white-space: nowrap; }
+  .cp-meter .src-bar { width: auto; flex: 1; min-width: 30px; }
+  .pg .table-wrap { border: 0 !important; overflow: visible; }
+  .pg-key { margin-left: 0; }
+  .pg-dot:first-child { margin-left: 0; }
+  .pg-table, .pg-table tbody, .pg-table tr { display: block; width: 100%; }
+  .pg-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pg-table tr { margin-bottom: 14px; }
+  .pg-table th[scope="row"], .pg-table tr.fu th[scope="row"], .pg-all .pg-table tr.fu th[scope="row"] { display: block; width: auto; padding: 4px 0 6px; border: 0; font-size: 14.5px; font-weight: 700; color: var(--ink); }
+  .pg-table td { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 10px; padding: 0 0 6px; border: 0; }
+  .pg-table td[data-empty] { display: none; }
+  .pg-table td::before { content: attr(data-label); font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .pg-table td[data-date]::before { content: attr(data-label) "\a" attr(data-date); white-space: pre-line; line-height: 1.35; }
+  .pg-slot, .pg-all .pg-slot { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 8px 12px; }
+  .pg-slot span, .pg-all .pg-slot span { font-size: 14px; }
+  .pg-slot small, .pg-all .pg-slot small { flex: none; font-size: 12px; }
+
+  /* ---------- Message library: the three kinds of seller side by side under each business ---------- */
+  .lib-scroll { overflow: visible; }
+  .lib3, .lib3 tbody { display: block; }
+  .lib3 thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lib3 tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 6px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .lib3 th[scope="row"] { grid-column: 1 / -1; padding: 0; border: 0; font-size: 14.5px; color: var(--ink); white-space: normal; }
+  .lib3 td { display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; }
+  .lib3 td::before { content: attr(data-label); margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+  .lib3 .pg-slot { flex: 1; min-width: 0; padding: 8px 4px; justify-content: center; }
+  .lib3 .pg-slot b { font-size: 13px; }
+  .lib3 .pg-slot span { font-size: 11.5px; }
+
+  /* ---------- Timeline: the five channels as one row of equal buttons ---------- */
+  .tl-day { flex-direction: column; align-items: stretch; gap: 6px; padding: 10px; }
+  .tl-chs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .tl-ch { flex-direction: column; justify-content: center; gap: 3px; min-height: 48px; padding: 5px 2px; border-radius: 10px; }
+  .tl-ch .icn { display: block; line-height: 0; }
+  .tl-ch span:not(.icn) { display: block; font-size: 11px; letter-spacing: -.01em; }
+  .tl-actions { bottom: var(--bar); z-index: 3; }
+
+  /* ---------- Analytics: words in the bar chart stay readable when it shrinks ---------- */
+  .funnel-name { font-size: 24px; } .funnel-num { font-size: 27px; } .funnel .bar-axis { font-size: 18px; }
+  .funnel-sub { display: none; }
+  .fg { grid-template-columns: repeat(var(--days, 5), minmax(0, 1fr)) !important; min-width: 0; }
+  .fg > :first-child:not(.fg-row):not(.fg-head) { display: none; }
+  .fg-name { grid-column: 1 / -1; padding: 8px 0 0; }
+  .fg-cell { padding: 6px 2px; text-align: center; }
+  .fg-cell small { font-size: 11px; }
+  .an-filters { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .an-filters > .btn.primary { grid-column: 1 / -1; justify-content: center; }
+
+  /* Campaign history: one card for each message */
+  .table-wrap:has(> .an-hist) { overflow: visible; }
+  .an-hist, .an-hist tbody { display: block; width: 100%; }
+  .an-hist thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .an-hist tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 11px 14px; border-top: 1px solid var(--line); }
+  .an-hist tr:first-child { border-top: 0; }
+  .an-hist td { order: 3; padding: 0 !important; border: 0 !important; font-size: 13px; color: var(--muted); }
+  .an-hist td:nth-child(1) { order: 1; flex: 1 1 calc(100% - 110px); font-size: 14px; color: var(--ink); }
+  .an-hist td:nth-child(6) { order: 2; }
+  .an-hist td:nth-child(7) { order: 4; color: var(--ink-2); }
+
+  /* ---------- Report by days, product or source: the name and its total, then the five stages under it ---------- */
+  .rp-table, .rp-table tbody { display: block; width: 100%; }
+  .rp-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rp-table tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 11px 12px; border-top: 1px solid var(--line); }
+  .rp-table tr:first-child { border-top: 0; }
+  .rp-table tbody th { order: 1; flex: 1 1 70%; padding: 0; border: 0; text-align: left; font-size: 14px; white-space: normal; }
+  .rp-table td { order: 3; padding: 0; border: 0; text-align: center !important; font-size: 14px; }
+  .rp-table td::before { content: attr(data-label); display: block; font-size: 11.5px; color: var(--muted); }
+  .rp-table td[data-label="Total"] { order: 2; }
+  .rp-table td[data-label="Total"]::before { display: inline; content: "Total "; }
+
+  /* ---------- Integrations: icon, name and state on one row ---------- */
+  .row-item:has(> .src-ic) { flex-wrap: nowrap; }
+  .row-item:has(> .src-ic) .ri-main { flex: 1 1 0; }
+
+  /* ---------- Services, videos, lists ---------- */
+  .svc-list li { flex-wrap: wrap; gap: 4px 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .svc-list li .input { flex: 1 1 100%; }
+  .svc-count { display: block; width: auto; margin-right: auto; text-align: left; }
+  .sv-scroll { max-height: calc(100dvh - 210px); }
+
+  /* ---------- Side panels and windows use the whole screen width ---------- */
+  .drawer { width: 100%; max-width: 100%; border-radius: 0; }
+  .modal, .modal.wide { width: calc(100% - 16px); max-width: calc(100% - 16px); }
+  .drawer .dlg-f { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .drawer .dlg-f > .btn { flex: 1 1 auto; justify-content: center; }
+  .dlg-h .x { width: 40px; height: 40px; }
+  .input, select.input, textarea.input { font-size: 16px; }
+
+  /* ---------- Only in this demo ---------- */
+  .lsearch > svg { left: 22px; }
+  #band { flex-wrap: nowrap; font-size: 12.5px; padding: 8px 10px; }
+  #band > span:nth-child(3) { display: none; }
+  #band #realBand { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .head-tools > .hint { flex: 1 1 100%; }
+  .onb { padding: 12px 14px; }
+  /* quick filters: one row to swipe */
+  .qf { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+  .qf::-webkit-scrollbar { display: none; }
+  /* six stages: two rows of three */
+  #tabs { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #ctabs button { min-height: 44px; padding: 8px 2px; font-size: 14px; }
+  .stage-head select.input:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .lscroll { max-height: none; min-height: 0; border: 0; overflow: visible; }
+  #ltab { border: 0; background: transparent; }
+  /* the state sits at the top right, the line about where it stopped keeps its own row */
+  .stage-table td[data-label="Status"]:not(:first-child) { position: static; display: block; width: auto; max-width: none; padding: 0 !important; text-align: left; }
+  .stage-table td[data-label="Status"] .pill { position: absolute; top: 14px; right: 14px; }
+  .stage-table td[data-label="Status"] small.sub { display: block; margin-top: 8px; }
+  .pg { padding: 14px; }
+  .pg-slot { width: 100%; text-align: left; }
+  .pg-slot small { text-align: right; }
+  .lib3 .pg-slot { flex-direction: column; justify-content: center; gap: 1px; text-align: center; }
+  .lib3 .pg-slot span { font-size: 12.5px; }
+  .lib3 .pg-slot small { font-size: 11.5px; text-align: center; }
+  .tl-chs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .tl-ch { width: auto; height: auto; }
+  /* Save stays in view only while there is something to save */
+  .tl-actions { display: contents; }
+  .tl-actions > .btn { align-self: stretch; justify-content: center; }
+  .tl-actions > #tSave:not([disabled]) { position: sticky; bottom: calc(var(--bar) + 10px); z-index: 3; margin-right: 66px; }
+  /* a row with a button: icon, words and state first, the button under them */
+  .row-item:has(> .src-ic) { flex-wrap: wrap; }
+  .row-item:has(> .src-ic) .ri-main { flex: 1 1 150px; }
+  .lead-sim .btn, .panel-b .btn { white-space: normal; }
+  .panel-b .qf-p { flex: 0 1 auto; text-align: left; }
+  .drawer > .dlg { height: 100dvh; max-height: 100dvh !important; }
+  .panel > .grow { display: none; }
+  #libFill, #libFill + div { flex: 1 1 100%; justify-content: center; }
+}

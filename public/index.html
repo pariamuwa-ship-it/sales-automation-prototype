@@ -61,6 +61,7 @@ body{margin:0}
 .cbx-list li.none{cursor:default;color:var(--muted);background:none}
 @media (max-width:640px){.abar{grid-template-columns:90px minmax(0,1fr) 36px}}
 </style>
+<link rel="stylesheet" href="css/mobile.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -94,6 +95,7 @@ body{margin:0}
  </main>
 </div>
 </div>
+<nav class="phone-bar" id="phoneBar" aria-label="Main screens"></nav>
 <div class="toasts" id="toasts"></div>
 <button type="button" class="ask-open" id="askOpen" aria-label="Ask Anaya"><img class="anaya" src="anaya.webp" alt="" width="60" height="60"><span aria-hidden="true">Ask Anaya</span></button>
 <section class="ask" id="ask" role="dialog" aria-label="Anaya, your sales assistant" hidden>
@@ -602,6 +604,8 @@ const CHICON={whatsapp:'msg',ai_call:'phone',email:'mail',rcs:'rcs',meta:'meta',
 const SRCICON={meta_ads:'meta',whatsapp:'msg',rcs:'rcs',email:'mail',ai_call:'phone',telecaller:'phone',web_app:'grid',website:'web',manual:'upload',csv:'upload'};
 const TINT={meta_ads:'#3F6A94',whatsapp:'#3F7D5A',rcs:'#7A5A86',email:'#A8742A',ai_call:'#2F7F82',telecaller:'#B05F46',web_app:'#5A66A6',website:'#6E7A55',manual:'#7A6650',csv:'#7A6650'};
 const STAGEPILL={awareness:'info',conversation:'warn',conversion:'good',closed:'bad',onboarded:'good'};
+/* phones: the four screens used most sit in a bar at the bottom; More opens the whole menu */
+const PHONE_BAR=[['leads','Leads','kanban'],['content','Content','doc'],['campaigns','Campaign','cal'],['report','Report','chart']];
 let navHtml='',srcOpen=false;
 try{if(localStorage.getItem('amuwa.sources.open2')==='1')srcOpen=true}catch(e){}
 
@@ -609,7 +613,9 @@ function renderNav(){
  const nr=S.leads.filter(l=>l.attention).length;
  const h=NAVG.map(([g,items])=>`<div class="nav-label">${g}</div>`+items.map(([k,n,i])=>`<a href="#${k}" ${cur===k||(k==='report'&&cur==='analytics')?'aria-current="page"':''}>${ic(i)}<span>${n}</span>${k==='leads'&&nr?`<b class="nav-badge" aria-label="${nr} new replies">${nr>99?'99+':nr}</b>`:''}</a>`+(k==='content'&&cur==='content'?`<div class="nav-sub">${[['whatsapp','WhatsApp'],['email','Email'],['rcs','RCS'],['videos','Videos']].map(([c,l])=>`<button type="button" data-ch="${c}" aria-pressed="${ctab===c}">${l}</button>`).join('')}</div>`:'')).join('')).join('');
  if(h!==navHtml){navHtml=h;$('nav').innerHTML='<span class="nav-ind" id="navInd"></span>'+h;
-  $('nav').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{ctab=b.dataset.ch;viewContent();renderNav()})}
+  $('nav').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{ctab=b.dataset.ch;viewContent();renderNav()});
+  $('phoneBar').innerHTML=PHONE_BAR.map(([k,n,i])=>`<a href="#${k}" ${cur===k||(k==='report'&&cur==='analytics')?'aria-current="page"':''}>${ic(i)}<span>${n}</span>${k==='leads'&&nr?`<b class="nav-badge" aria-label="${nr} new replies">${nr>99?'99+':nr}</b>`:''}</a>`).join('')+`<button type="button" id="pbMore">${ic('grid')}<span>More</span></button>`;
+  $('pbMore').onclick=sideTog}
  const a=$('nav').querySelector('a[aria-current="page"]'),ind=$('navInd');
  if(a&&ind){ind.style.transform=`translateY(${a.offsetTop}px)`;ind.style.height=a.offsetHeight+'px'}else if(ind)ind.style.height='0'}
 
@@ -729,7 +735,7 @@ function updLeads(){
   closed:[['Contact'],['Business',l=>`${esc(l.business)}<small class="sub">${esc(l.city)}</small>`],['Industry',indCell],['Why closed',l=>esc(l.closedReason)+stoppedSub(l)],['Closed on',l=>l.closedAt?ago(l.closedAt):'']]}[st];
  const sy=($('ltab').querySelector('.table-wrap')||{}).scrollTop||0;
  $('lCount').textContent=`${rows.length} of ${allRows.length} lead${allRows.length===1?'':'s'}`;
- $('ltab').innerHTML=rows.length?`<div class="table-wrap lscroll"><table class="stage-table"><thead><tr>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(l=>`<tr data-id="${l.id}" style="cursor:pointer">${COLS.map((c,i)=>i===0?`<td><div class="who"><span class="av" aria-hidden="true">${esc(initials(l.name))}</span><div><button class="linkbtn" data-id="${l.id}">${esc(l.name)}</button>${l.attention?'<span class="pill plain new-reply">New reply</span>':''}<small>${esc(fmtPhone(l.phone,l.cc))}</small></div></div></td>`:`<td>${c[1](l)}</td>`).join('')}</tr>`).join('')}</tbody></table>${allRows.length>rows.length?`<div class="showmore"><button type="button" class="btn" id="lMore">Show more ${ic('down')}</button><small class="hint">${allRows.length-rows.length} more lead${allRows.length-rows.length===1?'':'s'} in ${esc(STAGE_INFO[st][0])}</small></div>`:''}</div><div class="table-foot" style="padding:10px 16px"><span class="hint">Showing ${rows.length} of ${allRows.length} in ${esc(STAGE_INFO[st][0])}${allRows.length>rows.length?'. Press Show more for the next '+PAGE:''}</span></div>`
+ $('ltab').innerHTML=rows.length?`<div class="table-wrap lscroll"><table class="stage-table"><thead><tr>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(l=>`<tr data-id="${l.id}" style="cursor:pointer">${COLS.map((c,i)=>i===0?`<td><div class="who"><span class="av" aria-hidden="true">${esc(initials(l.name))}</span><div><button class="linkbtn" data-id="${l.id}">${esc(l.name)}</button>${l.attention?'<span class="pill plain new-reply">New reply</span>':''}<small>${esc(fmtPhone(l.phone,l.cc))}</small><span class="lead-line">${esc([l.business,l.city,indLabel(l),SRCL[l.source]||l.source].filter(Boolean).join(' · '))}</span></div></div></td>`:(v=>`<td data-label="${c[0]}"${/^(<span class="hint">Not set<\/span>)?$/.test(v)?' data-empty':''}>${v}</td>`)(c[1](l))).join('')}</tr>`).join('')}</tbody></table>${allRows.length>rows.length?`<div class="showmore"><button type="button" class="btn" id="lMore">Show more ${ic('down')}</button><small class="hint">${allRows.length-rows.length} more lead${allRows.length-rows.length===1?'':'s'} in ${esc(STAGE_INFO[st][0])}</small></div>`:''}</div><div class="table-foot" style="padding:10px 16px"><span class="hint">Showing ${rows.length} of ${allRows.length} in ${esc(STAGE_INFO[st][0])}${allRows.length>rows.length?'. Press Show more for the next '+PAGE:''}</span></div>`
   :`<div class="empty"><b>${filt.q||filt.src||filt.reply||filt.batch?'No leads match':`No leads in ${STAGE_INFO[st][0]} yet`}</b>${filt.q||filt.src||filt.reply||filt.batch?'<div style="margin-top:10px"><button class="btn sm" id="clrF">Show all leads</button></div>':''}</div>`;
  const sw=$('ltab').querySelector('.table-wrap');if(sw)sw.scrollTop=sy;
  const mb=$('lMore');if(mb)mb.onclick=()=>{lshow+=PAGE;updLeads()};
@@ -805,7 +811,7 @@ function viewContent(){
  const days=[...new Set(cards.map(c=>c.day))].sort((a,b)=>a-b);
  const written=cards.filter(c=>c.status!=='missing').length;
  const lbl=chs.find(c=>c[0]===ctab)[1];
- const rows=STAGES.filter(st=>cards.some(c=>c.stage===st)).map(st=>`<tr><th scope="row">${SL[st]}</th>${days.map(d=>{const c=cards.find(x=>x.stage===st&&x.day===d);return c?`<td><button type="button" class="pg-slot ${c.status}" data-k="${c.k}" title="${esc(c.title)} · ${STATUS[c.status]}"><span class="pg-day">Day ${d}</span><span>${esc(c.title)}</span><small>${c.ch==='email'&&!c.own&&c.status==='approved'?'Written for each lead':STATUS[c.status]}</small></button></td>`:`<td><span class="pg-none" aria-hidden="true">·</span></td>`}).join('')}</tr>`).join('');
+ const rows=STAGES.filter(st=>cards.some(c=>c.stage===st)).map(st=>`<tr><th scope="row">${SL[st]}</th>${days.map(d=>{const c=cards.find(x=>x.stage===st&&x.day===d);return c?`<td data-label="Day ${d}"><button type="button" class="pg-slot ${c.status}" data-k="${c.k}" title="${esc(c.title)} · ${STATUS[c.status]}"><span class="pg-day">Day ${d}</span><span>${esc(c.title)}</span><small>${c.ch==='email'&&!c.own&&c.status==='approved'?'Written for each lead':STATUS[c.status]}</small></button></td>`:`<td data-empty><span class="pg-none" aria-hidden="true">·</span></td>`}).join('')}</tr>`).join('');
  $('view').innerHTML=`${head('Content plan',`<button class="btn primary" id="addCard">${ic('plus')} Add content</button><button class="btn" id="wrAll">${ic('edit')} Write empty cards with AI</button><button class="btn" id="apAll">${ic('check')} Approve all ready cards</button>`)}
  <p class="hint" style="margin:0 0 12px">${ctab==='email'?'Each email is written for the lead who gets it: a picture about the service they need, for their kind of business. To read one before it goes, open a lead and press Show the next email.':'Messages for every day of the Timeline. A day whose card is not approved is held for that lead until you approve it.'}</p>
  ${ctabsHtml()}
@@ -957,7 +963,7 @@ function viewLibrary(){
  $('view').innerHTML=`${head('Message library')}
  <p class="hint" style="margin:0 0 12px">One set of messages for each kind of business and each kind of seller. A lead gets the approved messages of the set that fits its business; for a day with none, the general set, then Content plan.</p>
  <section class="panel enter" style="padding:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b>General set</b><span class="hint">the common messages: used for leads who choose Other, and when a pair has nothing approved yet</span><span class="grow"></span><button class="btn" id="libFill" type="button">Fill from my current messages</button><div style="min-width:150px">${libCell('general','any')}</div></section>
- <section class="panel enter pg" style="margin-top:12px" aria-label="Sets"><div class="table-wrap"><table class="pg-table"><thead><tr><th scope="col">Kind of business</th>${LIB_CAT.map(c=>`<th scope="col">${c[1]}</th>`).join('')}</tr></thead><tbody>${LIB_IND.map(i=>`<tr><th scope="row">${esc(i[1])}</th>${LIB_CAT.map(c=>`<td>${libCell(i[0],c[0])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+ <section class="panel enter pg" style="margin-top:12px" aria-label="Sets"><div class="table-wrap"><table class="pg-table lib3"><thead><tr><th scope="col">Kind of business</th>${LIB_CAT.map(c=>`<th scope="col">${c[1]}</th>`).join('')}</tr></thead><tbody>${LIB_IND.map(i=>`<tr><th scope="row">${esc(i[1])}</th>${LIB_CAT.map(c=>`<td data-label="${c[1]}">${libCell(i[0],c[0])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
  $('view').querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const [i,c]=b.dataset.set.split('|');libSet(i,c,true);libSel=b.dataset.set;save();viewLibrary()});
  $('libFill').onclick=()=>{const z=libSet('general','any',true);let n=0;
   for(const [st,d] of libDays()){const t=z.cards[st+'_'+d],src=S.cards[cardKey('whatsapp',st,d)];
@@ -967,7 +973,7 @@ function viewLibSet(){
  const [i,c]=libSel.split('|'),z=libSet(i,c,true),st0=libStat(i,c);
  const days=[...new Set(libDays().map(x=>x[1]))].sort((a,b)=>a-b);
  const cards=libDays().map(([st,d])=>({k:libKeyOf(i,c,st,d),...z.cards[st+'_'+d]}));
- const rows=STAGES.filter(st=>cards.some(x=>x.stage===st)).map(st=>`<tr><th scope="row">${SL[st]}</th>${days.map(d=>{const x=cards.find(y=>y.stage===st&&y.day===d);return x?`<td><button type="button" class="pg-slot ${x.status}" data-k="${x.k}" title="${esc(x.title)} · ${STATUS[x.status]}"><span class="pg-day">Day ${d}</span><span>${esc(x.title)}</span><small>${STATUS[x.status]}</small></button></td>`:`<td><span class="pg-none" aria-hidden="true">·</span></td>`}).join('')}</tr>`).join('');
+ const rows=STAGES.filter(st=>cards.some(x=>x.stage===st)).map(st=>`<tr><th scope="row">${SL[st]}</th>${days.map(d=>{const x=cards.find(y=>y.stage===st&&y.day===d);return x?`<td data-label="Day ${d}"><button type="button" class="pg-slot ${x.status}" data-k="${x.k}" title="${esc(x.title)} · ${STATUS[x.status]}"><span class="pg-day">Day ${d}</span><span>${esc(x.title)}</span><small>${STATUS[x.status]}</small></button></td>`:`<td data-empty><span class="pg-none" aria-hidden="true">·</span></td>`}).join('')}</tr>`).join('');
  $('view').innerHTML=`${head(libName(i,c),`<button class="btn" id="libBack" type="button">← Message library</button><button class="btn" id="libWr" type="button">${ic('edit')} Write empty cards with AI</button><button class="btn" id="libAp" type="button">${ic('check')} Approve all ready cards</button>`)}
  <p class="hint" style="margin:0 0 12px">${i==='general'?'Used for any business that has no approved message of its own.':'The AI writes for this kind of business and seller only.'} Read each card and approve it: approved cards are sent to leads of this kind.</p>
  <section class="panel enter pg" aria-label="${esc(libName(i,c))}"><div class="pg-head"><b>${ic('msg')}WhatsApp</b><span class="hint">${st0.approved} of ${st0.total} approved</span><span class="pg-key" aria-label="Colours"><i class="pg-dot missing"></i>Empty <i class="pg-dot draft"></i>Draft <i class="pg-dot in_review"></i>In review <i class="pg-dot approved"></i>Approved</span></div>
@@ -1088,7 +1094,7 @@ function viewReport(){
  ${rpBy==='days'?`<div class="rp-chips" role="group" aria-label="Days">${RANGES.map(([k,n])=>`<button class="rp-chip" aria-pressed="${rpRange===k}" data-rg="${k}">${n}</button>`).join('')}</div>`:''}</div>
  <div class="rp-cards" aria-label="Leads by stage">${RP_STAGES.map(([k,n,note,c])=>`<div class="rp-card" style="--c:${c}"><span class="rp-l">${n}</span><b class="rp-v num">${counts[k]}</b><span class="rp-n">${note}${total?` · ${pct(counts[k],total)}%`:''}</span><span class="rp-tr" aria-hidden="true"><i style="width:${pct(counts[k],total)}%"></i></span></div>`).join('')}</div>
  <p class="rp-total"><b class="num">${total}</b> lead${total===1?'':'s'}</p>
- ${rpBy!=='all'?(rows.length?`<div class="table-wrap panel"><table class="rp-table"><thead><tr><th scope="col">${FH[rpBy]}</th>${RP_STAGES.map(s=>`<th scope="col" class="num">${s[1]}</th>`).join('')}<th scope="col" class="num">Total</th></tr></thead><tbody>${rows.map(([k,g])=>`<tr><th scope="row">${esc(g.lbl)}</th>${RP_STAGES.map(s=>`<td class="num">${g.c[s[0]]}</td>`).join('')}<td class="num"><b>${g.total}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty"><b>No leads here yet</b></div>'):''}`;
+ ${rpBy!=='all'?(rows.length?`<div class="table-wrap panel"><table class="rp-table"><thead><tr><th scope="col">${FH[rpBy]}</th>${RP_STAGES.map(s=>`<th scope="col" class="num">${s[1]}</th>`).join('')}<th scope="col" class="num">Total</th></tr></thead><tbody>${rows.map(([k,g])=>`<tr><th scope="row">${esc(g.lbl)}</th>${RP_STAGES.map(s=>`<td class="num" data-label="${s[1]}">${g.c[s[0]]}</td>`).join('')}<td class="num" data-label="Total"><b>${g.total}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty"><b>No leads here yet</b></div>'):''}`;
  $('view').querySelectorAll('[data-by]').forEach(b=>b.onclick=()=>{rpBy=b.dataset.by;viewReport()});
  $('view').querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{rpRange=b.dataset.rg;viewReport()})}
 

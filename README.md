@@ -80,5 +80,8 @@ Her round face waits in the **bottom right corner** of every page, as in the mai
 Stage names follow the main app: Awareness, Engagement, Qualification (Win and Lost on the Report page). Leads > Report counts the leads in this browser by stage, by days, by product or by lead source.
 The screens use the same styles, colours, icons and layout as the Amuwa Sales Admin (`public/css`, `public/icons.js`, `public/logo.png` are copies). The sample data and the flow engine are the prototype's own; nothing here reads or changes the main project.
 
+## On a phone
+Up to 700px wide the page has the same phone layout as the main app: a bar at the bottom (Leads, Content, Campaign, Report, and More for the whole menu), leads as cards, the Content plan as a list of days, big Timeline buttons, and side panels over the whole screen. All of it is in `public/css/mobile.css`, loaded last; computer and tablet screens do not change. Table cells carry `data-label` (the words above the value on a phone), so a new column needs one. Check: `node test/phone.js`.
+
 ## Phone numbers and country code
 In Add lead the **phone number is required**: a country drop-down (+91 India first; also USA / Canada, United Kingdom, Pakistan, Bangladesh, Nepal) and exactly **10 digits** without the code. The code is saved on the lead (`cc`, +91 for older leads) and is what the WhatsApp panel and the AI call receive (`fullPhone` in `api/_lib.js`). The same 10 digits with a different country code count as a different person. **Business name is required** too (labelled Business name in the form).
