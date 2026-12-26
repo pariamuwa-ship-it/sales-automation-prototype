@@ -35,6 +35,37 @@ async function whatsapp(req, b) {
   return a.accepted ? { ok: true, ref: a.id } : { ok: false, error: a.detail };
 }
 
+// The carousel: one WhatsApp message with 2 to 10 cards (picture, title, button with a link). No template: WhatsApp takes it only within 24 hours of the person's own message.
+// It goes straight to the panel's session address, the same body as the main app (web/lib/welcomeCarousel.ts).
+const PICS = ["website", "google", "whatsapp", "aiqr", "chatbot", "social", "ads", "calling"];
+async function carousel(req, b) {
+  const missing = L.PANEL_API.filter((k) => !L.env(k));
+  if (missing.length) return { ok: false, service: true, error: `Not set up yet: add ${missing.join(", ")} in Vercel` };
+  const base = L.env("PANEL_API_URL").replace(/\/+$/, "");
+  if (!base.startsWith("https://")) return { ok: false, service: true, error: "PANEL_API_URL must start with https://" };
+  const list = Array.isArray(b.cards) ? b.cards : [];
+  if (list.length < 2 || list.length > 10) return { ok: false, error: "A carousel needs 2 to 10 cards" };
+  const cards = [];
+  for (const c of list) {
+    const pic = String(c.pic || ""), title = String(c.title || "").trim(), button = String(c.button || "").trim(), link = String(c.link || "").trim();
+    const image = PICS.includes(pic) ? `${L.originOf(req)}/carousel/${pic}.jpg` : /^[a-f0-9]{24}$/.test(pic) ? L.imageUrl(req, pic) : "";
+    if (!image || !title || title.length > 160 || !button || button.length > 20 || !/^https:\/\/\S+$/.test(link)) return { ok: false, error: `Card ${cards.length + 1} is not complete` };
+    cards.push({ card_index: cards.length, type: "cta_url", header: { type: "image", image: { link: image } }, body: { text: title }, action: { name: "cta_url", parameters: { display_text: button, url: link } } });
+  }
+  const url = `${base}/${L.env("PANEL_API_VERSION").replace(/^\/+|\/+$/g, "")}/${L.env("PANEL_PHONE_NUMBER_ID")}/messages`;
+  const body = { messaging_product: "whatsapp", recipient_type: "individual", to: L.fullPhone(b.lead), type: "interactive", interactive: { type: "carousel", body: { text: String(b.intro || "").trim().slice(0, 300) }, action: { cards } } };
+  let r;
+  try { r = await post(url, { authorization: `Bearer ${L.env("PANEL_ACCESS_TOKEN")}` }, body); }
+  // No answer in time: it may have gone out, so it is never sent again by itself. Any other problem means it never left.
+  catch (e) { return e && e.name === "TimeoutError" ? { ok: false, error: "The panel did not answer in time, so it is not known if it went out. Check the phone first" } : { ok: false, service: true, error: "Could not reach the panel" }; }
+  let j = {}; try { j = JSON.parse(r.text) || {}; } catch { /* not JSON */ }
+  const refused = !!j.error || j.success === false || j.ok === false || j.status === "error" || j.status === "failed";
+  if (r.status >= 200 && r.status < 300 && !refused) return { ok: true };
+  const said = typeof j.error === "string" ? j.error : j.error ? j.error.message : j.message;
+  const service = [401, 403, 404, 408, 429].includes(r.status) || r.status >= 500;
+  return { ok: false, service, error: `${L.clean(said || r.text) || "The panel said no"}${service ? ` (${r.status})` : ""}` };
+}
+
 async function aiCall(b) {
   const key = L.env("BOLIFY_API_KEY") || L.env("Bolify_API_KEY");
   if (!key) return { ok: false, error: "The AI calling key is not set up" };
@@ -100,6 +131,7 @@ module.exports = async (req, res) => {
     else if (b.channel === "whatsapp") out = await whatsapp(req, b);
     else if (b.channel === "ai_call") out = await aiCall(b);
     else if (b.channel === "email") out = await email(req, b);
+    else if (b.channel === "carousel") out = await carousel(req, b);
     else return res.status(400).json({ ok: false, error: "Unknown channel" });
     return res.status(200).json(out);
   } catch (e) {

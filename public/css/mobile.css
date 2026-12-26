@@ -18,7 +18,8 @@
   .phone-bar .nav-badge { position: absolute; top: 5px; left: calc(50% + 6px); margin: 0; min-width: 16px; height: 16px; padding: 0 4px; line-height: 16px; font-size: 10px; text-align: center; border-radius: 8px; background: var(--brand); color: var(--bg, #fff); }
   .content { padding-bottom: calc(var(--bar) + 84px) !important; }
   .ask-open { bottom: calc(var(--bar) + 12px); width: 50px; height: 50px; }
-  .ask-open .anaya { width: 46px; height: 46px; }
+  .ask-open .tara { width: 46px; height: 46px; }
+  .ask-card .ac-btns .btn { flex-basis: 100%; }
   .cp-toast, .toasts { bottom: calc(var(--bar) + 12px); }
 
   /* ---------- Top bar: search gets the room, the menu is under More ---------- */
@@ -223,4 +224,21 @@
   .drawer > .dlg { height: 100dvh; max-height: 100dvh !important; }
   .panel > .grow { display: none; }
   #libFill, #libFill + div { flex: 1 1 100%; justify-content: center; }
+
+  /* ---------- Carousel: one card under the other, big buttons ---------- */
+  .cr { padding: 14px; }
+  .cr-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cr-pick .field { min-width: 0; }
+  .cr-pick select.input { width: 100%; min-width: 0; height: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cr-grid { grid-template-columns: minmax(0, 1fr); }
+  .cr-ed .btn { min-height: 40px; }
+  .cr-ed { grid-template-columns: 112px minmax(0, 1fr); }
+  .cr-ed > * { grid-column: 1 / -1; }
+  .cr-ed > .cr-pic { grid-column: 1; grid-row: 2; align-self: start; }
+  .cr-ed > .btn { grid-column: 1; grid-row: 3; padding: 0 6px; align-self: start; white-space: nowrap; font-size: 12.5px; justify-content: center; }
+  .cr-ed > .cr-pic ~ .btn + .field { grid-column: 2; grid-row: 2 / span 2; }
+  .cr-ed textarea.input { height: 142px; }
+  .cr .input { font-size: 16px; }
+  .cr-act > .btn { flex: 1 1 auto; justify-content: center; min-height: 44px; }
+  .cr-send .input { max-width: none; flex: 1 1 100%; }
 }

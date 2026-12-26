@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="css/design.css">
 <link rel="stylesheet" href="css/proto-ui.css">
 <link rel="stylesheet" href="css/theme-indigo.css">
-<link rel="stylesheet" href="css/anaya.css">
+<link rel="stylesheet" href="css/tara.css">
 <style>
 [hidden]{display:none!important}
 body{margin:0}
@@ -97,9 +97,9 @@ body{margin:0}
 </div>
 <nav class="phone-bar" id="phoneBar" aria-label="Main screens"></nav>
 <div class="toasts" id="toasts"></div>
-<button type="button" class="ask-open" id="askOpen" aria-label="Ask Anaya"><img class="anaya" src="anaya.webp" alt="" width="60" height="60"><span aria-hidden="true">Ask Anaya</span></button>
-<section class="ask" id="ask" role="dialog" aria-label="Anaya, your sales assistant" hidden>
- <header class="ask-h"><img class="anaya" src="anaya.webp" alt="" width="40" height="40"><div><b>Anaya</b><small>Looks things up. Never changes or sends anything.</small></div><button type="button" class="btn sm ghost" id="askNew" hidden>New chat</button><button type="button" class="x" id="askX" aria-label="Close"></button></header>
+<button type="button" class="ask-open" id="askOpen" aria-label="Ask Tara"><img class="tara" src="tara.webp" alt="" width="60" height="60"><span aria-hidden="true">Ask Tara</span></button>
+<section class="ask" id="ask" role="dialog" aria-label="Tara, your sales assistant" hidden>
+ <header class="ask-h"><img class="tara" src="tara.webp" alt="" width="40" height="40"><div><b>Tara</b><small>Answers questions. Changes something only after you approve it.</small></div><button type="button" class="btn sm ghost" id="askNew" hidden>New chat</button><button type="button" class="x" id="askX" aria-label="Close"></button></header>
  <div class="ask-b" id="askB" aria-live="polite"></div>
  <form class="ask-f" id="askF"><label class="sr" for="askT">Your question</label><textarea class="input" id="askT" rows="2" maxlength="2000" placeholder="Type your question"></textarea><button class="btn primary" id="askGo">Ask</button><button type="button" class="btn" id="askHalt" hidden>Stop</button></form>
 </section>
@@ -179,7 +179,7 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
  <div class="dlg-f"><button type="button" class="btn" id="mAgain">Write again</button><span class="grow"></span><button type="button" class="btn primary" data-close>Close</button></div>
 </div></dialog>
 
-<input type="file" id="vFile" accept="video/mp4" aria-label="Choose a video" hidden>
+<input type="file" id="vFile" accept="video/mp4" aria-label="Choose a video" hidden><input type="file" id="crFile" accept="image/png,image/jpeg,image/webp" hidden>
 <dialog class="modal" id="dlgVid"><div class="dlg">
  <div class="dlg-h"><div class="t"><h2 id="vT"></h2><p id="vSub"></p></div><button type="button" class="x" data-close aria-label="Close"></button></div>
  <div class="dlg-b" id="vBody"></div>
@@ -286,6 +286,12 @@ function ev(kind,text,lead,t,ch){S.events.push({id:uid(),at:t??now(),kind,text,l
 function hist(l,text,t){l.hist.push({at:t??now(),text})}
 function toast(text,ch){const d=document.createElement('div');d.className='toast';d.innerHTML=`<i class="ch-${esc(ch)}"></i><span>${esc(text)}</span>`;$('toasts').append(d);setTimeout(()=>d.remove(),5000);while($('toasts').children.length>3)$('toasts').firstChild.remove()}
 
+/* a batch paused by itself (Campaign plan, or Tara): its leads wait, everyone else goes on */
+const batchOff=l=>{const b=l.batch&&S.batches.find(x=>x.id===l.batch);return !!(b&&b.pausedAt)};
+function shift(l,gap){for(const s of l.steps)if(s.status==='waiting')s.dueAt+=gap;if(l.car&&l.car.status==='waiting')l.car.dueAt+=gap}
+function pauseBatch(b,on,by=''){const t=now();if(!!b.pausedAt===on)return;
+ if(on)b.pausedAt=t;else{for(const l of S.leads)if(l.batch===b.id){const gap=t-Math.max(b.pausedAt,l.stageAt||0);if(gap>0)shift(l,gap)}delete b.pausedAt}
+ ev('system',`${b.name} ${on?'paused':'resumed'}${by}`)}
 function cancelWaiting(l,t,why,keepReplies=true){for(const s of l.steps)if((s.status==='waiting'||s.status==='held')&&!(keepReplies&&s.ch==='reply')){s.status='cancelled';s.note=why;s.doneAt=t}}
 function startStage(l,stage,t,o={}){
  cancelWaiting(l,t,`Moved to ${SL[stage]}`);
@@ -323,6 +329,7 @@ function scriptAfter(l,s,t){
 
 function closeLead(l,why,t){cancelWaiting(l,t,why,false);l.prevStage=l.stage;l.stage='closed';l.closedReason=why;l.closedAt=t;hist(l,`Closed: ${why}`,t);ev('closed',`${l.name} closed: ${why}`,l,t,'close')}
 /* `real` is the moment the reply reached the server (WhatsApp replies only) */
+function payLead(l,t){l.paid=true;l.onboarded=true;cancelWaiting(l,t,'Paid: onboarded',false);l.stage='conversion';hist(l,'Onboarded: paid. No more messages.',t);ev('stage',`${l.name} paid: Onboarded`,l,t,'reply')}
 function applyReply(l,kind,text,t,real){
  const before=l.lastReply;
  if(l.stage==='closed'&&kind!=='stop'){hist(l,`Replied after closing: “${text}”`,t);return}
@@ -330,7 +337,7 @@ function applyReply(l,kind,text,t,real){
  if(kind==='automated'){hist(l,`Automated reply ignored: “${text}”`,t);ev('reply',`${l.name}: automated reply, counted as no reply`,l,t,'reply');return}
  l.lastReply={kind,text,at:t,real};
  if(kind==='stop'){l.consent='out';S.dnc.push(digits(l.phone));ev('reply',`${l.name} typed STOP: opted out`,l,t,'reply');closeLead(l,'Opted out',t);return}
- if(kind==='paid'){l.paid=true;l.onboarded=true;cancelWaiting(l,t,'Paid: onboarded',false);l.stage='conversion';hist(l,'Onboarded: paid. No more messages.',t);ev('stage',`${l.name} paid: Onboarded`,l,t,'reply');return}
+ if(kind==='paid'){payLead(l,t);return}
  if(kind==='no'){l.noCount=(l.noCount||0)+1;ev('reply',`${l.name} said No (${l.noCount})`,l,t,'reply');if(l.noCount>=2){closeLead(l,'Said no twice',t)}else{l.eng='unengaged';hist(l,'Said no once: Unengaged, messages continue',t)}return}
  if(kind==='unclear'){l.attention=true;ev('reply',`${l.name} sent an unclear reply: needs your decision`,l,t,'reply');if(l.eng!=='engaged'){l.eng='review';hist(l,'Unclear reply: Needs review, nothing is sent until a person decides',t)}else hist(l,'Unclear reply flagged; stays Engaged',t);return}
  if(kind==='yes'){l.attention=true;l.eng='engaged';ev('reply',`${l.name} replied Yes`,l,t,'reply');
@@ -362,10 +369,10 @@ function execute(l,s,t){
  if(isReal(l,s.ch)){realSend(l,s,c);return true}
  s.status='sent';s.doneAt=t;s.note=s.set?`Messages for ${s.set}`:'';
  if(s.day===0){
-  vidSent(l,vidFor(l),t);
+  vidSent(l,vidFor(l),t);carStart(l,t);
   ev('whatsapp',`Welcome sent to ${l.name}`,l,t,'whatsapp')}
  else if(s.ch==='whatsapp'){
-  l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
+  l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});if(s.stage==='awareness')carStart(l,t);
   ev('whatsapp',`WhatsApp ${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
  if(s.ch==='ai_call'){const ok=Math.random()<.65,sec=40+Math.floor(Math.random()*150);s.note=ok?`Answered · ${Math.floor(sec/60)}m ${sec%60}s`:'No answer';
   l.msgs.push({me:true,at:t,ch:'ai_call',title:`AI call · ${SL[s.stage]} Day ${s.day}`,text:ok?`Call answered (${Math.floor(sec/60)}m ${sec%60}s). ${s.stage==='awareness'&&s.day<10?'Questions script: asked how customers find them today.':'Usual script: explained the services and the web app.'}`:'Call not answered. No retry for this day.'});
@@ -379,23 +386,25 @@ function execute(l,s,t){
 const unlinked=l=>!l.demo&&(SERVER==='checking'||(!!l.real&&SERVER!=='ok'));
 /* back after a longer wait: the steps move on by the time that was lost, so they do not all go at once */
 function relink(){for(const l of S.leads){if(unlinked(l)){l.offAt=l.offAt||now();continue}
- if(l.offAt){const gap=now()-l.offAt;delete l.offAt;if(gap>30000)for(const s of l.steps)if(s.status==='waiting')s.dueAt+=gap}}}
+ if(l.offAt){const gap=now()-l.offAt;delete l.offAt;if(gap>30000)shift(l,gap)}}}
 /* One message at a time (owner, 26 Dec): when steps that had to wait may go again, the first goes now and the rest follow in their order with the normal gap. */
 function spread(l,t){let at=t;for(const s of l.steps.filter(x=>(x.status==='waiting'||x.status==='held')&&x.ch!=='reply').sort((a,b)=>a.dueAt-b.dueAt)){
  s.dueAt=at=Math.max(s.dueAt,at+iv());if(s.status==='held'&&l.eng!=='review'&&s.note.startsWith('Waiting: their reply')){s.status='waiting';s.note=''}}}
 /* Time in which the page could not run (closed, or the computer slept) does not count: every waiting step moves on by it. */
-function skipTime(gap){for(const l of S.leads){for(const s of l.steps)if(s.status==='waiting')s.dueAt+=gap;if(l.offAt)l.offAt+=gap}}
+function skipTime(gap){for(const l of S.leads){shift(l,gap);if(l.offAt)l.offAt+=gap}for(const b of S.batches)if(b.pausedAt)b.pausedAt+=gap}
 function tick(){
  relink();
  if(S.mode==='off')return false;
  let changed=false,guard=0;
  while(guard++<2000){
   const t0=now();let best=null,bl=null;
-  for(const l of S.leads)if(!unlinked(l))for(const s of l.steps)if((s.status==='waiting')&&s.dueAt<=t0&&(!best||s.dueAt<best.dueAt)){best=s;bl=l}
+  for(const l of S.leads)if(!unlinked(l)&&!batchOff(l)){for(const s of l.steps)if((s.status==='waiting')&&s.dueAt<=t0&&(!best||s.dueAt<best.dueAt)){best=s;bl=l}
+   const c=carDue(l);if(c&&c<=t0&&(!best||c<best.dueAt)&&carFor(l)){best={car:1,dueAt:c};bl=l}}
   if(!best)break;
+  if(best.car){carSend(bl,best.dueAt);changed=true;continue}
   if(execute(bl,best,best.dueAt))changed=true;
  }
- for(const l of S.leads)if(!unlinked(l))for(const s of l.steps.filter(x=>x.status==='held').sort((a,b)=>a.dueAt-b.dueAt))if(s.status==='held'&&s.dueAt<=now()){
+ for(const l of S.leads)if(!unlinked(l)&&!batchOff(l))for(const s of l.steps.filter(x=>x.status==='held').sort((a,b)=>a.dueAt-b.dueAt))if(s.status==='held'&&s.dueAt<=now()){
   if(execute(l,s,now())){changed=true;if(s.status==='sending'||s.status==='sent')spread(l,now())}}
  return changed}
 
@@ -454,10 +463,11 @@ function newLink(){
 function engMail(){if(S.engMail)return;S.engMail=1;const c=S.tl.conversation||{};
  if(!Object.values(c).some(a=>a.includes('whatsapp'))||Object.values(c).some(a=>a.includes('email')))return;
  for(const d of [4,8])c[d]=[...(c[d]||[]),'email']}
-function init(){S=load();if(!S){S=blank();S.lib=S.lib||{};ensureCards();seed();live=false;tick()}
- else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){/* an email is safe to send again within a day: Resend never sends the same key twice */if(s.status==='sending'&&(s.writing||(s.ch==='email'&&s.mail&&t-(s.sentAt||0)<72e6))){delete s.writing;s.status='waiting';s.note='';s.dueAt=t}else if(s.status==='sending'){s.status='failed';s.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';s.doneAt=t}else if(gap>30000&&s.status==='waiting')s.dueAt+=gap}S.leads.forEach(splitWelcome);
+function init(){S=load();if(!S){S=blank();S.lib=S.lib||{};ensureCards();carSeed();seed();live=false;tick()}
+ else{const t=now(),gap=t-(S.lastTick||t);for(const l of S.leads)for(const s of l.steps){/* an email is safe to send again within a day: Resend never sends the same key twice */if(s.status==='sending'&&(s.writing||(s.ch==='email'&&s.mail&&t-(s.sentAt||0)<72e6))){delete s.writing;s.status='waiting';s.note='';s.dueAt=t}else if(s.status==='sending'){s.status='failed';s.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';s.doneAt=t}}S.leads.forEach(splitWelcome);if(gap>30000){for(const l of S.leads)shift(l,gap);for(const b of S.batches)if(b.pausedAt)b.pausedAt+=gap}
+  for(const l of S.leads)if(l.car&&l.car.status==='sending'){l.car.status='failed';l.car.note='The page closed or reloaded while sending, so it is not known if this went out. Check your phone, then press Try again if it did not.';l.car.doneAt=t}
   for(const l of S.leads){if(l.offAt&&gap>30000)l.offAt+=gap;if(!l.demo&&l.real===undefined)l.real=l.steps.some(s=>/^(Sent for real|Call handed to)/.test(s.note||''))}}
- S.lastTick=now();S.lib=S.lib||{};newLink();newMail();engMail();for(const l of S.leads)if(!l.demo&&l.source!=='manual'&&/@example\.com$/i.test(l.email))l.demo=true;ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
+ S.lastTick=now();S.lib=S.lib||{};newLink();newMail();engMail();carSeed();for(const l of S.leads)if(!l.demo&&l.source!=='manual'&&/@example\.com$/i.test(l.email))l.demo=true;ensureCards();S.events.sort((a,b)=>a.at-b.at);S.readAt=S.readAt||now()-1;save();live=true}
 
 
 /* ---------- real sending (through this app's own server, which holds the keys) ---------- */
@@ -475,7 +485,7 @@ async function loadStatus(){
   if(r.status===401){SERVER='password';REAL={};refreshBand();if(!simOnly()&&!$('dlgPw').open){$('pwIn').value='';$('dlgPw').showModal()}return}
   if(!r.ok)throw new Error('The server answered '+r.status);
   const j=await r.json();
-  if(!j.configured){SERVER='nopw';REAL={}}else{SERVER='ok';REAL={whatsapp:j.whatsapp,ai_call:j.ai_call,email:j.email};REAL._info=j}
+  if(!j.configured){SERVER='nopw';REAL={}}else{SERVER='ok';REAL={whatsapp:j.whatsapp,ai_call:j.ai_call,email:j.email,carousel:j.carousel};REAL._info=j}
  }catch(e){SERVER='none';REAL={}}
  refreshBand()}
 /* no connection: try again by itself */
@@ -567,7 +577,7 @@ async function realSend(l,s,c){
     if(!vk)throw new Error('The video was removed');
     s.note='Putting the video online…';const id=await vidOnline(vk);s.note='Sending…';
      r=await api('send',{channel:'whatsapp',lead,key:key+':welcome',video:id,stage:'awareness',day:0,parts:vidText(l)});if(!r.ok)throw new Error(r.error||'The welcome video was not sent');
-     vidSent(l,vk,now())}
+     vidSent(l,vk,now());carStart(l,now())}
    else r=await api('send',{channel:'whatsapp',lead,key,image:c.img||'',stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
   else if(s.ch==='ai_call')r=await api('send',{channel:'ai_call',lead,key,stage:s.stage,day:s.day});
   else{if(!l.email){s.status='skipped';s.note='No email address';s.doneAt=now();commit();return}
@@ -575,7 +585,7 @@ async function realSend(l,s,c){
     /* writing takes some seconds: the lead may have answered, or someone pressed Pause or Stop, in the meantime */
     const still=S.leads.includes(l)&&l.stage===s.stage&&l.consent!=='out'&&!l.onboarded&&!s.stop;delete s.writing;
     if(!still){s.status='cancelled';s.note='Not sent: the lead moved on while it was being written';s.doneAt=now();commit();return}
-    if(S.mode==='off'){s.status='waiting';s.note='';s.dueAt=now();commit();return}
+    if(S.mode==='off'||batchOff(l)){s.status='waiting';s.note='';s.dueAt=now();commit();return}
     s.note='Sending…';save()}
    r=await api('send',{channel:'email',lead,key:key+(s.turn?':'+s.turn:''),mail:s.mail.id});
    if(r.refused)s.turn=(s.turn||0)+1;
@@ -587,7 +597,7 @@ async function realSend(l,s,c){
   s.status='sent';s.doneAt=t;s.note=s.ch==='ai_call'?`Call handed to Bolify (${r.script==='questions'?'questions script':'usual script'})`:('Sent for real'+(s.set?` · messages for ${s.set}`:''));
   if(s.day===0)ev('whatsapp',`Welcome sent to ${l.name}`,l,t,'whatsapp');
   else if(s.ch==='whatsapp'){
-   l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});
+   l.msgs.push({me:true,at:t,ch:'whatsapp',title:`${SL[s.stage]} · Day ${s.day} · ${c.title}${s.set?` · ${s.set}`:''}`,text:c.parts.map(p=>fill(p,l)).join('\n\n'),btn:true});if(s.stage==='awareness')carStart(l,t);
    ev('whatsapp',`WhatsApp ${SL[s.stage]} Day ${s.day} sent to ${l.name}`,l,t,'whatsapp')}
   if(s.ch==='ai_call'){l.msgs.push({me:true,at:t,ch:'ai_call',title:`AI call · ${SL[s.stage]} Day ${s.day}`,text:`The AI caller was asked to ring ${fmtPhone(l.phone,l.cc)}. `});ev('ai_call',`AI call to ${l.name} started`,l,t,'ai_call')}
   if(s.ch==='email'){if(s.mail.by==='standard')s.note+=' · standard words used: '+s.mail.why;
@@ -597,6 +607,67 @@ async function realSend(l,s,c){
   if(leaving)return; /* the browser cut the connection because the page closed: init() sorts this step out next time */
   delete s.writing;const t=now();s.status='failed';s.doneAt=t;s.note=String(e&&e.message||'Not sent').slice(0,200);
   hist(l,`${stepName(s)} failed: ${s.note}`,t);ev('held',`${s.day===0?'Welcome':CHL[s.ch]} to ${l.name} failed: ${s.note}`,l,t,'close')}
+ live=true;commit()}
+
+
+
+/* ---------- the carousel (as in the main app): the approved one for the lead's own kind of business goes 30 minutes after the welcome, without a template.
+   WhatsApp takes it only within 24 hours of the person's own message, so it goes once they have replied: at 30 minutes, or soon after the reply that comes later.
+   It is kept next to the lead's steps (l.car), not among them, so a move to the next stage does not cancel it. S.car = the carousels, "business|seller". ---------- */
+const CAR_MAX=10,CAR_TITLE=160,CAR_BTN=20,CAR_INTRO=300,CAR_HELLO='Hello {name}, here is how we can help your business. Swipe to see 👉';
+const CAR_PICS=['website','google','whatsapp','aiqr','chatbot','social','ads','calling'];
+const carGap=()=>iv()*1.5,carGapLabel=()=>{const s=carGap()/1000;return s>=60?`${s/60} minute${s===60?'':'s'}`:`${s} seconds`};
+function carSeed(){if(S.car)return;const C=(pic,title)=>({pic,title,button:'Know more',link:'https://amuwa.com'}),Z=(status,intro,...cards)=>({status,intro,cards,at:now()});
+ S.carOn=true;S.car={
+ 'general|any':Z('approved',CAR_HELLO,C('website','AI Website\nYour products and services on one link you can share.'),C('google','Google Business Profile\nPeople nearby can find you, call you and get directions.'),C('whatsapp','WhatsApp Automation\nReplies and order updates go by themselves.'),C('aiqr','AIQR\nOne scan opens your offers, menu or reviews.'),C('chatbot','AI Chatbot\nAnswers your customers day and night.')),
+ 'salon|retailer':Z('approved','Hello {name}, 4 things that help a salon every day. Swipe to see 👉',C('aiqr','AIQR for your salon\nOne scan at the mirror: book again, see services, leave a review.'),C('whatsapp','WhatsApp Automation\nBooking confirmations and reminders go by themselves.'),C('social','Social Media Marketing\nYour best looks, posted regularly.'),C('google','Google Business Profile\nShow timings, photos and directions to people nearby.')),
+ 'clothing|retailer':Z('approved','Hello {name}, 4 ways to show your collection to more people. Swipe to see 👉',C('website','AI Website\nYour new collection on one link, ready to share.'),C('social','Social Media Marketing\nNew arrivals posted on your page regularly.'),C('whatsapp','WhatsApp Automation\nTell your regular customers about new stock in one go.'),C('ads','Meta Ads\nShow your shop to people nearby on Facebook and Instagram.')),
+ 'food|retailer':Z('approved','Hello {name}, 4 things that bring people to your table. Swipe to see 👉',C('aiqr','AIQR Menu\nOne scan on the table opens your menu.'),C('google','Google Business Profile\nBe there when someone searches for food nearby.'),C('whatsapp','WhatsApp Automation\nOrders and table bookings confirmed by themselves.'),C('calling','AI Calling\nThe phone is answered even in rush hour.')),
+ 'health|retailer':Z('in_review','Hello {name}, 3 things that help a clinic every day. Swipe to see 👉',C('calling','AI Calling\nCalls for appointments are answered even when the desk is busy.'),C('whatsapp','WhatsApp Automation\nAppointment reminders go by themselves.'),C('google','Google Business Profile\nTimings, phone number and directions in one place.'))}}
+const carHello=(t,name)=>(String(t||'').trim()||CAR_HELLO).replace(/\{name\}/g,String(name||'').trim().split(/\s+/)[0]||'there');
+function carFor(l){const ind=libIndustryOf(l),pairs=(ind?(l.category?[[ind,l.category]]:LIB_CAT.map(c=>[ind,c[0]])):[]).concat([['general','any']]);
+ for(const [i,c] of pairs){const z=S.car[i+'|'+c];if(z&&z.status==='approved')return{...z,name:libName(i,c)}}return null}
+function carStart(l,t){if(!l.car&&S.carOn&&['manual','meta_ads','telecaller'].includes(l.source))l.car={from:t,dueAt:t+carGap(),status:'waiting',note:''}}
+const carBlocked=l=>l.consent==='out'?'they opted out':l.stage==='closed'?'the lead is closed':l.onboarded?'they have paid, so no more messages go':'';
+/* when it goes; 0 = not now. Never in the same moment as another message. */
+function carDue(l){const c=l.car,r=l.lastReply;
+ if(!c||c.status!=='waiting'||!S.carOn||l.eng==='review'||!r||r.at<c.from||r.kind==='no'||carBlocked(l)||now()-r.at>846e5||l.steps.some(s=>s.status==='sending'))return 0;
+ return Math.max(c.dueAt,r.at+iv()/2,...l.steps.filter(s=>s.status==='sent'&&SENDS[s.ch]).map(s=>(s.doneAt||0)+iv()/4))}
+function carText(l){const c=l.car,r=l.lastReply;if(!c)return'';
+ if(c.status!=='waiting')return c.note||c.status;
+ if(carBlocked(l))return`Not sent: ${carBlocked(l)}`;
+ if(!S.carOn)return'Switched off (Content plan > Carousel)';
+ if(!r||r.at<c.from)return'Waits for their first reply: WhatsApp delivers it only after they write';
+ if(l.eng==='review')return'Waiting: their reply needs review';
+ if(r.kind==='no')return'Not sent after a No';
+ if(now()-r.at>846e5)return'Waits for their next message: the last one is more than a day old';
+ if(!carFor(l))return'Waiting: no approved carousel for this business, and no General one';
+ return c.note||''}
+function carSent(l,z,t,note){const c=l.car;c.status='sent';c.doneAt=t;c.note=`${note}${z.name}`;
+ l.msgs.push({me:true,at:t,ch:'whatsapp',title:`Carousel · ${z.name}`,text:carHello(z.intro,l.name),cars:z.cards.map(x=>({...x}))});
+ hist(l,`Carousel sent: ${z.name} (${z.cards.length} cards)`,t);ev('whatsapp',`Carousel sent to ${l.name}`,l,t,'whatsapp')}
+function carSend(l,t){const z=carFor(l),c=l.car;
+ if(!isReal(l,'whatsapp'))return carSent(l,z,t,'');
+ if(REAL.carousel)return carReal(l,z);
+ c.status='skipped';c.doneAt=t;c.note='Not sent to this phone: real carousels are not connected yet (Content plan > Carousel)';hist(l,'Carousel not sent: real carousels are not connected yet',t)}
+/* WhatsApp fetches the pictures from a web address: the team's own are put online the first time (the store keeps them 30 days) */
+async function carOnline(z){const out=[];S.carUp=S.carUp||{};for(const x of z.cards){let pic=x.pic;
+  if(!CAR_PICS.includes(pic)){const u=S.carUp[pic];if(!u||now()-u.at>25*864e5){let f=null;try{f=await vidStore('readonly',st=>st.get(pic))}catch(e){}
+    if(!f)throw new Error('A picture of this carousel is not in this browser any more. Add it again in Content plan > Carousel');
+    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)}),r=await api('image',{upload:b64});
+    if(!r.ok)throw new Error(r.error||'A picture could not be put online');S.carUp[pic]={id:r.id,at:now()};save()}
+   pic=S.carUp[pic].id}
+  out.push({pic,title:x.title,button:x.button,link:x.link})}return out}
+async function carReal(l,z){const c=l.car,lead={id:l.id,name:l.name,phone:digits(l.phone),cc:ccOf(l)};
+ c.status='sending';c.note='Sending…';save();
+ await Promise.race([pollReplies(),new Promise(r=>setTimeout(r,5000))]); /* a STOP may have come in the meantime */
+ c.status='waiting';c.note='';if(!S.leads.includes(l)||!carDue(l)||S.mode==='off'||batchOff(l)){commit();return}
+ c.status='sending';c.note='Sending…';save();
+ try{const r=await api('send',{channel:'carousel',lead,intro:carHello(z.intro,l.name),cards:await carOnline(z)}),t=now();
+  if(r.ok)carSent(l,z,t,'Sent for real · ');
+  else if(r.service&&(c.tries=(c.tries||0)+1)<6){c.status='waiting';c.dueAt=t+60000;c.note=`Trying again in a minute: ${r.error}`}
+  else throw new Error(r.error||'Not sent')
+ }catch(e){if(leaving)return;c.status='failed';c.doneAt=now();c.note=String(e&&e.message||'Not sent').slice(0,200);hist(l,`Carousel failed: ${c.note}`,now());ev('held',`Carousel to ${l.name} failed: ${c.note}`,l,now(),'close')}
  live=true;commit()}
 
 
@@ -618,7 +689,7 @@ try{if(localStorage.getItem('amuwa.sources.open2')==='1')srcOpen=true}catch(e){}
 
 function renderNav(){
  const nr=S.leads.filter(l=>l.attention).length;
- const h=NAVG.map(([g,items])=>`<div class="nav-label">${g}</div>`+items.map(([k,n,i])=>`<a href="#${k}" ${cur===k||(k==='report'&&cur==='analytics')?'aria-current="page"':''}>${ic(i)}<span>${n}</span>${k==='leads'&&nr?`<b class="nav-badge" aria-label="${nr} new replies">${nr>99?'99+':nr}</b>`:''}</a>`+(k==='content'&&cur==='content'?`<div class="nav-sub">${[['whatsapp','WhatsApp'],['email','Email'],['rcs','RCS'],['videos','Videos']].map(([c,l])=>`<button type="button" data-ch="${c}" aria-pressed="${ctab===c}">${l}</button>`).join('')}</div>`:'')).join('')).join('');
+ const h=NAVG.map(([g,items])=>`<div class="nav-label">${g}</div>`+items.map(([k,n,i])=>`<a href="#${k}" ${cur===k||(k==='report'&&cur==='analytics')?'aria-current="page"':''}>${ic(i)}<span>${n}</span>${k==='leads'&&nr?`<b class="nav-badge" aria-label="${nr} new replies">${nr>99?'99+':nr}</b>`:''}</a>`+(k==='content'&&cur==='content'?`<div class="nav-sub">${[['whatsapp','WhatsApp'],['email','Email'],['rcs','RCS'],['carousel','Carousel'],['videos','Videos']].map(([c,l])=>`<button type="button" data-ch="${c}" aria-pressed="${ctab===c}">${l}</button>`).join('')}</div>`:'')).join('')).join('');
  if(h!==navHtml){navHtml=h;$('nav').innerHTML='<span class="nav-ind" id="navInd"></span>'+h;
   $('nav').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{ctab=b.dataset.ch;viewContent();renderNav()});
   $('phoneBar').innerHTML=PHONE_BAR.map(([k,n,i])=>`<a href="#${k}" ${cur===k||(k==='report'&&cur==='analytics')?'aria-current="page"':''}>${ic(i)}<span>${n}</span>${k==='leads'&&nr?`<b class="nav-badge" aria-label="${nr} new replies">${nr>99?'99+':nr}</b>`:''}</a>`).join('')+`<button type="button" id="pbMore">${ic('grid')}<span>More</span></button>`;
@@ -634,7 +705,7 @@ function where(l){
  if(!l.steps.length)return`${SL[l.stage]} · not started`;
  return SL[l.stage]}
 function stepText(s){return s.ch==='close'?'Close if no reply':s.day===0?'WhatsApp · Welcome':`${CHL[s.ch]} · Day ${s.day}`}
-function dueSub(s,l){return l&&unlinked(l)?'<span class="pill warn">Waiting for the connection</span>':s.status==='held'?`<span class="pill warn">On hold</span> ${esc(s.note)}`:`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span> · ${tm(s.dueAt)}`}
+function dueSub(s,l){return l&&batchOff(l)?'<span class="pill warn">Batch paused</span>':l&&unlinked(l)?'<span class="pill warn">Waiting for the connection</span>':s.status==='held'?`<span class="pill warn">On hold</span> ${esc(s.note)}`:`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span> · ${tm(s.dueAt)}`}
 function nextCell(l){const s=nextStep(l);
  if(!s){const m=l.stage==='closed'?'Nothing (closed)':l.onboarded?'Onboarded':l.source==='csv'&&!l.steps.length?'Waiting for Trigger':'Nothing scheduled';return`<span class="hint">${m}</span>`}
  return `${esc(stepText(s))}<small class="sub">${dueSub(s,l)}</small>`}
@@ -762,13 +833,20 @@ function wzCheck(){let m='';if(wz===1){if(!$('aName').value.trim())m='Enter the 
 function openAdd(){fillSvc();fillInd();$('aCc').innerHTML=CCS.map(c=>`<option value="${c[0]}">+${c[0]} ${c[1]}</option>`).join('');$('aCc').value='91';refreshBand();$('fAdd').reset();$('aCity').value='Pune';wz=1;$('dlgAdd').showModal();wzShow()}
 
 /* lead drawer */
+/* what a person can do with a lead: the buttons of its panel, and Tara's cards after Approve (by = who did it) */
+function leadAct(l,a,t,by='a person'){
+ if(a==='interested'){l.eng='engaged';l.attention=false;hist(l,`Decided by ${by}: Interested`,t);if(l.car)l.car.dueAt=Math.max(l.car.dueAt,t+iv()/2);if(l.stage==='awareness'){ev('stage',`${l.name} moved to Engagement`,l,t,'reply');startStage(l,'conversation',t)}}
+ if(a==='notyet'){l.eng='unengaged';l.attention=false;hist(l,`Decided by ${by}: Not interested yet. Messages continue.`,t);if(l.car)l.car.dueAt=Math.max(l.car.dueAt,t+iv()/2)}
+ if(a==='back'){l.eng='unengaged';hist(l,`Moved back to Awareness by ${by}`,t);startStage(l,'awareness',t)}
+ if(a==='reopen'){l.stage=reopenTo(l);l.closedReason='';l.noCount=0;hist(l,`Reopened by ${by}`,t);startStage(l,l.stage,t)}}
+const reopenTo=l=>l.prevStage&&l.prevStage!=='closed'?l.prevStage:'awareness';
 function openLead(id){sel=id;const l=S.leads.find(x=>x.id===id);if(l&&l.attention){l.attention=false;save();renderNav()}renderPanel()}
 function renderPanel(){
  const d=$('dlgLead'),l=S.leads.find(x=>x.id===sel);
  if(!l){if(d.open)d.close();return}
  const prev=d.querySelector('.dlg-b')?.scrollTop||0;
  const nx=nextStep(l),canAct=l.stage!=='closed'&&!l.onboarded,isClosed=l.stage==='closed';
- const flow=l.steps.filter(s=>s.ch!=='reply'||s.status==='done').slice().sort((a,b)=>a.dueAt-b.dueAt);
+ const cDue=carDue(l),cIn=cDue&&carFor(l)?cDue:0,flow=l.steps.filter(s=>s.ch!=='reply'||s.status==='done').concat(l.car?[{car:1,dueAt:l.car.doneAt||cIn||l.car.dueAt}]:[]).sort((a,b)=>a.dueAt-b.dueAt);
  const days=Object.entries(S.tl[l.stage]||{}).filter(([x,c])=>c.includes('whatsapp')).map(([x])=>+x).sort((a,b)=>a-b);
  const cyc=days.map(day=>{const s=l.steps.find(x=>x.stage===l.stage&&x.ch==='whatsapp'&&x.day===day);const st=!s?'upcoming':s.status==='sent'?'done':s.status==='waiting'?'upcoming':s.status==='held'||s.status==='failed'?'overdue':'skipped';return`<li class="cy-step" data-state="${st}"><b>Day ${day}</b><small>${!s?'Planned':s.status==='sent'?'Sent':s.status==='waiting'?cd(s.dueAt):s.status==='held'?'Held':s.status==='failed'?'Failed':'Skipped'}</small></li>`}).join('');
  const simD=isClosed?'disabled':'';
@@ -785,8 +863,8 @@ function renderPanel(){
   <section><h3>Contact</h3><dl class="kv" style="display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0">
    ${kv('Phone',esc(fmtPhone(l.phone,l.cc)))}${kv('Email',l.email?esc(l.email)+(l.mailOff?' <span class="pill warn">Unsubscribed</span>':''):'—')}${kv('Service',esc(l.service)||'—')}${kv('Business type',esc(indLabel(l))||'—')}${kv('Source',`<span class="src">${ic(SRCICON[l.source])}${esc(SRCL[l.source]||l.source)}</span>`)}${kv('Group',l.eng==='engaged'?'Engaged':l.eng==='review'?'Needs review':l.noCount?'Said no':'No reply yet')}${kv('Consent',l.consent==='in'?'Opted in':l.consent==='out'?'Opted out':'Pending')}</dl></section>
   <section><h3>Simulate their reply</h3><div class="lead-sim"><button class="btn sm" data-r="yes" ${simD}>Yes</button><button class="btn sm" data-r="no" ${simD}>No</button><button class="btn sm" data-r="unclear" ${simD}>Unclear reply</button><button class="btn sm" data-r="automated" ${simD}>Shop auto-reply</button><button class="btn sm" data-r="stop" ${l.consent==='out'?'disabled':''}>STOP</button><button class="btn sm primary" data-r="paid" ${!canAct?'disabled':''}>Paid</button></div></section>
-  <section><h3>Flow</h3>${nextMail(l)?'<button class="btn sm" type="button" id="pMail" style="margin:0 0 10px">Show the next email</button>':''}${flow.length?`<ol class="jr">${flow.map(s=>`<li class="jr-item step-${s===nx&&s.status==='waiting'?'next':s.status==='done'?'sent':s.status}"><span class="jr-dot" aria-hidden="true">${ic(CHICON[s.ch]||'info')}</span><div><b>${s.ch==='reply'?'Their reply':`${SL[s.stage]} · ${esc(stepText(s))}`}</b>${s.ch==='reply'?`<div class="hint">“${esc(s.text)}”</div>`:''}${s.note?`<small class="jr-effect">${esc(s.note)}</small>`:''}<small class="jr-meta">${s.status==='failed'?`Failed · <button class="linkbtn" data-retry="${s.id}">Try again</button>`:s.status==='waiting'?`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span>`:s.status==='held'?'Held':s.status==='sent'||s.status==='done'?tm(s.doneAt):esc(s.status)}</small></div></li>`).join('')}</ol>`:'<p class="hint">Nothing scheduled.</p>'}</section>
-  <section><h3>What they received</h3>${l.msgs.length?`<div class="chat-b">${l.msgs.map(m=>`<div class="wa-bubble ${m.me?'me':''}">${m.title?`<b class="bt">${esc(m.title)}</b>`:''}${m.pic?`<img src="${esc(m.pic)}" alt="The picture in this email" loading="lazy" style="width:100%;border-radius:8px;display:block;margin-bottom:6px">`:''}${esc(m.text)}${m.btn?`<div class="wa-btn2"><span>${m.vid?'More Info':'Yes'}</span><span>${m.vid?'Stop':'No'}</span></div>`:''}${m.vid&&(S.vids||{})[m.vid]?`<button type="button" class="linkbtn" data-watch="${m.vid}">▶ Watch this video</button>`:''}<small>${m.me?CHL[m.ch]:'Their reply'} · ${tm(m.at)}</small></div>`).join('')}</div>`:'<p class="hint" style="margin:0">Nothing yet.</p>'}</section>
+  <section><h3>Flow</h3>${nextMail(l)?'<button class="btn sm" type="button" id="pMail" style="margin:0 0 10px">Show the next email</button>':''}${flow.length?`<ol class="jr">${flow.map(s=>s.car?`<li class="jr-item step-${l.car.status}" id="carStep"><span class="jr-dot" aria-hidden="true">${ic('grid')}</span><div><b>Carousel, 30 minutes after the welcome</b>${carText(l)?`<small class="jr-effect">${esc(carText(l))}</small>`:''}<small class="jr-meta">${l.car.status==='failed'?'Failed · <button class="linkbtn" data-act="car">Try again</button>':l.car.status==='sent'?tm(l.car.doneAt):l.car.status!=='waiting'?esc(l.car.status):cIn?`<span data-due="${cIn}">${cd(cIn)}</span> · <button class="linkbtn" data-act="car">Send now</button>`:'Waiting'}</small></div></li>`:`<li class="jr-item step-${s===nx&&s.status==='waiting'?'next':s.status==='done'?'sent':s.status}"><span class="jr-dot" aria-hidden="true">${ic(CHICON[s.ch]||'info')}</span><div><b>${s.ch==='reply'?'Their reply':`${SL[s.stage]} · ${esc(stepText(s))}`}</b>${s.ch==='reply'?`<div class="hint">“${esc(s.text)}”</div>`:''}${s.note?`<small class="jr-effect">${esc(s.note)}</small>`:''}<small class="jr-meta">${s.status==='failed'?`Failed · <button class="linkbtn" data-retry="${s.id}">Try again</button>`:s.status==='waiting'?`<span data-due="${s.dueAt}">${cd(s.dueAt)}</span>`:s.status==='held'?'Held':s.status==='sent'||s.status==='done'?tm(s.doneAt):esc(s.status)}</small></div></li>`).join('')}</ol>`:'<p class="hint">Nothing scheduled.</p>'}</section>
+  <section><h3>What they received</h3>${l.msgs.length?`<div class="chat-b">${l.msgs.map(m=>`<div class="wa-bubble ${m.me?'me':''}">${m.title?`<b class="bt">${esc(m.title)}</b>`:''}${m.pic?`<img src="${esc(m.pic)}" alt="The picture in this email" loading="lazy" style="width:100%;border-radius:8px;display:block;margin-bottom:6px">`:''}${esc(m.text)}${m.cars?carRow(m.cars):''}${m.btn?`<div class="wa-btn2"><span>${m.vid?'More Info':'Yes'}</span><span>${m.vid?'Stop':'No'}</span></div>`:''}${m.vid&&(S.vids||{})[m.vid]?`<button type="button" class="linkbtn" data-watch="${m.vid}">▶ Watch this video</button>`:''}<small>${m.me?CHL[m.ch]:'Their reply'} · ${tm(m.at)}</small></div>`).join('')}</div>`:'<p class="hint" style="margin:0">Nothing yet.</p>'}</section>
   <section aria-label="Journey"><h3>Journey</h3><ol class="jr">${l.hist.slice().reverse().map(h=>`<li class="jr-item"><span class="jr-dot" aria-hidden="true">${ic('check')}</span><div>${esc(h.text)}<small class="jr-meta">${tm(h.at)} · ${ago(h.at)}</small></div></li>`).join('')}</ol></section>
  </div>
  <div class="dlg-f"><button class="btn danger" data-act="del">Delete lead</button><span class="grow"></span>${l.stage==='conversation'?'<button class="btn" data-act="back">Move back to Awareness</button>':''}${isClosed&&l.consent!=='out'?'<button class="btn" data-act="reopen">Reopen</button>':''}${l.consent==='out'?'<button class="btn" data-act="allow">Allow messages again</button>':''}${nx&&nx.status==='waiting'?'<button class="btn primary" data-act="skip">Send next step now</button>':''}</div></div>`;
@@ -798,21 +876,20 @@ function renderPanel(){
  d.querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{const s=l.steps.find(x=>x.id===b.dataset.retry);if(s){s.status='waiting';s.dueAt=now();s.note='';s.tries=0;commit()}});
  d.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const a=b.dataset.act,t=now();
   if(a==='skip'){const s=nextStep(l);if(s){s.dueAt=t;}}
-  if(a==='interested'){l.eng='engaged';hist(l,'A person decided: Interested',t);if(l.stage==='awareness'){ev('stage',`${l.name} moved to Engagement`,l,t,'reply');startStage(l,'conversation',t)}}
-  if(a==='notyet'){l.eng='unengaged';hist(l,'A person decided: Not interested yet. Messages continue.',t)}
-  if(a==='back'){l.eng='unengaged';hist(l,'Moved back to Awareness by a person',t);startStage(l,'awareness',t)}
-  if(a==='reopen'){l.stage=l.prevStage&&l.prevStage!=='closed'?l.prevStage:'awareness';l.closedReason='';l.noCount=0;hist(l,'Reopened by a person',t);startStage(l,l.stage,t)}
+  if(a==='car'&&l.car){const c=l.car;if(c.status==='failed'){c.status='waiting';c.note='';c.tries=0;c.dueAt=t}else if(isReal(l,'whatsapp')||carBlocked(l))c.dueAt=t;else if(carFor(l)&&c.status==='waiting')carSent(l,carFor(l),t,'')}
+  leadAct(l,a,t);
   if(a==='allow'){const dg=digits(l.phone);confirmBox('Allow messages to this number again?',`${l.name}'s number comes off the do-not-contact list, they become Opted in, and their flow starts from the beginning.${realList().length?' Real messages can go to this number.':''} Your other leads and content are not touched.`,()=>{const t2=now();S.dnc=S.dnc.filter(x=>x!==dg);l.consent='in';hist(l,'A person removed this number from the do-not-contact list: opted in again',t2);ev('system',`${l.name} allowed again (removed from do-not-contact)`,l,t2);l.stage='awareness';l.closedReason='';l.noCount=0;l.stageAt=t2;if(['web_app','whatsapp'].includes(l.source)){l.eng='engaged';l.batch='web';startStage(l,'conversation',t2)}else{l.batch=l.batch||'drip';startStage(l,'awareness',t2,{welcome:true})}commit()});return}
   if(a==='del'){confirmBox('Delete this lead?',`${l.name} and all their history will be removed. This cannot be undone.${l.consent==='out'?' Their number stays on the do-not-contact list.':''}`,()=>{S.leads=S.leads.filter(x=>x!==l);sel=null;d.close();ev('system',`Lead deleted: ${l.name}`,null,t);commit()});return}
   commit()})}
 function confirmBox(t,b,yes){$('cfT').textContent=t;$('cfB').textContent=b;const d=$('dlgConfirm');$('cfYes').onclick=()=>{d.close();yes()};$('cfNo').onclick=()=>d.close();d.showModal()}
 
 /* content plan: the Plan grid */
-const CTABS=[['whatsapp','WhatsApp','msg'],['email','Email','mail'],['rcs','RCS','rcs'],['videos','Videos','play']];
+const CTABS=[['whatsapp','WhatsApp','msg'],['email','Email','mail'],['rcs','RCS','rcs'],['carousel','Carousel','grid'],['videos','Videos','play']];
 const ctabsHtml=()=>`<nav class="stage-tabs" id="ctabs" aria-label="Channels">${CTABS.map(c=>`<button data-c="${c[0]}" aria-pressed="${ctab===c[0]}">${c[1]}</button>`).join('')}</nav>`;
 const wireCtabs=()=>$('ctabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ctab=b.dataset.c;viewContent();renderNav()});
 function viewContent(){
  if(ctab==='videos')return viewVideos();
+ if(ctab==='carousel')return viewCarousel();
  const chs=CTABS;
  const cards=Object.entries(S.cards).filter(([k,c])=>c.ch===ctab&&(S.tl[c.stage][c.day]||[]).includes(ctab)).map(([k,c])=>({k,...c}));
  const days=[...new Set(cards.map(c=>c.day))].sort((a,b)=>a-b);
@@ -935,6 +1012,84 @@ function openCard(k,keep){ck=k;const c=cardAt(k);$('kGuideLink').onclick=()=>{$(
  $('kSt').value=c.status==='missing'?'draft':c.status;if(o){$('kLang').value=o[0];$('kStyle').value=o[1];$('kExtra').value=o[2];$('kLen').value=o[3]}else{$('kAiMsg').hidden=true;$('kExtra').value=''}
  if(!keep)picNew=null;$('kBody').oninput=kPreview;$('kPrev').innerHTML='';if($('kMode'))$('kMode').onchange=kMode;kMode();if(!$('dlgCard').open)$('dlgCard').showModal()}
 
+/* ---------- the Carousel page (as in the main app): the draft on the screen is carD, it reaches S.car only with one of the three save buttons ---------- */
+let carSel='general|any',carD=null,carDirty=false,carNote='',carPick=-1,carBusy=-1;
+const carUrl={},CAR_ST={draft:['Draft',''],in_review:['In review','warn'],approved:['Approved','good']};
+function carImg(p,alt=''){if(!p)return'';if(CAR_PICS.includes(p))return `<img src="carousel/${p}.jpg" alt="${esc(alt)}">`;
+ if(!carUrl[p]){carUrl[p]='wait';vidStore('readonly',st=>st.get(p)).then(f=>{if(!f)return;carUrl[p]=URL.createObjectURL(f);document.querySelectorAll(`[data-cp="${p}"]`).forEach(i=>{i.src=carUrl[p]})}).catch(()=>{delete carUrl[p]})}
+ return `<img data-cp="${p}" ${carUrl[p]!=='wait'?`src="${carUrl[p]}"`:''} alt="${esc(alt)}">`}
+const carRow=cs=>`<div class="cr-row" tabindex="0" role="group" aria-label="Carousel, ${cs.length} cards">${cs.map(c=>`<div class="cr-card"><div class="cr-pic">${carImg(c.pic)}</div><div class="cr-t">${esc(c.title)||'<i class="hint">(no title)</i>'}</div><span class="cr-b">${esc(c.button)||'Button'}</span></div>`).join('')}</div>`;
+function carErrors(cs){const e=[];cs.forEach((c,i)=>{const n=`Card ${i+1}: `;if(!c.pic)e.push(n+'add a picture.');if(!c.title.trim())e.push(n+'write the title.');else if((c.title.match(/\n/g)||[]).length>2)e.push(n+'use at most two line breaks in the title.');if(!c.button.trim())e.push(n+'write the button label.');if(!c.link.trim())e.push(n+'add the button link.');else if(!/^https:\/\/\S+\.\S+$/.test(c.link.trim()))e.push(n+'the link must start with https://')});
+ if(cs.length<2)e.unshift(`A carousel needs at least 2 cards (this has ${cs.length}).`);return e}
+function carLoadD(){const z=S.car[carSel];carD={intro:z?z.intro:'',cards:z?z.cards.map(c=>({...c})):[]};carDirty=false}
+/* the parts that follow every letter typed or every message sent, without touching the boxes someone is typing in */
+function carLive(){const [i,c]=carSel.split('|'),z=S.car[carSel],st=CAR_ST[z?z.status:'draft'],cs=carD.cards,er=carErrors(cs);
+ $('crHead').innerHTML=`<b>${i==='general'?'General (any business) · any seller':esc(libName(i,c))}</b><span class="pill ${st[1]}">${st[0]}${carDirty?' · unsaved changes':''}</span><span class="hint">${cs.length} of ${CAR_MAX} cards</span>`;
+ $('crIn').textContent=`${carD.intro.length}/${CAR_INTRO}`;
+ cs.forEach((x,k)=>{const t=$('crTn'+k);if(t){t.textContent=`${x.title.length}/${CAR_TITLE}`;$('crBn'+k).textContent=`${x.button.length}/${CAR_BTN}`}});
+ const pv=$('crPrev'),old=pv.querySelector('.cr-row'),at=old?old.scrollLeft:0;pv.hidden=!cs.length;
+ pv.innerHTML=`<div class="hint" style="margin-bottom:6px">How it looks (swipe sideways)</div><div class="wa-bubble me cr-wide">${esc(carHello(carD.intro,'Asha'))}${carRow(cs)}</div>`;if(at)pv.querySelector('.cr-row').scrollLeft=at;
+ $('crTodo').hidden=!er.length||!cs.length;$('crTodo').textContent=`To approve: ${er.slice(0,3).join(' ')}${er.length>3?` (and ${er.length-3} more)`:''}`;
+ $('crNote').hidden=!carNote;$('crNote').innerHTML=`${ic('check')}<span>${esc(carNote)}</span>`;
+ $('crDraft').disabled=!carDirty&&(!z||z.status==='draft');$('crRev').disabled=$('crOk').disabled=er.length>0;
+ const n=S.leads.filter(l=>l.car&&l.car.status==='sent').length,w=S.leads.filter(l=>l.car&&l.car.status==='waiting'&&!carBlocked(l)).length,ready=!!z&&!carDirty&&!carErrors(z.cards).length;
+ if($('crPh')&&document.activeElement===$('crPh'))return;
+ const ph=$('crPh')?$('crPh').value:'';
+ $('crSend').innerHTML=`<div class="cr-h"><b>Send by itself, 30 minutes after the welcome</b><span class="pill ${S.carOn?'good':'warn'}">${S.carOn?'On':'Off'}</span><span class="hint">${n} sent · ${w} waiting</span></div>
+  <p class="hint">Each lead gets the approved carousel of its own kind of business, else the General one. No template is needed, because it goes only after the lead has written to us: at 30 minutes, or soon after their first reply. Each lead gets it once, and never after a No or STOP. In this demo 30 minutes is ${carGapLabel()}.</p>
+  <p class="hint">${SERVER==='ok'&&REAL.whatsapp?(REAL.carousel?'<b>Real leads:</b> connected. Leads you add yourself get it on their phone.':'<b>Real leads:</b> not connected yet, so it does not reach a real phone (what to add in Vercel is in the README). Sample leads show how it works.'):'Sending is simulated here: open a lead and look at “What they received”.'}</p>
+  <div class="cr-act"><button type="button" class="btn ${S.carOn?'':'primary'}" id="crOn">${S.carOn?'Switch off':'Switch on'}</button>${SERVER==='ok'&&REAL.carousel?`<input class="input" id="crPh" inputmode="tel" maxlength="16" placeholder="Your 10-digit number" aria-label="Your phone number" value="${esc(ph)}"><button type="button" class="btn" id="crTest" ${ready?'':'disabled'}>Send this carousel as a test</button>`:''}</div>${SERVER==='ok'&&REAL.carousel?'<p class="hint">For a test, first send “Hi” from your phone to the business WhatsApp number.</p>':''}`;
+ $('crOn').onclick=()=>{S.carOn=!S.carOn;ev('system',`The carousel after the welcome is ${S.carOn?'on':'off'}`);commit()};
+ if($('crTest'))$('crTest').onclick=async()=>{const p=digits($('crPh').value);if(p.length!==10){toast('Type your 10-digit number','close');return}
+  $('crTest').disabled=true;$('crTest').textContent='Sending…';let m='';
+  try{const r=await api('send',{channel:'carousel',lead:{id:'test',name:'there',phone:p,cc:'91'},intro:carHello(z.intro,''),cards:await carOnline(z)});m=r.ok?'':r.error||'Not sent'}catch(e){m=e.message||'Not sent'}
+  toast(m?`Test not sent: ${m}`:'The panel accepted the test. Look at your phone.',m?'close':'whatsapp');if($('crSend'))carLive()}}
+function viewCarousel(){if(!carD)carLoadD();
+ const [i,c]=carSel.split('|'),gen=i==='general',cs=carD.cards;
+ $('view').innerHTML=`${head('Content plan')}
+ <p class="hint" style="margin:0 0 12px">One carousel for each kind of business. Each card has a picture, a title and a button that opens a link. Needs 2 to ${CAR_MAX} cards. Changing an approved carousel sends it back to draft.</p>
+ ${ctabsHtml()}
+ <section class="panel enter cr" id="crBox" aria-label="Carousel">
+ <div class="cr-pick"><div class="field"><label for="crInd">Kind of business</label><select class="input" id="crInd"><option value="general">General (any business)</option>${LIB_IND.map(x=>`<option value="${x[0]}" ${x[0]===i?'selected':''}>${esc(x[1])}</option>`).join('')}</select></div>
+ <div class="field"><label for="crCat">Kind of seller</label><select class="input" id="crCat" ${gen?'disabled':''}>${gen?'<option>Any seller</option>':LIB_CAT.map(x=>`<option value="${x[0]}" ${x[0]===c?'selected':''}>${x[1]}</option>`).join('')}</select></div></div>
+ <div class="cr-h" id="crHead"></div>
+ <div class="field"><label for="crIntro">Opening line above the cards <span class="hint">· <span id="crIn"></span> · {name} becomes the lead's name</span></label><input class="input" id="crIntro" maxlength="${CAR_INTRO}" value="${esc(carD.intro)}" placeholder="${esc(CAR_HELLO)}"></div>
+ <div class="cr-grid">${cs.map((x,k)=>`<div class="cr-ed"><div class="cr-h"><b>Card ${k+1}</b><span class="grow"></span><button type="button" class="btn sm" data-cm="${k}" data-d="-1" ${k?'':'disabled'} aria-label="Move card ${k+1} earlier">←</button><button type="button" class="btn sm" data-cm="${k}" data-d="1" ${k<cs.length-1?'':'disabled'} aria-label="Move card ${k+1} later">→</button><button type="button" class="btn sm" data-cx="${k}" aria-label="Remove card ${k+1}">Remove</button></div>
+  <div class="cr-pic">${carImg(x.pic,`Picture of card ${k+1}`)||'<span class="hint">No picture yet</span>'}</div><button type="button" class="btn sm" data-cu="${k}" ${carBusy>=0?'disabled':''}>${carBusy===k?'Saving…':x.pic?'Change picture':'Upload picture'}</button>
+  <div class="field"><label for="crT${k}">Title <span class="hint">· <span id="crTn${k}"></span></span></label><textarea class="input" id="crT${k}" data-cf="title" data-k="${k}" rows="3" maxlength="${CAR_TITLE}" placeholder="Service name&#10;How it helps this business">${esc(x.title)}</textarea></div>
+  <div class="field"><label for="crB${k}">Button label <span class="hint">· <span id="crBn${k}"></span></span></label><input class="input" id="crB${k}" data-cf="button" data-k="${k}" maxlength="${CAR_BTN}" value="${esc(x.button)}"></div>
+  <div class="field"><label for="crL${k}">Button link</label><input class="input" id="crL${k}" data-cf="link" data-k="${k}" inputmode="url" maxlength="500" placeholder="https://" value="${esc(x.link)}"></div></div>`).join('')||'<p class="hint" style="margin:0">No cards yet. Add the first one.</p>'}</div>
+ <div class="cr-act"><button type="button" class="btn" id="crAdd" ${cs.length>=CAR_MAX?'disabled':''}>+ Add card</button><button type="button" class="btn" id="crSame" ${cs.length<2?'disabled':''}>Use the first link on every card</button></div>
+ <div id="crPrev"></div><p class="hint" id="crTodo" style="margin:0"></p><div class="lg-alert info" role="status" id="crNote" hidden></div>
+ <div class="cr-act"><button type="button" class="btn" id="crDraft">Save draft</button><button type="button" class="btn" id="crRev">Mark in review</button><button type="button" class="btn primary" id="crOk">Approve</button></div>
+ <div class="cr-send" id="crSend"></div></section>`;
+ wireCtabs();carLive();
+ const ch=()=>{carDirty=true;carNote=''},redraw=()=>{ch();viewCarousel()},v=$('view');
+ const go=k=>{const f=()=>{carSel=k;carD=null;carNote='';viewCarousel()};if(!carDirty)return f();viewCarousel();confirmBox('Leave without saving?','Your changes to this carousel are lost.',f)};
+ $('crInd').onchange=e=>go(e.target.value==='general'?'general|any':`${e.target.value}|${gen?'retailer':c}`);$('crCat').onchange=e=>go(`${i}|${e.target.value}`);
+ $('crIntro').oninput=e=>{carD.intro=e.target.value;ch();carLive()};
+ v.querySelectorAll('[data-cf]').forEach(b=>b.oninput=()=>{cs[+b.dataset.k][b.dataset.cf]=b.value;ch();carLive()});
+ v.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{const k=+b.dataset.cm,j=k+ +b.dataset.d;[cs[k],cs[j]]=[cs[j],cs[k]];redraw()});
+ v.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{cs.splice(+b.dataset.cx,1);redraw()});
+ v.querySelectorAll('[data-cu]').forEach(b=>b.onclick=()=>{carPick=+b.dataset.cu;$('crFile').click()});
+ $('crAdd').onclick=()=>{cs.push({pic:'',title:'',button:'Know more',link:cs.length?cs[cs.length-1].link:''});redraw();$('crT'+(cs.length-1)).focus()};
+ $('crSame').onclick=()=>{const l=(cs.find(x=>x.link.trim())||{}).link;if(l){cs.forEach(x=>{x.link=l});redraw()}};
+ const keep=(st,n)=>()=>{const used=()=>new Set([...Object.values(S.car).flatMap(z=>z.cards),...S.leads.flatMap(l=>l.msgs.flatMap(m=>m.cars||[]))].map(x=>x.pic)),was=used();
+  S.car[carSel]={status:st,intro:carD.intro.trim(),cards:cs.map(x=>({pic:x.pic,title:x.title.trim(),button:x.button.trim(),link:x.link.trim()})),at:now()};
+  const is=used(),gone=[...was].filter(p=>p&&!is.has(p)&&!CAR_PICS.includes(p));if(gone.length)vidStore('readwrite',x=>{let r;for(const p of gone)r=x.delete(p);return r}).catch(()=>{});
+  carLoadD();carNote=n;if(st==='approved')ev('system',`Carousel approved: ${libName(i,c)}`);save();viewCarousel()};
+ $('crDraft').onclick=keep('draft','Draft saved.');$('crRev').onclick=keep('in_review','Saved and marked In review.');$('crOk').onclick=keep('approved','Approved. It goes to the leads of this kind by itself.')}
+/* the picture is made smaller (longest side 1080) and kept in this browser's file store, like the videos */
+$('crFile').onchange=async()=>{const f=$('crFile').files[0],k=carPick,d=carD;$('crFile').value='';if(!f||k<0)return;
+ if(!/^image\/(png|jpeg|webp)$/.test(f.type)){toast(`${f.name}: use a PNG, JPG or WebP picture`,'close');return}
+ carBusy=k;viewCarousel();let id='';
+ try{const b=await createImageBitmap(f),r=Math.min(1,1080/Math.max(b.width,b.height)),cv=document.createElement('canvas');cv.width=Math.round(b.width*r);cv.height=Math.round(b.height*r);
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(b,0,0,cv.width,cv.height);
+  let out=null;for(const q of [.85,.7,.5]){out=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',q));if(out&&out.size<6e5)break}
+  if(!out)throw new Error('x');id='p-'+uid()+uid();await vidStore('readwrite',st=>st.put(out,id))}
+ catch(e){id='';toast('This picture could not be saved in this browser. Try a smaller one.','close')}
+ carBusy=-1;if(id&&d===carD&&d.cards[k]){d.cards[k].pic=id;carDirty=true;carNote=''}if(cur==='content'&&ctab==='carousel')viewCarousel()};
+
 /* ---------- Message library: one set of WhatsApp messages for each kind of business and each kind of seller ---------- */
 const LIB_IND=[['clothing','Clothing and saree shop'],['salon','Salon and beauty'],['food','Restaurant, cafe and sweets'],['grocery','Grocery and supermarket'],['health','Clinic and health'],['jewellery','Jewellery'],['electronics','Electronics and mobile'],['education','Education and coaching'],['fitness','Gym and fitness'],['property','Real estate and construction'],['auto','Auto and vehicles'],['home','Furniture and home'],['services','Professional services']];
 const LIB_CAT=[['manufacturer','Manufacturer'],['wholesaler','Wholesaler'],['retailer','Retailer']];
@@ -964,7 +1119,7 @@ function pickCard(l,s){
 const indLabel=l=>l.industry==='other'?`Other: ${l.industryOther||''}${l.category?' · '+((LIB_CAT.find(x=>x[0]===l.category)||[])[1]||''):''}`:l.industry?`${(LIB_IND.find(x=>x[0]===l.industry)||[])[1]||l.industry}${l.category?' · '+((LIB_CAT.find(x=>x[0]===l.category)||[])[1]||''):''}`:''
 function libCell(i,c){const st=libStat(i,c);const cls=!st?'missing':st.total&&st.approved===st.total?'approved':st.written?'draft':'missing';
  const sub=!st?'Open to start':st.approved?'approved':st.written?'written, not approved':'empty';
- return `<button type="button" class="pg-slot ${cls}" data-set="${i}|${c}"><span>${st?`${st.approved} of ${st.total}`:'Not started'}</span><small>${sub}</small></button>`}
+ return `<button type="button" class="pg-slot ${cls}" data-set="${i}|${c}"><span>${st?`${st.approved} of ${st.total}`:'Not started'}</span><small>${sub}</small>${S.car[i+'|'+c]?`<small class="cr-tag">Carousel: ${CAR_ST[S.car[i+'|'+c].status][0].toLowerCase()}</small>`:''}</button>`}
 function viewLibrary(){
  if(libSel)return viewLibSet();
  $('view').innerHTML=`${head('Message library')}
@@ -998,7 +1153,7 @@ function viewLibSet(){
   toast(fail?`${ok} written, then stopped: ${fail}`:`${ok} cards written as drafts. Read them, then approve.`,fail?'close':'system');commit();viewLibrary()}}
 
 /* campaign plan */
-/* what blocks the flow (Campaign plan and Anaya) */
+/* what blocks the flow (Campaign plan and Tara) */
 function attention(){
  const held=[];for(const l of S.leads)for(const s of l.steps)if(s.status==='held')held.push([l,s]);
  const review=S.leads.filter(l=>l.eng==='review'&&l.stage!=='closed');
@@ -1008,6 +1163,8 @@ function attention(){
  for(const [k,n] of Object.entries(byCard))att.push(['bad',`${k}: card not approved, ${n} lead${n>1?'s':''} waiting. Fix it in Content plan.`]);
  if(review.length)att.push(['info',`${review.length} repl${review.length>1?'ies':'y'} in Needs review: nothing is sent to ${review.length>1?'them':'this lead'} until a person decides.`]);
  if(REAL.email&&REAL._info&&!REAL._info.reply_store)att.push(['bad','Emails cannot go out: they need the Redis store. In Vercel open Storage, connect Upstash Redis to this project, then redeploy.']);
+ for(const b of S.batches)if(b.pausedAt){const n=S.leads.filter(l=>l.batch===b.id&&nextStep(l)).length;att.push(['info',`${b.name} is paused: ${n} lead${n===1?' waits':'s wait'}. Resume it under Batches in Campaign plan.`])}
+ const noCar=S.leads.filter(l=>carDue(l)&&!carFor(l)).length;if(noCar)att.push(['info',`${noCar} lead${noCar===1?'':'s'} replied but there is no approved carousel for their business, and no General one. Approve one in Content plan.`]);
  S.batches.filter(b=>b.kind==='upload'&&!b.triggered).forEach(b=>att.push(['info',`${b.name}: uploaded, not triggered yet.`]));
  return att}
 function viewCampaigns(){
@@ -1018,16 +1175,17 @@ function viewCampaigns(){
  <section class="panel enter"><div class="panel-h"><h2>Sending</h2></div><div class="panel-b"><p class="hint" style="margin:0 0 10px">${S.mode==='off'?'Paused. Waiting steps keep their order and move forward when you resume.':`Running. One step every ${ivLabel()} per lead.`} “Run now” brings the next step of every lead forward.</p>
   <div class="field" style="max-width:260px"><label for="ivSel">Time between steps</label><select class="input" id="ivSel"><option value="120000">2 minutes</option><option value="60000">1 minute</option><option value="30000">30 seconds (fast demo)</option></select><span class="hint">Applies to leads that start a stage after you change it.</span></div></div></section>
  <section class="panel enter"><div class="panel-h"><h2>Needs your attention</h2></div><div class="panel-b" style="display:grid;gap:8px">${att.length?att.map(a=>`<div class="lg-alert ${a[0]}">${ic(a[0]==='bad'?'warn':'info')}<span>${esc(a[1])}</span></div>`).join(''):`<div class="lg-alert info">${ic('check')}<span>All clear: nothing is blocked.</span></div>`}</div></section>
- <section class="panel enter row-list" aria-label="Batches"><div class="panel-h"><h2>Batches</h2></div>${S.batches.map(b=>{const n=S.leads.filter(l=>l.batch===b.id).length;return`<div class="row-item"><div class="ri-main"><b>${esc(b.name)}</b><small class="hint" style="display:block">${n} lead${n===1?'':'s'}${b.startStage&&b.startStage!=='awareness'?` · starts at ${SL[b.startStage]}`:''}</small></div>${b.kind==='drip'?'<span class="pill plain">Automatic</span>':b.kind==='upload'?'<span class="pill plain">Upload</span>':'<span class="pill plain">Monthly</span>'}<span class="pill ${b.triggered?'good':'warn'}">${b.triggered?'Running':'Not triggered'}</span>${b.kind==='upload'&&!b.triggered?`<button class="btn sm primary" data-trig="${b.id}" ${n?'':'disabled'}>Trigger</button>`:''}</div>`}).join('')}</section>
+ <section class="panel enter row-list" aria-label="Batches"><div class="panel-h"><h2>Batches</h2></div>${S.batches.map(b=>{const n=S.leads.filter(l=>l.batch===b.id).length;return`<div class="row-item"><div class="ri-main"><b>${esc(b.name)}</b><small class="hint" style="display:block">${n} lead${n===1?'':'s'}${b.startStage&&b.startStage!=='awareness'?` · starts at ${SL[b.startStage]}`:''}</small></div>${b.kind==='drip'?'<span class="pill plain">Automatic</span>':b.kind==='upload'?'<span class="pill plain">Upload</span>':'<span class="pill plain">Monthly</span>'}<span class="pill ${b.triggered&&!b.pausedAt?'good':'warn'}">${b.pausedAt?'Paused':b.triggered?'Running':'Not triggered'}</span>${b.triggered?`<button class="btn sm" data-bp="${b.id}">${b.pausedAt?'Resume':'Pause'}</button>`:''}${b.kind==='upload'&&!b.triggered?`<button class="btn sm primary" data-trig="${b.id}" ${n?'':'disabled'}>Trigger</button>`:''}</div>`}).join('')}</section>
  <section class="panel enter row-list" aria-label="Channels"><div class="panel-h"><h2>Channels</h2></div>${real.map(([k,n,d])=>`<div class="row-item"><span class="src-ic">${ic(CHICON[k])}</span><div class="ri-main"><b>${n}</b><small class="hint" style="display:block">${d}${k==='reply'?(REAL.lastReply?` · Last reply received: ${esc(REAL.lastReply.kind)} from a number ending ${esc(REAL.lastReply.phone.slice(-4))}, ${ago(REAL.lastReply.at)}`:' · No reply has reached this page yet'):''}</small></div><span class="pill ${onK(k)?'good':'plain'}">${k==='reply'?(onK(k)?'Connected':'Use the buttons in the lead panel'):(onK(k)?'Live':'Demo')}</span></div>`).join('')}
   <div class="panel-b"><p class="hint" style="margin:0">${SERVER==='ok'?(REAL._info&&REAL._info.test_only?`Only ${REAL._info.test_only} test number${REAL._info.test_only>1?'s':''} get real messages.`:'Any number you add gets real messages. Use your own numbers.'):(SERVER==='password'?'Sample mode. Press Change password and enter it to send real messages.':'Sending is not connected yet (setup steps are in the README).')} Sample leads are never sent anything.</p><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="bPw">Change password</button><button class="btn" id="bRecheck">Check connection again</button></div></div></section>
  <section class="panel enter"><div class="panel-h"><h2>AI call scripts</h2></div><div class="panel-b"><p style="margin:0">Awareness calls before Day 10 use the <b>questions script</b>; Day 10 and later, and every Engagement or Qualification call, use the <b>usual script</b>. Sample calls are answered about two times in three.</p></div></section>
  <section class="panel enter"><div class="panel-h"><h2>What the automatic job did</h2></div><div class="panel-b">${S.events.slice(-80).reverse().map(e=>`<div style="display:grid;grid-template-columns:64px 1fr;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px"><span class="hint">${tm(e.at)}</span><div><i class="chdot ch-${esc(e.ch)}"></i>${esc(e.text)}</div></div>`).join('')||'<p class="hint" style="margin:0">Nothing yet.</p>'}</div></section>`;
  $('ivSel').value=String(S.stepMs);$('bPw').onclick=()=>{$('pwIn').value='';$('dlgPw').showModal()};$('bRecheck').onclick=async()=>{await loadStatus();viewCampaigns()};
  $('ivSel').onchange=e=>{S.stepMs=+e.target.value;ev('system',`Time between steps set to ${ivLabel()}`);commit()};
- $('bMode').onclick=()=>{const t=now();if(S.mode==='off'){const gap=t-S.pausedAt;for(const l of S.leads)for(const s of l.steps)if(s.status==='waiting')s.dueAt+=gap;S.mode='live';ev('system','Sending resumed')}else{S.mode='off';S.pausedAt=t;ev('system','Sending paused')}commit()};
- $('bRun').onclick=()=>{const t=now();let n=0;for(const l of S.leads){const s=nextStep(l);if(s&&s.status==='waiting'){const gap=s.dueAt-t;if(gap>0){for(const x of l.steps)if(x.status==='waiting')x.dueAt-=gap;n++}}}toast(n?`Brought forward the next step of ${n} leads`:'Nothing was waiting','system');commit()};
- $('bStop').onclick=()=>confirmBox('Stop everything?','Every waiting message, call and email is cancelled for every lead. Leads stay where they are.',()=>{const t=now();for(const l of S.leads){for(const x of l.steps)if(x.writing)x.stop=true;cancelWaiting(l,t,'Stopped by a person',false)}ev('system','Stop everything: all waiting steps cancelled');commit()});
+ $('bMode').onclick=()=>{const t=now();if(S.mode==='off'){const gap=t-S.pausedAt;for(const l of S.leads)shift(l,gap);for(const b of S.batches)if(b.pausedAt)b.pausedAt+=gap;S.mode='live';ev('system','Sending resumed')}else{S.mode='off';S.pausedAt=t;ev('system','Sending paused')}commit()};
+ $('bRun').onclick=()=>{const t=now();let n=0;for(const l of S.leads){const s=nextStep(l);if(s&&s.status==='waiting'){const gap=s.dueAt-t;if(gap>0){shift(l,-gap);n++}}}toast(n?`Brought forward the next step of ${n} leads`:'Nothing was waiting','system');commit()};
+ $('bStop').onclick=()=>confirmBox('Stop everything?','Every waiting message, call and email is cancelled for every lead. Leads stay where they are.',()=>{const t=now();for(const l of S.leads){for(const x of l.steps)if(x.writing)x.stop=true;cancelWaiting(l,t,'Stopped by a person',false);if(l.car&&l.car.status==='waiting'){l.car.status='skipped';l.car.note='Stopped by a person';l.car.doneAt=t}}ev('system','Stop everything: all waiting steps cancelled');commit()});
+ $('view').querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>{const x=S.batches.find(y=>y.id===b.dataset.bp);pauseBatch(x,!x.pausedAt);commit()});
  $('view').querySelectorAll('[data-trig]').forEach(b=>b.onclick=()=>{const bt=S.batches.find(x=>x.id===b.dataset.trig);const ls=S.leads.filter(l=>l.batch===bt.id&&!l.steps.length&&l.consent==='in');confirmBox(`Trigger ${bt.name}?`,`${ls.length} people start ${SL[bt.startStage||'awareness']} now: ${bt.startStage&&bt.startStage!=='awareness'?'WhatsApp at once':'the welcome at once, then WhatsApp Day 1'}, then the AI call and the email, ${ivLabel()} apart.${realList().length?' Real messages go to these numbers.':''}`,()=>{const t=now();bt.triggered=true;bt.start=t;ls.forEach(l=>{if(bt.startStage&&bt.startStage!=='awareness'){l.eng='engaged';startStage(l,bt.startStage,t)}else startStage(l,'awareness',t,{welcome:true})});ev('system',`${bt.name} triggered: ${ls.length} leads started`);commit()})})}
 
 /* timeline */
@@ -1147,8 +1305,8 @@ function viewIntegrations(){
 const VIEWS={leads:viewLeads,report:viewReport,content:viewContent,library:viewLibrary,campaigns:viewCampaigns,timeline:viewTimeline,analytics:viewAnalytics,guide:viewGuide,services:viewServices,integrations:viewIntegrations};
 function show(){cur=(location.hash||'#leads').slice(1);if(!VIEWS[cur])cur='leads';if(cur!=='timeline')tdraft=null;document.title=`${TITLES[cur]} · Amuwa Sales Automation`;renderNav();VIEWS[cur]();$('side').classList.remove('open');$('scrim').hidden=true;window.scrollTo(0,0);$('content').scrollTop=0}
 function refresh(){renderNav();renderBell();if(typeof refreshBand==='function'&&SERVER!=='checking')refreshBand();$('ivText').textContent=ivLabel();$('modeBand').textContent=S.mode==='off'?' · Sending paused':'';
- if(cur==='leads')updLeads();else if(cur==='campaigns'||cur==='analytics'||cur==='services'||cur==='report')VIEWS[cur]();else if(cur==='content'&&!$('dlgCard').open)viewContent();
- if(sel)renderPanel()}
+ if(cur==='leads')updLeads();else if(cur==='campaigns'||cur==='analytics'||cur==='services'||cur==='report')VIEWS[cur]();else if(cur==='content'&&ctab==='carousel'&&$('crBox'))carLive();else if(cur==='content'&&!$('dlgCard').open)viewContent();
+ if(sel&&$('dlgLead').open)renderPanel()} /* a panel closed a moment ago stays closed */
 function commit(){save();refresh()}
 
 /* bell */
@@ -1241,7 +1399,7 @@ $('kAi').onclick=async()=>{
   if(alsoPic&&SERVER==='ok'){const c=cardAt(ck);m.textContent='Written. Now drawing a matching picture…';try{const pr=await api('image',{prompt:'',message:cardMsg(c),title:c.title,stage:c.stage,day:c.day,channel:c.ch});if(pr.ok){picNew=pr.id;renderPic();kPreview();$('kAiMsg').textContent='Written and drawn. Read it, press Use this picture if you like it, then Save and approve.'}else throw new Error(pr.error)}catch(e2){$('kAiMsg').style.color='var(--bad)';$('kAiMsg').textContent='Written, but the picture failed: '+(e2.message||'try Make image')}}}
  catch(e){m.style.color='var(--bad)';m.textContent=String(e.message||'The AI could not write it')}
  btn.disabled=false}
-const doReset=()=>confirmBox('Reset the demo?','All demo leads, cards and settings go back to the starting sample. Videos saved in this browser are removed too.',()=>{vidStore('readwrite',st=>st.clear()).catch(()=>{});try{localStorage.removeItem(KEY)}catch(e){}sel=null;$('dlgLead').close();live=false;S=null;init();show();refresh()});
+const doReset=()=>confirmBox('Reset the demo?','All demo leads, cards and settings go back to the starting sample. Videos and pictures saved in this browser are removed too.',()=>{vidStore('readwrite',st=>st.clear()).catch(()=>{});try{localStorage.removeItem(KEY)}catch(e){}sel=null;carD=null;carDirty=false;carSel='general|any';$('dlgLead').close();live=false;S=null;init();show();refresh()});
 $('resetDemo').onclick=doReset;
 
 /* top bar: sidebar, theme, menu */
@@ -1317,11 +1475,11 @@ async function pollReplies(){
  if(n)commit();else save()}
 setInterval(pollReplies,10000);setTimeout(pollReplies,3000);
 
-/* ---------- Anaya, the assistant: her face waits in the corner, a click opens the chat at the side. She only reads this page's data. ---------- */
-const ASK_KEEP='amuwa.anaya.chat',ASK_IDEAS=['What should I fix first right now?','Which leads should I call today?','Why are messages not going out?','Which source brings the best leads?'];
+/* ---------- Tara, the assistant: her face waits in the corner, a click opens the chat at the side. She reads this page's data, and changes something only through a card a person approves. ---------- */
+const ASK_KEEP='amuwa.tara.chat',ASK_IDEAS=['What should I fix first right now?','Which leads should I call today?','Why are messages not going out?','Which source brings the best leads?'];
 let askMsgs=[],askBusy=false,askStop=null;
-try{const x=JSON.parse(sessionStorage.getItem(ASK_KEEP)||'[]');if(Array.isArray(x))askMsgs=x}catch(e){}
-const askFace=n=>`<img class="anaya" src="anaya.webp" alt="" width="${n}" height="${n}">`;
+try{const x=JSON.parse(sessionStorage.getItem(ASK_KEEP)||'[]');if(Array.isArray(x)){askMsgs=x;for(const m of x)if(m.card&&m.card.state==='ready'){m.card.state='old';m.card.note='This card is from before the page was reloaded, so it cannot be approved. Ask me again.'}}}catch(e){}
+const askFace=n=>`<img class="tara" src="tara.webp" alt="" width="${n}" height="${n}">`;
 const askLead=l=>`[${l.name.replace(/[[\]*]/g,'')}](#lead-${l.id})`;
 /* people to talk to first: ready to buy, then said Yes, then a reply that needs a decision; newest reply first */
 function askHot(){const rank=l=>l.stage==='closed'||l.onboarded||l.consent==='out'?0:l.stage==='conversion'?3:l.lastReply&&l.lastReply.kind==='yes'?2:l.eng==='review'?1:0;
@@ -1340,14 +1498,16 @@ function askData(){
   totals:{leads:L.length,byStage:count(l=>RP_STAGES.find(x=>x[0]===rpStage(l))[1]),bySource:src,byService:count(l=>l.service||'No service'),byKindOfBusiness:count(l=>indLabel(l)||'Not known'),
    latestReply:count(l=>l.lastReply?l.lastReply.kind:'no reply'),needsReview:L.filter(l=>l.eng==='review'&&l.stage!=='closed').length,sampleLeads:L.filter(l=>l.demo).length,
    sent:{whatsapp:sent('whatsapp'),aiCalls:sent('ai_call'),emails:sent('email')},failedSteps:L.reduce((a,l)=>a+l.steps.filter(s=>s.status==='failed').length,0),stepsOnHold:L.reduce((a,l)=>a+l.steps.filter(s=>s.status==='held').length,0)},
-  lists:S.batches.map(b=>({name:b.name,kind:b.kind==='drip'?'automatic':b.kind,started:!!b.triggered,leads:L.filter(l=>l.batch===b.id).length})),
+  lists:S.batches.map(b=>({id:b.id,name:b.name,paused:b.pausedAt?true:undefined,kind:b.kind==='drip'?'automatic':b.kind,started:!!b.triggered,leads:L.filter(l=>l.batch===b.id).length})),
   timeline:Object.fromEntries(STAGES.map(st=>[SL[st],Object.fromEntries(Object.entries(S.tl[st]).map(([d,a])=>['Day '+d,a.map(c=>CHL[c])]))])),
   contentPlan:Object.values(S.cards).map(c=>`${CHL[c.ch]} · ${SL[c.stage]} Day ${c.day} · ${c.title}: ${STATUS[c.status]||c.status}${c.status==='approved'&&!cardReady(c)?' but a part is empty':''}`),
   messageLibrary:Object.keys(S.lib).map(k=>{const [i,c]=k.split('|'),z=libStat(i,c);return`${libName(i,c)}: ${z.approved} of ${z.total} approved`}),
+  carousels:{sending:S.carOn?'on':'off',realPhones:REAL.carousel?'connected':'not connected',sent:L.filter(l=>l.car&&l.car.status==='sent').length,sets:Object.entries(S.car).map(([k,z])=>`${libName(...k.split('|'))}: ${CAR_ST[z.status][0]}, ${z.cards.length} cards`)},
   videos:Object.keys(S.vids||{}).filter(k=>S.vids[k]).map(k=>vidName(k)),services:S.services.map(s=>s.n+(s.hidden?' (hidden)':'')),writingGuide:String(S.guide||'').slice(0,1500),
   leadsShown:list.length,leads:list.map(l=>{const s=nextStep(l),bad=l.steps.filter(x=>x.status==='failed'||x.status==='held').slice(-3);
    return{id:l.id,name:l.name,business:l.business||undefined,city:l.city||undefined,kind:indLabel(l)||undefined,source:SRCL[l.source]||l.source,service:l.service||undefined,stage:where(l),added:ago(l.createdAt),sample:l.demo||undefined,
     lastReply:l.lastReply?`${l.lastReply.kind}: ${String(l.lastReply.text).slice(0,160)} (${ago(l.lastReply.at)})`:undefined,stopped:whereStopped(l)||undefined,next:s?`${stepText(s)}, ${s.status==='held'?'on hold: '+s.note:when(s.dueAt)}`:'nothing scheduled',
+    carousel:l.car?`${l.car.status}: ${carText(l)||(carDue(l)?when(carDue(l)):'')}`:undefined,closedBecause:l.stage==='closed'?l.closedReason:undefined,batch:l.batch||undefined,
     problems:bad.length?bad.map(x=>`${stepName(x)} ${x.status==='held'?'on hold':'failed'}: ${x.note}`):undefined,noEmail:!l.email||undefined,optedOut:l.consent==='out'||undefined,openOnScreen:l.id===sel||undefined}}),
   justHappened:S.events.slice(-30).reverse().map(e=>`${ago(e.at)}: ${e.text}`)}}
 /* The four ready questions are answered from the page itself when the AI is not connected (sample mode), so they always work. */
@@ -1363,6 +1523,98 @@ function askReady(i){
  const m={};for(const l of S.leads){const k=l.source==='csv'?'Manual upload':SRCL[l.source]||l.source,o=m[k]=m[k]||[0,0];o[0]++;if(['engagement','qualification','win'].includes(rpStage(l)))o[1]++}
  const r=Object.entries(m).sort((a,b)=>b[1][1]-a[1][1]||b[1][1]/b[1][0]-a[1][1]/a[1][0]);
  return r.length?`${r[0][1][1]?`**${r[0][0]}** has brought the most interested leads so far.`:'No source has brought an interested lead yet.'}\n${r.slice(0,6).map(([k,v])=>`- ${k}: ${v[1]} interested of ${v[0]}`).join('\n')}\nSee the [Report](#report).`:'There are no leads yet.'}
+/* ---------- Tara's approval cards: she (or the page, in sample mode) only names an action, a lead and choices from fixed lists. askCard checks them against this page's own data
+   and writes every word of the card; askRun does it, only after a tap on Approve, with the same functions as the normal screens. ---------- */
+const OUTC={first_contact_sent:'First contact sent',no_reply:'No reply',interested:'Interested reply',proposal_sent:'Proposal sent',order_confirmed:'Order confirmed',declined:'Declined',opted_out:'Opted out'};
+const VIA={whatsapp:'WhatsApp',phone:'Phone call',rcs:'RCS',email:'Email',meeting:'Meeting'},BY='you, via Tara';
+/* the stage after a logged result, and what that means in words */
+function contactPlan(l,o){const next=l.stage==='awareness'?'conversation':'conversion';
+ return{first_contact_sent:[l.stage,'The next step stays on its day.'],no_reply:[l.stage,'The next step stays on its day.'],
+  interested:[next,l.stage==='conversation'?'A second positive answer: the lead moves to Qualification.':l.stage==='awareness'?'The lead is interested: the Awareness messages stop and the Engagement messages start.':'Marked interested. The stage stays the same.'],
+  proposal_sent:[l.stage==='conversion'?'conversion':'conversation',l.stage==='awareness'?'The lead moves to Engagement and gets its messages.':'The stage stays the same.'],
+  order_confirmed:['paid','The lead has paid: marked Onboarded, the support team takes over.'],declined:['closed','Closed with the reason: Declined.'],opted_out:['closed','Closed with the reason: Opted out. The number goes on the do-not-contact list.']}[o]}
+function logContact(l,o,ch,note,t){const [to]=contactPlan(l,o);
+ hist(l,`Contact logged by ${BY}: ${OUTC[o]}${ch?` (${VIA[ch]})`:''}${note?`. Note: “${note}”`:''}`,t);l.attention=false;
+ if(o==='order_confirmed')return payLead(l,t);
+ if(o==='opted_out'){l.consent='out';S.dnc.push(digits(l.phone));return closeLead(l,'Opted out',t)}
+ if(o==='declined')return closeLead(l,'Declined',t);
+ if(o==='interested'||o==='proposal_sent')l.eng='engaged';
+ if(to!==l.stage){ev('stage',`${l.name} moved to ${SL[to]}`,l,t,'reply');startStage(l,to,t)}}
+/* whether messages follow, in one honest line */
+function msgLine(l,to){
+ if(to==='closed'||to==='paid')return'No more messages go to this lead.';
+ if(l.consent!=='in')return'No message follows: they are not opted in.';
+ if(S.mode==='off')return'Sending is paused, so no message goes until someone resumes it.';
+ if(batchOff(l))return'Their batch is paused, so no message goes until someone resumes it.';
+ const how=l.demo?' This is a sample lead, so they are only shown here.':realList().length?' Real messages go to this person.':' Sending is only simulated right now.';
+ if(to!==l.stage)return`The ${SL[to]} messages start now.${how}`;
+ return nextStep(l)?`Their messages continue as planned.${how}`:'No message is scheduled for them.'}
+function askCard(a){a=a&&typeof a==='object'?a:{};const no=say=>({say}),mk=(title,who,sub,head,lines,msg,yes,x)=>({title,who,sub,head,lines,msg,yes,act:a,...x});
+ if(a.action==='add_lead'){const n=String(a.name||'').replace(/\s+/g,' ').trim().slice(0,80),b=String(a.business||'').replace(/\s+/g,' ').trim().slice(0,80);
+  return mk('Add a lead',n||'New lead',b,'Opens the Add lead window',[n||b?`${n&&b?'The name and business are':n?'The name is':'The business is'} filled in for you.`:'The window opens empty.','You type the phone number and the rest, then press Add lead yourself.'],'Nothing is saved until you press Add lead in that window.','Open Add lead')}
+ if(a.action==='pause_batch'){const b=S.batches.find(x=>x.id===a.batch_id),on=a.paused!==false;if(!b)return no('I could not find that batch. The batches are in [Campaign plan](#campaigns).');
+  if(!b.triggered)return no(`**${b.name}** has not been triggered yet, so there is nothing to pause. Trigger is in [Campaign plan](#campaigns).`);
+  if(!!b.pausedAt===on)return no(`**${b.name}** is already ${on?'paused':'running'}.`);
+  const n=S.leads.filter(l=>l.batch===b.id&&nextStep(l)).length,p=n===1?'1 lead':`${n} leads`;
+  return mk(on?'Pause a batch':'Resume a batch',b.name,'',on?'Running → Paused':'Paused → Running',on?[`${p} with messages waiting stop${n===1?'s':''} until you resume it.`,'Other batches go on.','Replies are still read.']:[`${p} go${n===1?'es':''} on where ${n===1?'it':'they'} stopped, one message at a time.`],on?'No message, call or email goes to this batch while it is paused.':S.mode==='off'?'All sending is paused too, so nothing goes until that is resumed.':realList().length?'Real messages go to the leads you added yourself.':'Sending is only simulated right now.',on?'Approve: pause':'Approve: resume')}
+ const l=S.leads.find(x=>x.id===a.lead_id);if(!l)return no('I could not find that lead on this page. Tell me the name again.');
+ const sub=[l.business,where(l)].filter(Boolean).join(' · '),me=askLead(l);
+ if(a.action==='decide_review'){const y=a.interested===true;if(l.eng!=='review'||l.stage==='closed')return no(`${me} is not waiting for review.`);const to=y&&l.stage==='awareness'?'conversation':l.stage;
+  return mk('Decide a lead waiting for review',l.name,sub,y?'Interested: Engaged':'Not interested yet: Unengaged',[...(l.lastReply?[`Their reply: “${String(l.lastReply.text).slice(0,120)}”`]:[]),to!==l.stage?`Stage: ${SL[l.stage]} → ${SL[to]}.`:'The stage stays the same.','The review mark is cleared.'],msgLine(l,to),y?'Approve: interested':'Approve: not interested yet')}
+ if(a.action==='move_back'){if(l.stage!=='conversation')return no(`${me} is not in Engagement, so there is nothing to move back.`);
+  return mk('Move back to Awareness',l.name,sub,'Engagement → Awareness',['The Engagement messages that are waiting are cancelled.','The Awareness messages start again from Day 1.'],msgLine(l,'awareness'),'Approve')}
+ if(a.action==='reopen'){if(l.stage!=='closed')return no(`${me} is not closed.`);
+  if(!/^No reply/.test(l.closedReason||''))return no(`${me} was closed because: ${l.closedReason}. I can reopen only leads that were closed for no reply. If you are sure, use the button in the lead's panel.`);
+  const to=reopenTo(l);return mk('Reopen a lead',l.name,sub,`Closed → ${SL[to]}`,[`The ${SL[to]} messages start again from Day 1.`],msgLine(l,to),'Approve')}
+ if(a.action==='log_contact'){const o=a.outcome,ch=VIA[a.channel]?a.channel:'',note=String(a.note||'').replace(/\s+/g,' ').trim().slice(0,300);if(!OUTC[o])return no(`What was the result for ${me}? For example: interested, no reply, proposal sent, order confirmed, declined.`);
+  if(l.onboarded)return no(`${me} has already paid and is Onboarded, so nothing more is logged here.`);
+  if(l.stage==='closed')return no(`${me} is closed (${l.closedReason}). Open the lead to reopen it first.`);
+  const [to,line]=contactPlan(l,o),nm=to==='paid'?'Win (paid)':to==='closed'?'Closed':SL[to];
+  return mk('Log a contact result',l.name,sub,`${OUTC[o]}${ch?` · ${VIA[ch]}`:''}`,[to===l.stage?`Stage stays ${SL[l.stage]}.`:`Stage: ${SL[l.stage]} → ${nm}.`,line,...(note?[`Note saved with it: “${note}”`]:[])],l.eng==='review'&&to===l.stage&&o!=='interested'&&o!=='proposal_sent'?'No message goes yet: their reply still waits for a decision.':msgLine(l,to),'Approve',{o,ch,note})}
+ return no('I cannot do that from here.')}
+function askRun(c){const a=c.act,t=now(),l=S.leads.find(x=>x.id===a.lead_id);live=true;
+ if(a.action==='add_lead'){openAdd();$('aName').value=String(a.name||'').trim().slice(0,80);$('aBiz').value=String(a.business||'').trim().slice(0,80);return'The Add lead window is open. Type the phone number and press Add lead there.'}
+ let done='Done.';
+ if(a.action==='pause_batch'){pauseBatch(S.batches.find(x=>x.id===a.batch_id),a.paused!==false,' by '+BY);done=a.paused!==false?'Done. The batch is paused.':'Done. The batch is running again.'}
+ if(a.action==='decide_review'){leadAct(l,a.interested===true?'interested':'notyet',t,BY);done='Saved. Your decision is in the lead\'s history.'}
+ if(a.action==='move_back'){leadAct(l,'back',t,BY);done='Done. The lead is back in Awareness.'}
+ if(a.action==='reopen'){leadAct(l,'reopen',t,BY);done=`Done. The lead is open again, in ${SL[l.stage]}.`}
+ if(a.action==='log_contact'){logContact(l,c.o,c.ch,c.note,t);done='Saved. The contact is in the lead\'s history.'}
+ commit();return done}
+const askSig=c=>JSON.stringify([c.who,c.head,c.lines,c.msg]);
+/* one tap: a card works once, for 10 minutes, and only while it still says what is true */
+function askTap(i,yes){const c=(askMsgs[i]||{}).card;if(!c||c.state!=='ready')return;
+ if(!yes){c.state='cancelled';c.note='Cancelled. Nothing was changed.'}
+ else if(now()-c.at>6e5){c.state='expired';c.note='This card is older than 10 minutes, and the lead may have changed. Ask me again.'}
+ else{const n=askCard(c.act);
+  if(n.say||askSig(n)!==c.sig){c.state='failed';c.note='Nothing was changed: something about this lead or batch changed since I showed the card. Ask me again.'}
+  else{c.state='done';const small=innerWidth<=700&&c.act.action==='add_lead';c.note=askRun(n);if(small)askOpen(false)}}
+ askKeep();if(!$('ask').hidden){askDraw();if(!$('dlgAdd').open)$('askT').focus({preventScroll:true})}}
+const cardHtml=(c,i)=>`<div class="ask-card" role="group" aria-label="Approval card: ${esc(c.title)}"><div class="ac-h"><b>${esc(c.title)}</b><span class="ac-who">${esc(c.who)}</span>${c.sub?`<small>${esc(c.sub)}</small>`:''}</div><p class="ac-head">${esc(c.head)}</p><ul>${c.lines.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="ac-msg">${esc(c.msg)}</p>${c.state==='ready'?`<div class="ac-btns"><button type="button" class="btn primary" data-ok="${i}">${esc(c.yes)}</button><button type="button" class="btn" data-no="${i}">Cancel</button></div>`:`<p class="ac-state ${c.state==='done'?'good':c.state==='failed'?'bad':''}" role="status">${esc(c.note)}</p>`}</div>`;
+/* what the AI is told about an earlier card */
+const cardNote=c=>`(I showed an approval card: ${c.title}, ${c.who}, ${c.head}. ${c.state==='done'?'The person approved it and it was done.':c.state==='cancelled'?'The person cancelled it, nothing changed.':c.state==='ready'?'It is waiting for their Approve, nothing has changed.':'It was not done.'})`;
+/* Without the AI (sample mode) the page reads simple requests itself, such as "mark Riya Sharma as interested, she wants a demo". Anything else is left to the AI. */
+function askDo(q){
+ const t=q.trim(),m=/^(?:please |pls |can you |could you |tara,? )*(mark|log|move|reopen|pause|resume|add|set|put|record)\b/i.exec(t);if(!m)return null;const x=t.toLowerCase(),w=m[1].toLowerCase();
+ if(w==='add'){const r=/^.*?\badd\b\s*(?:a |an |new |the )*(?:lead\b)?(?:\s+(?:for|named|called))?[\s:,]*(.*)$/i.exec(t)[1].replace(/\s+as a (new )?lead\b.*$/i,'').replace(/[?.!]+$/,''),p=r.split(/\s*,\s*|\s+(?:from|of)\s+/);if(!/lead/i.test(t))return null;return{act:{action:'add_lead',name:p[0]||'',business:p[1]||''}}}
+ if((w==='pause'||w==='resume')&&!S.leads.some(l=>x.includes(l.name.toLowerCase()))){const on=S.batches.filter(b=>b.triggered&&!!b.pausedAt===(w==='resume')),hit=on.filter(b=>x.includes(b.name.toLowerCase())||b.name.toLowerCase().split(/[^a-z0-9]+/).some(p=>p.length>3&&p!=='batch'&&p!=='leads'&&x.includes(p))),b=hit.length===1?hit[0]:on.length===1?on[0]:null;
+  return b?{act:{action:'pause_batch',batch_id:b.id,paused:w==='pause'}}:{text:on.length?`Which batch? For example:\n${on.map(y=>`- “${w} ${y.name}”`).join('\n')}`:`No batch is ${w==='pause'?'running':'paused'} right now. See [Campaign plan](#campaigns).`}}
+ const full=S.leads.filter(l=>x.includes(l.name.toLowerCase())),first=full.length?full:S.leads.filter(l=>new RegExp('\\b'+l.name.toLowerCase().split(' ')[0].replace(/[^a-z]/g,'')+'\\b').test(x)&&l.name.length>1);
+ if(!first.length)return{text:'Which lead? Write the name the way it stands in [Leads](#leads), for example “Mark Riya Sharma as interested”.'};
+ if(first.length>1)return{text:`Which one do you mean?\n${first.slice(0,5).map(l=>`- ${askLead(l)}${l.business?`, ${l.business}`:''}`).join('\n')}\nWrite the full name.`};
+ const l=first[0],id=l.id,cut=t.split(/[,:]\s*/),note=cut.length>1?cut.slice(1).join(', ').replace(/[.!]+$/,''):'',h=cut[0].toLowerCase(),ch=/\b(call|called|phone)\b/.test(x)?'phone':/\b(met|meeting|visit)/.test(x)?'meeting':/\bwhats ?app\b/.test(x)?'whatsapp':/\bemail\b/.test(x)?'email':'',rv=l.eng==='review'&&l.stage!=='closed',log=o=>({act:{action:'log_contact',lead_id:id,outcome:o,channel:ch,note}});
+ if(w==='reopen')return{act:{action:'reopen',lead_id:id}};
+ if(/\bback\b/.test(h)&&/awareness|move/.test(h))return{act:{action:'move_back',lead_id:id}};
+ if(/opt(ed)? ?out|\bstop\b/.test(h))return log('opted_out');
+ if(/not (yet )?interested|declined?|refused/.test(h))return rv?{act:{action:'decide_review',lead_id:id,interested:false}}:log('declined');
+ if(/\bpaid\b|payment|order/.test(h))return log('order_confirmed');
+ if(/proposal|quote/.test(h))return log('proposal_sent');
+ if(/no (reply|answer|response)|not? ?(reply|answer|reachable)|did ?n.?t/.test(h))return log('no_reply');
+ if(/interested|\byes\b/.test(h))return rv?{act:{action:'decide_review',lead_id:id,interested:true}}:log('interested');
+ if(/first contact|contacted/.test(h))return log('first_contact_sent');
+ return{text:`What should I log for ${askLead(l)}? For example: interested, no reply, proposal sent, order confirmed, declined.`}}
+/* the ready example under the questions: a sample lead that has said nothing yet */
+const askTry=()=>{const l=S.leads.find(l=>l.demo&&l.stage==='awareness'&&l.eng!=='review'&&l.consent==='in'&&nextStep(l));return l?`Mark ${l.name} as interested, wants a demo`:''};
 /* her answer: paragraphs, lists, bold, and links to pages and leads of this app only */
 function askHtml(t){
  const inl=x=>esc(x).replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(m,a,h)=>/^#(password|lead-[a-z0-9]+)$/.test(h)||VIEWS[h.slice(1)]&&h[0]==='#'?`<a href="${h}" data-ask="${h}">${a}</a>`:a).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
@@ -1370,8 +1622,8 @@ function askHtml(t){
   return n||b?`<p class="li"><span class="mk" aria-hidden="true">${n?n[1]+'.':'•'}</span><span>${inl(n?n[2]:b[1])}</span></p>`:`<p>${inl(l.replace(/^#{1,4}\s+/,''))}</p>`}).join('')}
 function askDraw(){
  $('askNew').hidden=!askMsgs.length||askBusy;$('askGo').hidden=askBusy;$('askHalt').hidden=!askBusy;
- $('askB').innerHTML=(askMsgs.length?'':`<div class="ask-hi">${askFace(88)}<p><b>Hi, I am Anaya.</b> Ask me about your leads, messages, calls, emails or how anything here works. English or Hinglish, both are fine.</p>${ASK_IDEAS.map((q,i)=>`<button type="button" class="ask-idea" data-idea="${i}">${q}</button>`).join('')}</div>`)
-  +askMsgs.map(m=>m.role==='user'?`<div class="ask-q">${esc(m.text)}</div>`:`<div class="ask-r">${askFace(28)}<div class="ask-a ${m.failed?'failed':''}">${askHtml(m.text)}</div></div>`).join('')
+ $('askB').innerHTML=(askMsgs.length?'':`<div class="ask-hi">${askFace(88)}<p><b>Hi, I am Tara.</b> Ask me about your leads, messages, calls, emails or how anything here works. I can also do a few things for you, like logging a contact result, but only after you tap Approve. English or Hinglish, both are fine.</p>${ASK_IDEAS.map((q,i)=>`<button type="button" class="ask-idea" data-idea="${i}">${q}</button>`).join('')}${askTry()?`<button type="button" class="ask-idea do" data-try>${esc(askTry())}</button>`:''}</div>`)
+  +askMsgs.map((m,i)=>m.role==='user'?`<div class="ask-q">${esc(m.text)}</div>`:`<div class="ask-r">${askFace(28)}<div class="ask-a ${m.failed?'failed':''}">${askHtml(m.text)}${m.card?cardHtml(m.card,i):''}</div></div>`).join('')
   +(askBusy?`<div class="ask-step">${askFace(28)}<i class="ask-dot"></i>Looking at your leads…</div>`:'');
  $('askB').scrollTop=askMsgs.length||askBusy?1e6:0}
 function askKeep(){try{sessionStorage.setItem(ASK_KEEP,JSON.stringify(askMsgs.slice(-30)))}catch(e){}}
@@ -1379,31 +1631,34 @@ function askOpen(on){$('ask').hidden=!on;$('askOpen').hidden=on;if(on){askDraw()
 async function ask(q){
  q=q.trim();if(!q||askBusy)return;
  askMsgs.push({role:'user',text:q});$('askT').value='';
- const say=(text,failed)=>{askMsgs.push({role:'assistant',text,failed});askBusy=false;askStop=null;askKeep();askDraw()};
+ const say=(text,failed,act)=>{const m={role:'assistant',text,failed};if(act){const c=askCard(act);if(c.say)m.text=c.say;else m.card={...c,sig:askSig(c),state:'ready',at:now()}}askMsgs.push(m);askBusy=false;askStop=null;askKeep();askDraw()};
  if(SERVER!=='ok'||!(REAL._info&&REAL._info.ai)){const i=ASK_IDEAS.indexOf(q);
   if(i>=0)return say(askReady(i));
-  return say(SERVER==='password'?'In sample mode I can answer the ready questions. To ask me anything else, [enter the password](#password).\nReady questions: '+ASK_IDEAS.map(x=>`“${x}”`).join(' '):'I can only answer the ready questions right now, because the AI is not connected: '+ASK_IDEAS.map(x=>`“${x}”`).join(' '),true)}
+  const d=askDo(q);if(d)return d.act?say('Here is the card. Nothing changes until you tap Approve.',false,d.act):say(d.text);
+  return say(SERVER==='password'?'In sample mode I can answer the ready questions and do simple things, such as “Mark (name) as interested”. To ask me anything else, [enter the password](#password).\nReady questions: '+ASK_IDEAS.map(x=>`“${x}”`).join(' '):'I can only answer the ready questions right now, because the AI is not connected: '+ASK_IDEAS.map(x=>`“${x}”`).join(' '),true)}
  askBusy=true;askKeep();askDraw();const ctl=askStop=new AbortController();
- try{const r=await fetch('/api/ask',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-demo-password':PW},body:JSON.stringify({data:askData(),messages:askMsgs.filter(m=>!m.failed).map(({role,text})=>({role,text}))})});
+ try{const r=await fetch('/api/ask',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-demo-password':PW},body:JSON.stringify({data:askData(),messages:askMsgs.filter(m=>!m.failed).map(m=>({role:m.role,text:m.card?`${m.text}\n${cardNote(m.card)}`:m.text}))})});
   const j=await r.json().catch(()=>({}));
   if(r.status===401){REAL={};SERVER='password';refreshBand();return say('The password is needed again: [enter the password](#password).',true)}
-  j.ok?say(j.text):say(j.error||'I could not answer right now. Try again.',true)
+  j.ok?say(j.text,false,j.action):say(j.error||'I could not answer right now. Try again.',true)
  }catch(e){say(ctl.signal.aborted?'Stopped.':'I could not be reached. Check your internet and try again.',true)}}
 $('askOpen').onclick=()=>askOpen(true);$('askX').onclick=()=>askOpen(false);
 $('ask').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();askOpen(false)}});
 $('askNew').onclick=()=>{askMsgs=[];askKeep();askDraw();$('askT').focus()};$('askHalt').onclick=()=>askStop&&askStop.abort();
 $('askF').onsubmit=e=>{e.preventDefault();ask($('askT').value)};
 $('askT').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask($('askT').value)}};
-$('askB').onclick=e=>{const i=e.target.closest('[data-idea]'),a=e.target.closest('[data-ask]');
- if(i)return ask(ASK_IDEAS[+i.dataset.idea]);if(!a)return;const h=a.dataset.ask;
+$('askB').onclick=e=>{const k=e.target.closest('[data-ok],[data-no]');if(k)return askTap(+(k.dataset.ok||k.dataset.no),!!k.dataset.ok);
+ const i=e.target.closest('[data-idea]'),y=e.target.closest('[data-try]'),a=e.target.closest('[data-ask]');
+ if(i)return ask(ASK_IDEAS[+i.dataset.idea]);if(y)return ask(y.textContent);if(!a)return;const h=a.dataset.ask;
  if(h==='#password'){e.preventDefault();$('pwIn').value='';$('pwErr').hidden=true;$('dlgPw').showModal();return}
  if(innerWidth<=700)askOpen(false);
  if(h.startsWith('#lead-')){e.preventDefault();const id=h.slice(6);if(S.leads.some(l=>l.id===id))openLead(id);else toast('That lead is no longer here','system')}};
 
 /* new version check: when a new deploy is live, the page reloads itself (saved data is kept in this browser) */
 let verSeen=null,verPending=false;
-async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','css/proto-ui.css','css/theme-indigo.css','css/anaya.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
-function busyNow(){const a=document.activeElement;return askBusy||S.leads.some(l=>l.steps.some(x=>x.status==='sending'))||!!document.querySelector('dialog[open]')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
+async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','css/proto-ui.css','css/theme-indigo.css','css/tara.css','css/mobile.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
+const sendingNow=l=>l.steps.some(x=>x.status==='sending')||!!(l.car&&l.car.status==='sending');
+function busyNow(){const a=document.activeElement;return askBusy||carDirty||S.leads.some(sendingNow)||!!document.querySelector('dialog[open]')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 async function verCheck(){const v=await verNow();if(v===null||!v.replace(/\|/g,''))return;if(verSeen===null){verSeen=v;return}
  if(v!==verSeen){if(!busyNow()){save();location.reload()}else if(!verPending){verPending=true;toast('A new version is ready. It loads when you close the open window.','system')}}}
 setInterval(()=>{verCheck().then(()=>{if(verPending&&!busyNow()){save();location.reload()}})},30000);verCheck();
@@ -1422,7 +1677,7 @@ $('tabUse').onclick=async()=>{const b=$('tabUse');b.disabled=true;b.textContent=
  try{await tabHold({signal:stop.signal})}catch(e){await tabHold({steal:true}).catch(()=>{})}
  clearTimeout(t);location.reload()};
 if(tabTalk)tabTalk.onmessage=async e=>{if(e.data!=='take'||!tabOn||tabLeaving)return;tabLeaving=true;
- for(let i=0;i<30&&S.leads.some(l=>l.steps.some(x=>x.status==='sending'));i++)await new Promise(r=>setTimeout(r,500));
+ for(let i=0;i<30&&S.leads.some(sendingNow);i++)await new Promise(r=>setTimeout(r,500));
  save();tabStop();tabFree();tabLeaving=false};
 (async()=>{
  if(!tabOn){let ok=false;try{ok=await tabHold({ifAvailable:true})}catch(e){}

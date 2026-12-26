@@ -2,7 +2,7 @@ const crypto = require("crypto");
 const L = require("./_lib");
 
 // Pictures for cards. GET /api/img?id=... serves a stored picture (public: WhatsApp and email clients must be able to open it, the id is a long random code).
-// POST makes a new one: Claude DRAWS a flat illustration as SVG (no words), the app turns it into a PNG and keeps it in the store (30 days).
+// POST {upload} keeps a picture the page sends (a carousel card, shrunk in the browser). Any other POST makes a new one: Claude DRAWS a flat illustration as SVG (no words), the app turns it into a PNG and keeps it in the store (30 days).
 const ID = /^[a-f0-9]{16,40}$/;
 const KEEP_SECONDS = 60 * 60 * 24 * 30;
 
@@ -69,19 +69,29 @@ module.exports = async (req, res) => {
     try {
       const [b64] = await L.redis([["GET", "proto:img:" + id]]);
       if (!b64) return res.status(404).end("Not found");
-      res.setHeader("content-type", "image/png");
+      const pic = Buffer.from(b64, "base64");
+      res.setHeader("content-type", pic[0] === 0xff && pic[1] === 0xd8 ? "image/jpeg" : "image/png");
       res.setHeader("cache-control", "public, max-age=86400");
-      return res.status(200).end(Buffer.from(b64, "base64"));
+      return res.status(200).end(pic);
     } catch { return res.status(502).end("Store not reachable"); }
   }
   res.setHeader("cache-control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ ok: false, error: "GET or POST only" });
   if (!L.env("DEMO_PASSWORD")) return res.status(403).json({ ok: false, error: "DEMO_PASSWORD is not set" });
   if (!L.authorised(req)) return res.status(401).json({ ok: false, error: "Password needed" });
-  const key = L.env("ANTHROPIC_API_KEY");
-  if (!key) return res.status(200).json({ ok: false, error: "The AI is not set up (ANTHROPIC_API_KEY is missing in Vercel)" });
   if (!L.redisUrl() || !L.redisToken()) return res.status(200).json({ ok: false, error: "Pictures need the Redis store (Vercel > Storage). It is not connected." });
   const b = req.body && typeof req.body === "object" ? req.body : {};
+  if (b.upload !== undefined) {
+    const b64 = String(b.upload || ""), pic = Buffer.from(b64, "base64");
+    if (!((pic[0] === 0xff && pic[1] === 0xd8) || (pic[0] === 0x89 && pic[1] === 0x50))) return res.status(400).json({ ok: false, error: "This is not a JPG or PNG picture" });
+    if (b64.length > 900000) return res.status(400).json({ ok: false, error: "The picture is too large" });
+    try {
+      const id = crypto.randomBytes(12).toString("hex"), [saved] = await L.redis([["SET", "proto:img:" + id, pic.toString("base64"), "EX", String(KEEP_SECONDS)]]);
+      return res.status(200).json(saved === "OK" ? { ok: true, id } : { ok: false, error: "The picture could not be put online" });
+    } catch { return res.status(200).json({ ok: false, error: "The picture could not be put online" }); }
+  }
+  const key = L.env("ANTHROPIC_API_KEY");
+  if (!key) return res.status(200).json({ ok: false, error: "The AI is not set up (ANTHROPIC_API_KEY is missing in Vercel)" });
   try {
     const png = toPng(checkSvg(await draw(key, b)));
     const id = crypto.randomBytes(12).toString("hex");

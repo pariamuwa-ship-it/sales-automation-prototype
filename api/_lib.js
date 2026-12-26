@@ -31,6 +31,9 @@ async function redis(commands) {
   return (await r.json()).map((x) => { if (x && x.error) throw new Error("The reply store refused: " + String(x.error).slice(0, 80)); return x.result; });
 }
 
+// The four values of the panel's "Session Messaging" address. The carousel goes there straight, not through a workflow (same as the main app).
+const PANEL_API = ["PANEL_API_URL", "PANEL_API_VERSION", "PANEL_PHONE_NUMBER_ID", "PANEL_ACCESS_TOKEN"];
+
 function status() {
   return {
     configured: true,
@@ -38,6 +41,7 @@ function status() {
     welcome: !!env("PANEL_WELCOME_WEBHOOK_URL"),
     ai_call: !!(env("BOLIFY_API_KEY") || env("Bolify_API_KEY")),
     email: !!(env("RESEND_API_KEY") && env("EMAIL_FROM_ADDRESS")),
+    carousel: PANEL_API.every((k) => env(k)),
     early_script: !!env("BOLIFY_EARLY_CALL_ASSISTANT_ID"),
     ai: !!env("ANTHROPIC_API_KEY"),
     replies: !!(redisUrl() && redisToken() && env("REPLY_SECRET")),
@@ -77,7 +81,7 @@ const webAppLink = (id) => `${env("WEB_APP_URL") || "https://customer-qualificat
 
 
 // One call to Claude. Thinking is switched off (it can use up the room meant for the answer); if the service
-// does not accept that setting, the same call is repeated without it. Returns {ok, status, message, text, stop}.
+// does not accept that setting, the same call is repeated without it. Returns {ok, status, message, text, tool, stop}.
 async function claude(key, body, timeoutMs) {
   const send = (b) => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
@@ -89,7 +93,8 @@ async function claude(key, body, timeoutMs) {
   let j = null; try { j = JSON.parse(raw); } catch { /* not JSON */ }
   if (!r.ok) return { ok: false, status: r.status, message: (j && j.error && j.error.message) || "", text: "", stop: "" };
   const text = ((j && j.content) || []).filter((c) => c.type === "text" || c.text).map((c) => c.text || "").join("");
-  return { ok: true, status: r.status, message: "", text, stop: (j && j.stop_reason) || "" };
+  const tool = ((j && j.content) || []).find((c) => c.type === "tool_use") || null;
+  return { ok: true, status: r.status, message: "", text, tool, stop: (j && j.stop_reason) || "" };
 }
 
-module.exports = { claude, clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, countryCode, fullPhone, allowedNumber, cleanVar, readPanelAnswer, originOf, imageUrl, videoUrl, webAppLink, fromAddress };
+module.exports = { PANEL_API, claude, clean, env, authorised, status, redis, redisUrl, redisToken, tenDigits, countryCode, fullPhone, allowedNumber, cleanVar, readPanelAnswer, originOf, imageUrl, videoUrl, webAppLink, fromAddress };
