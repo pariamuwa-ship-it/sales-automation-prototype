@@ -10,7 +10,7 @@ srv.stdout.on('data', (d) => String(d).split('\n').filter((x) => x.startsWith('O
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1360, height: 900 } }), errors = []; p.on('pageerror', (e) => errors.push(String(e))); p.setDefaultTimeout(8000);
   await p.clock.install();
   // this check moves the page's clock forward, the server's clock stays: give each reply the page's time of the tap
-  const tapped = {}; await p.route('**/api/replies', async (r) => { const a = await r.fetch(), j = await a.json(); for (const x of j.replies || []) x.at = tapped[x.id]; await r.fulfill({ response: a, json: j }); });
+  const tapped = {}; await p.route('**/api/replies', async (r) => { const a = await r.fetch(), j = await a.json(); for (const x of j.replies || []) x.at = tapped[x.id]; j.now = await p.evaluate(() => Date.now()); await r.fulfill({ response: a, json: j }); });
   await p.goto(U); await p.waitForTimeout(500); await p.fill('#pwIn', 'pw123'); await p.click('#fPw .btn.primary'); await p.waitForTimeout(400);
   await p.goto(U + '/#content'); await p.click('.nav-sub [data-ch="videos"]'); await p.click('[data-vadd="service"]'); await p.fill('#vaN', 'AIQR'); await p.click('#fVadd .primary');
   const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('[aria-label="Add a video for AIQR, Any business"]')]);

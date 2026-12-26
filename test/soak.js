@@ -9,7 +9,7 @@ srv.stdout.on('data', (d) => String(d).split('\n').filter((x) => x.startsWith('O
   await new Promise((r) => setTimeout(r, 800));
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1360, height: 900 } }); p.on('pageerror', (e) => errors.push(String(e))); p.setDefaultTimeout(8000); await p.clock.install();
   const tapped = {}; let bad = 0, off = false;
-  await p.route('**/api/replies', async (r) => { try { const a = await r.fetch(), j = await a.json(); for (const x of j.replies || []) x.at = tapped[x.id]; await r.fulfill({ response: a, json: j }); } catch { await r.abort().catch(() => {}); } });
+  await p.route('**/api/replies', async (r) => { try { const a = await r.fetch(), j = await a.json(); for (const x of j.replies || []) x.at = tapped[x.id]; j.now = await p.evaluate(() => Date.now()); await r.fulfill({ response: a, json: j }); } catch { await r.abort().catch(() => {}); } });
   await p.route('**/api/status', (r) => (off ? r.abort() : r.continue()));
   await p.route('**/api/send', (r) => { const d = r.request().postDataJSON(), x = rnd(); if (d.channel === 'ai_call' && x < 0.3) return r.fulfill({ json: { ok: false, busy: true, error: 'busy' } }); if (x < 0.06) { bad++; return r.fulfill({ json: { ok: false, error: 'refused' } }); } return r.continue(); });
   await p.goto(U); await p.waitForTimeout(500); await p.fill('#pwIn', 'pw123'); await p.click('#fPw .btn.primary'); await p.waitForTimeout(400);

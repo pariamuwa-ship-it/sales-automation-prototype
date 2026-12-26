@@ -11,6 +11,7 @@ A separate copy of the Amuwa sales flow for testing. It is **not** connected to 
 - **Data is stored in the browser** you use, not on the server. Reset demo data (left bar) starts over.
 - **Replies** come back only when the reply store and `REPLY_SECRET` are set up and the WhatsApp panel calls `/api/reply`. Without that, press the reply buttons in the lead's panel to move a lead on.
 - **Cost and limits are real.** The same WhatsApp template (booking_service) and the same Resend free plan (100 emails a day, shared with the main app). Bolify's phone line takes one call at a time, so a call can come a few minutes late.
+- **Never an Awareness message after a Yes.** Before every real message, call and email the page looks for a new reply. If it cannot look (no internet, the reply store does not answer), nothing goes: the message waits and it looks again every 15 seconds, and Campaign plan says so. A computer clock that runs ahead no longer makes a new Yes look old. Check: `test/yes-stops-awareness.js`.
 - **Never all at once.** Steps that had to wait (an unclear reply you decide about later, a card approved late, the computer slept with the page open) go on one by one with the normal gap. Check: `test/no-burst.js`.
 
 ## Setup (about 10 minutes)

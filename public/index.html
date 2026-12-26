@@ -560,14 +560,20 @@ async function showMail(l,again){
  const m=s.mail;b.innerHTML=`<p style="margin:0"><span class="hint">Subject</span><br><b>${esc(m.subject)}</b></p><img src="${mailPic(m)}" alt="The picture in this email" style="width:100%;aspect-ratio:3/2;object-fit:contain;border-radius:10px;background:var(--surface-2)">${m.note?`<p style="margin:0;white-space:pre-line">${esc(m.note)}</p>`:''}<p class="hint" style="margin:0">${m.by==='ai'?'Written by the AI for this lead.':m.by==='team'?'Your own words from Content plan.':`Standard words, because ${esc(m.why)}.`} A click on the picture or the button opens the web app. The email also has an Unsubscribe link.</p>`}
 $('mAgain').onclick=()=>{const l=S.leads.find(x=>x.id===sel);if(l)showMail(l,true)};
 let leaving=false;addEventListener('pagehide',()=>{leaving=true});addEventListener('pageshow',()=>{leaving=false});
+/* Looks for replies now. false = it could not look (the reply store did not answer), so a Yes, No or STOP may be waiting there. */
+const askReplies=()=>Promise.race([pollReplies(),new Promise(r=>setTimeout(()=>r(false),12000))]);
+const NOLOOK='Waiting: replies cannot be checked right now, trying again';
+/* owner, 26 Dec: never send on a guess. The message and the ones after it wait a little, then it looks again. */
+function lookAgain(l,s){s.status='waiting';s.note=NOLOOK;delete s.sentAt;shift(l,Math.max(15000,now()+15000-s.dueAt));commit()}
 async function realSend(l,s,c){
  l.real=true;
  const key=`${l.id}:${s.id}`,lead={id:l.id,name:l.name,phone:digits(l.phone),cc:ccOf(l),business:l.business,type:bizType(l),email:l.email};
  s.status='sending';s.note='Checking for a reply first…';s.sentAt=now();save();
  /* a Yes or STOP may have arrived since the last check (the page asks every 10 seconds, and after the page was closed it sends before it has asked): look once more, right before sending */
- await Promise.race([pollReplies(),new Promise(r=>setTimeout(r,5000))]);
+ const seen=await askReplies();
  if(!S.leads.includes(l)||l.stage!==s.stage||l.stage==='closed'||l.consent==='out'||l.onboarded){s.status='cancelled';s.note='Not sent: they replied first';s.doneAt=now();commit();return}
  if(l.eng==='review'){s.status='held';s.note='Waiting: their reply needs review';commit();return}
+ if(seen===false&&s.day!==0){lookAgain(l,s);return}
  s.note='Sending…';save();
  try{
   let r;
@@ -581,10 +587,11 @@ async function realSend(l,s,c){
    else r=await api('send',{channel:'whatsapp',lead,key,image:c.img||'',stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
   else if(s.ch==='ai_call')r=await api('send',{channel:'ai_call',lead,key,stage:s.stage,day:s.day});
   else{if(!l.email){s.status='skipped';s.note='No email address';s.doneAt=now();commit();return}
-   if(!s.mail||s.mail.sig!==mailSig(l,c)){s.writing=true;s.note='Writing the email…';commit();s.mail=await writeMail(l,s,c);
+   if(!s.mail||s.mail.sig!==mailSig(l,c)){s.writing=true;s.note='Writing the email…';commit();s.mail=await writeMail(l,s,c);const ok=await askReplies();
     /* writing takes some seconds: the lead may have answered, or someone pressed Pause or Stop, in the meantime */
     const still=S.leads.includes(l)&&l.stage===s.stage&&l.consent!=='out'&&!l.onboarded&&!s.stop;delete s.writing;
     if(!still){s.status='cancelled';s.note='Not sent: the lead moved on while it was being written';s.doneAt=now();commit();return}
+    if(ok===false){lookAgain(l,s);return}
     if(S.mode==='off'||batchOff(l)){s.status='waiting';s.note='';s.dueAt=now();commit();return}
     s.note='Sending…';save()}
    r=await api('send',{channel:'email',lead,key:key+(s.turn?':'+s.turn:''),mail:s.mail.id});
@@ -660,7 +667,7 @@ async function carOnline(z){const out=[];S.carUp=S.carUp||{};for(const x of z.ca
   out.push({pic,title:x.title,button:x.button,link:x.link})}return out}
 async function carReal(l,z){const c=l.car,lead={id:l.id,name:l.name,phone:digits(l.phone),cc:ccOf(l)};
  c.status='sending';c.note='Sending…';save();
- await Promise.race([pollReplies(),new Promise(r=>setTimeout(r,5000))]); /* a STOP may have come in the meantime */
+ await askReplies(); /* a STOP may have come in the meantime */
  c.status='waiting';c.note='';if(!S.leads.includes(l)||!carDue(l)||S.mode==='off'||batchOff(l)){commit();return}
  c.status='sending';c.note='Sending…';save();
  try{const r=await api('send',{channel:'carousel',lead,intro:carHello(z.intro,l.name),cards:await carOnline(z)}),t=now();
@@ -1159,6 +1166,7 @@ function attention(){
  const review=S.leads.filter(l=>l.eng==='review'&&l.stage!=='closed');
  const att=[];
  if(S.mode==='off')att.push(['bad','Sending is paused: nothing goes out until you resume.']);
+ if(REAL.noLook&&now()-REAL.noLook>30000)att.push(['bad','Replies cannot be read right now, so messages to real leads wait until they can. Check the internet connection, then the Redis store in Vercel.']);
  const byCard={};held.filter(([l,s])=>s.note.startsWith('Card')).forEach(([l,s])=>{const k=`${SL[s.stage]} Day ${s.day} ${CHL[s.ch]}`;byCard[k]=(byCard[k]||0)+1});
  for(const [k,n] of Object.entries(byCard))att.push(['bad',`${k}: card not approved, ${n} lead${n>1?'s':''} waiting. Fix it in Content plan.`]);
  if(review.length)att.push(['info',`${review.length} repl${review.length>1?'ies':'y'} in Needs review: nothing is sent to ${review.length>1?'them':'this lead'} until a person decides.`]);
@@ -1459,8 +1467,11 @@ window.addEventListener('beforeunload',save);
 async function pollReplies(){
  if(!tabOn||tabLeaving)return;
  if(SERVER!=='ok'||!REAL._info||!REAL._info.replies)return;
- let j;try{j=await api('replies')}catch(e){return}
- if(!j||!j.ok)return;
+ let j;try{j=await api('replies')}catch(e){j=null}
+ if(!j||!j.ok){REAL.noLook=REAL.noLook||now();return false}
+ delete REAL.noLook;
+ /* the replies carry the server's time: put them on this computer's clock, else a clock that runs ahead makes a new Yes look older than the lead */
+ const skew=j.now?Date.now()-j.now:0;if(Math.abs(skew)>5000)for(const r of j.replies)r.at+=skew;
  S.seenReplies=S.seenReplies||[];let n=0;
  for(const r of j.replies){if(S.seenReplies.includes(r.id))continue;S.seenReplies.push(r.id);
   const l=S.leads.find(x=>!x.demo&&digits(x.phone)===r.phone);
@@ -1472,7 +1483,7 @@ async function pollReplies(){
   live=true;applyReply(l,r.kind,r.text,now(),r.at);n++}
  const last=j.replies[j.replies.length-1];REAL.lastReply=last||null;if(cur==='campaigns'&&!$('dlgCard').open)viewCampaigns();
  if(S.seenReplies.length>300)S.seenReplies=S.seenReplies.slice(-300);
- if(n)commit();else save()}
+ if(n)commit();else save();return true}
 setInterval(pollReplies,10000);setTimeout(pollReplies,3000);
 
 /* ---------- Tara, the assistant: her face waits in the corner, a click opens the chat at the side. She reads this page's data, and changes something only through a card a person approves. ---------- */

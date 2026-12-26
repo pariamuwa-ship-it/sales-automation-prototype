@@ -9,7 +9,7 @@ const srv = cp.spawn('node', [path.join(__dirname, 'mock-server.js')], { env: { 
   await new Promise((r) => setTimeout(r, 800));
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1360, height: 900 } }), errors = []; p.on('pageerror', (e) => errors.push(String(e))); p.setDefaultTimeout(8000);
   await p.clock.install(); const tapped = {}, fails = [];
-  await p.route('**/api/replies', async (r) => { const a = await r.fetch(), j = await a.json(); for (const x of j.replies || []) x.at = tapped[x.id]; await r.fulfill({ response: a, json: j }); });
+  await p.route('**/api/replies', async (r) => { const a = await r.fetch(), j = await a.json(); for (const x of j.replies || []) x.at = tapped[x.id]; j.now = await p.evaluate(() => Date.now()); await r.fulfill({ response: a, json: j }); });
   await p.goto(U); await p.waitForTimeout(500); await p.fill('#pwIn', 'pw123'); await p.click('#fPw .btn.primary'); await p.waitForTimeout(400);
   const run = async (s) => { for (let i = 0; i < s; i += 5) { await p.clock.runFor(5000); await p.waitForTimeout(40); } };
   const shut = () => p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
