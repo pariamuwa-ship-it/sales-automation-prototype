@@ -24,9 +24,9 @@ const until = async (f, what) => { for (let i = 0; i < 150; i++) { if (await f()
   let cards = (await saved()).cards; assert.deepEqual([4, 8, 11, 18].map((d) => cards['email_awareness_' + d].own), [false, true, false, false]); assert.ok(!JSON.stringify(cards).includes('One clickable picture')); assert.equal(cards.email_awareness_11.title, 'Thank you and first step');
   // Card window
   await p.click('#ctabs [data-c="email"]'); await p.waitForSelector('text=The AI writes it for each lead'); await p.click('[data-k="email_awareness_4"]');
-  await p.waitForSelector('[data-sample]'); await until(() => p.$eval('[data-sample]', (i) => i.naturalWidth === 1200), 'example picture'); assert.equal(await p.isVisible('#kAiBox'), false); assert.equal(await p.isVisible('#kPic'), false); assert.equal(await p.isVisible('#kS'), false);
+  await p.waitForSelector('[data-sample]'); await until(() => p.$eval('[data-sample]', (i) => i.naturalWidth === 1200), 'example picture'); assert.equal(await p.isVisible('#kAiOpen'), false); assert.equal(await p.isVisible('#kPic'), false); assert.equal(await p.isVisible('#kS'), false);
   await p.screenshot({ path: path.join(dir, 'card.png') });
-  await p.selectOption('#kMode', 'own'); assert.ok(await p.isVisible('#kS') && await p.isVisible('#kAiBox') && await p.isVisible('#kPic')); await p.selectOption('#kMode', 'lead'); assert.ok(await p.isDisabled('#kOk'), 'nothing changed'); await p.click('#kX'); await p.waitForSelector('#dlgCard[open]', { state: 'hidden' });
+  await p.selectOption('#kMode', 'own'); assert.ok(await p.isVisible('#kS') && await p.isVisible('#kAiOpen') && await p.isVisible('#kPic')); await p.selectOption('#kMode', 'lead'); assert.ok(await p.isDisabled('#kOk'), 'nothing changed'); await p.click('#kX'); await p.waitForSelector('#dlgCard[open]', { state: 'hidden' });
   assert.equal((await saved()).cards.email_awareness_4.own, false);
   // Add a lead, read the email, then let it go
   await p.goto(U + '/?again=1#leads'); await p.evaluate(() => openAdd());

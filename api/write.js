@@ -17,6 +17,18 @@ const STAGE_BRIEF = {
 };
 const LANG = { hinglish: "Hinglish (Hindi written in English letters)", english: "simple English", hindi: "Hindi in Devanagari", marathi: "Marathi in Devanagari" };
 
+// "Rewrite with AI": the wishes a person can tap. Only these keys are accepted.
+const WISHES = {
+  shorter: "make it clearly shorter than it is now", funnier: "make it light and funny, in a way a shop owner relates to", simpler: "use very simple everyday words",
+  curious: "make them more curious to reply, without giving everything away", question: "start with a short question", fresh: "drop the current idea and use a completely different one",
+};
+const wishesOf = (b) => (Array.isArray(b.wishes) ? b.wishes : []).filter((w) => typeof w === "string" && Object.hasOwn(WISHES, w)).map((w) => WISHES[w]);
+/** The words on screen now, as one text ("" when the message is empty). */
+function currentText(b, ch) {
+  const c = b.current && typeof b.current === "object" ? b.current : {};
+  return ch === "email" ? [cut(c.subject, 150) && `Subject: ${cut(c.subject, 150)}`, cut(c.body, 1200)].filter(Boolean).join("\n") : (Array.isArray(c.parts) ? c.parts : []).slice(0, 3).map((p) => cut(p, 260)).filter(Boolean).join("\n");
+}
+
 // Message library cards are written for ONE kind of business and kind of seller. Without them the writer must not guess the reader's trade.
 function audience(b) {
   const ind = I.industryName(b.industry), cat = I.category(b.category);
@@ -37,6 +49,7 @@ function build(b) {
   ];
   if (b.style && b.style !== "usual") rules.push(`Style: ${String(b.style).slice(0, 40)}.`);
   if (b.extra) rules.push(`Extra instructions from the team: ${String(b.extra).slice(0, 500)}`);
+  if (b.service) rules.push(`The message is about this Amuwa service: ${cut(b.service, 60)}. The Purpose above still decides how much of it may be revealed.`);
   rules.push(
     "HOUSE RULES (always):",
     "1. The WhatsApp template already starts with \"Hello {name},\" and the email already greets the person, so NEVER start by greeting or naming them again (no Namaste/Hello/Hi + name). You may use {business} at most once.",
@@ -50,11 +63,17 @@ function build(b) {
   if (guide) rules.push("The team's WRITING GUIDE (follow it; it beats the house style where they differ, but never the rules above about names, guessing the business, prices or promises):\n" + guide);
   const ex = (Array.isArray(b.examples) ? b.examples : []).slice(0, 3).map((e) => ch === "email" ? `Subject: ${cut(e.subject, 80)} | Note: ${cut(e.body, 200)}` : (Array.isArray(e.parts) ? e.parts.map((p) => cut(p, 260)).join(" / ") : "")).filter(Boolean);
   if (ex.length) rules.push("APPROVED EXAMPLES from the same team (match their voice and length; do NOT copy their sentences):\n" + ex.map((x, i) => `${i + 1}. ${x}`).join("\n"));
+  const others = (Array.isArray(b.others) ? b.others : []).slice(0, 14).map((x) => cut(x, 160)).filter(Boolean);
+  if (others.length) rules.push("THE OTHER MESSAGES OF THIS SET (do not repeat their idea or opening):\n" + others.map((x) => `- ${x}`).join("\n"));
+  const now = currentText(b, ch), wishes = wishesOf(b);
+  if (now) rules.push(`REWRITE this message. As it is now:\n"""\n${now}\n"""`, b.service ? "" : "Stay on the same product it talks about now; if it names none, name none.");
+  if (wishes.length) rules.push(`What the team asked for this time (this matters most, unless it breaks a rule above): ${wishes.join("; ")}.`);
+  if (now) rules.push(wishes.length || b.extra ? "Change what was asked, and keep what already works." : "The team gave no wish: keep the purpose and make it clearly better, with a fresh opening. Do not just swap words.");
   const short = b.length !== "full";
   if (ch === "whatsapp") rules.push(short ? "Write exactly 3 parts. Keep it SHORT: each part is one sentence of at most 90 characters, with no line breaks, easy to read at a glance. Part 3 ends with a short call to action (for example: Yes dabaiye). At most 1 emoji per part." : "Write exactly 3 parts. Each part is one short paragraph of at most 230 characters, with no line breaks. Part 3 may end with a call to action (for example: Yes dabaiye). Emojis are fine, at most 2 per part.", 'Answer with JSON only, no other text: {"parts":["...","...","..."]}');
   else if (ch === "rcs") rules.push(`Write ONE short message of at most ${short ? 160 : 240} characters, with no line breaks. It ends with a short call to action.`, 'Answer with JSON only, no other text: {"text":"..."}');
   else rules.push(short ? "Write a subject line (at most 60 characters) and ONE short sentence (at most 120 characters) for the note under a picture. The picture and the button come from the template, so do not describe them." : "Write a subject line (at most 70 characters) and 2 to 3 short sentences for the note under a picture. The picture and the button come from the template, so do not describe them.", 'Answer with JSON only, no other text: {"subject":"...","body":"..."}');
-  return rules.join("\n");
+  return rules.filter(Boolean).join("\n");
 }
 
 const cut = (s, n) => { s = String(s || "").replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").trim(); if (s.length <= n) return s; const t = s.slice(0, n); const i = Math.max(t.lastIndexOf(". "), t.lastIndexOf("? "), t.lastIndexOf("! "), t.lastIndexOf(" ")); return (i > n * 0.5 ? t.slice(0, i) : t).trim(); };

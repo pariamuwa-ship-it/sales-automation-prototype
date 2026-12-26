@@ -22,13 +22,20 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   };
   const all = [
     ['AI words are never live before a person saves them', async ({ p, card, open, shut, T }) => {
-      const was = await card(T); await open(T); await p.click('#kAi'); await p.waitForFunction(() => kP0.value.startsWith('AI ')); assert.deepEqual(await card(T), was, 'the stored message is untouched'); assert.match(await p.innerText('#kPill'), /not saved/i);
+      const was = await card(T); await open(T); await p.click('#kAiOpen'); await p.click('#kAi'); await p.waitForFunction(() => kP0.value.startsWith('AI ')); assert.deepEqual(await card(T), was, 'the stored message is untouched'); assert.match(await p.innerText('#kPill'), /not saved/i);
       await p.click('#kUndo'); assert.equal(await p.inputValue('#kP0'), was.parts[0]); assert.ok(await p.isDisabled('#kOk'), 'nothing left to save');
       await p.fill('#kP0', 'My words'); await p.keyboard.press('Escape'); await p.waitForSelector('#dlgConfirm[open]'); await p.click('#cfNo'); assert.equal(await p.inputValue('#kP0'), 'My words');
       await p.click('#kNextC'); await p.waitForSelector('#dlgConfirm[open]'); await p.click('#cfYes'); assert.equal(await p.innerText('#kTitle'), 'Hint'); assert.deepEqual(await card(T), was); await p.click('#kX'); await shut();
     }],
+    ['rewrite one message: wishes, the words on screen, try again, the old words back', async ({ p, ai, card, open, shut, T }) => {
+      const was = await card(T); await open(T); assert.match(await p.innerText('#kAiOpen'), /Rewrite with AI/); await p.fill('#kP0', 'On screen'); await p.click('#kAiOpen'); assert.match(await p.innerText('#kAiMsg'), /approved/);
+      await p.click('[data-wish="shorter"]'); await p.click('[data-wish="fresh"]'); await p.click('[data-wish="fresh"]'); await p.fill('#kExtra', 'price seekers'); await p.selectOption('#kAbout', { index: 1 }); const svc = await p.inputValue('#kAbout'); await p.press('#kExtra', 'Enter'); await p.waitForFunction(() => kP0.value === 'AI 1 one');
+      const a = ai.asked[0]; assert.deepEqual([a.wishes, a.extra, a.service, a.current.parts[0]], [['shorter'], 'price seekers', svc, 'On screen']); assert.ok(svc && a.others.length > 3 && !a.others.some((x) => x.startsWith(was.parts[0])));
+      assert.match(await p.innerText('#kPrev'), /AI 1 one/); assert.equal(await p.innerText('#kAi'), 'Try again'); await p.click('#kAi'); await p.waitForFunction(() => kP0.value === 'AI 2 one'); await p.click('#kUndo'); assert.equal(await p.inputValue('#kP0'), 'On screen', 'back to the first words, not the AI ones'); assert.equal(await p.innerText('#kAi'), 'Rewrite'); assert.deepEqual(await card(T), was);
+      await p.click('#kAi'); await p.waitForFunction(() => kP0.value === 'AI 3 one'); await p.click('#kDraft'); await shut(); assert.equal((await card(T)).parts[0], 'AI 3 one'); await open(T); assert.ok(await p.isHidden('#kAiBox')); await p.click('#kAiOpen'); assert.equal(await p.locator('[data-wish][aria-pressed="true"]').count(), 0); assert.ok(await p.isHidden('#kUndo'));
+    }],
     ['an answer for a closed or other message is thrown away', async ({ p, ai, card, open, shut, T, H }) => {
-      ai.hold = true; const h = await card(H); await open(T); await p.click('#kAi'); await p.click('#kX'); await shut(); await open(H); assert.ok(await p.isDisabled('#kAi')); await ai.go(); assert.equal(await p.inputValue('#kP0'), h.parts[0]); assert.ok(await p.isEnabled('#kAi'));
+      ai.hold = true; const h = await card(H); await open(T); await p.click('#kAiOpen'); await p.click('#kAi'); await p.click('#kX'); await shut(); await open(H); assert.ok(await p.isHidden('#kAiBox'), 'closed on the next message'); await p.click('#kAiOpen'); assert.ok(await p.isDisabled('#kAi')); await ai.go(); assert.equal(await p.inputValue('#kP0'), h.parts[0]); assert.ok(await p.isEnabled('#kAi'));
       await p.click('#kAi'); await p.click('#kX'); await shut(); await ai.go(); assert.equal(await p.$('#dlgCard[open]'), null, 'it does not open again'); assert.deepEqual(await card(H), h);
     }],
     ['save, filter, approve only what is shown', async ({ p, card, open, shut, T, H, L }) => {
@@ -50,7 +57,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     }],
     ['RCS: one box, one message, days that are free', async ({ p, ai, card, shut }) => {
       await p.click('#ctabs [data-c="rcs"]'); assert.match(await p.innerText('.ct-none'), /not sent by the app yet/); await p.click('#addFirst'); await p.selectOption('#nDay', '5'); await p.click('#fNew .primary'); await p.waitForSelector('#dlgCard[open]'); assert.equal(await p.locator('#kBody textarea').count(), 1);
-      await p.click('#kAi'); await p.waitForFunction(() => kP0.value === 'AI 1'); assert.equal(ai.asked[0].channel, 'rcs'); await p.click('#kOk'); await shut(); assert.deepEqual((await card('rcs_awareness_5')).parts, ['AI 1']);
+      assert.match(await p.innerText('#kAiOpen'), /Write it with AI/); await p.click('#kAiOpen'); assert.equal(await p.locator('[data-wish="fresh"]').count(), 0); await p.click('#kAi'); await p.waitForFunction(() => kP0.value === 'AI 1'); assert.equal(ai.asked[0].current, undefined); assert.equal(ai.asked[0].channel, 'rcs'); await p.click('#kOk'); await shut(); assert.deepEqual((await card('rcs_awareness_5')).parts, ['AI 1']);
       await p.click('#addCard'); assert.ok(await p.$eval('#nDay option[value="5"]', (o) => o.disabled)); await p.click('#dlgNew [data-close]'); await p.click('.ct-card'); await p.click('#kDel'); await p.click('#cfYes'); await shut(); await p.waitForSelector('.ct-none');
     }],
     ['an own picture: used after saving, put online when it is sent', async ({ p, card, open, shut, T }) => {
@@ -75,7 +82,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     }],
     ['phone', async ({ p, open, shut, T }) => {
       const fits = async (n) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#dlgCard[open] .dlg-b > *, #dlgCard[open] .ce-form > *')].every((e) => { const r = e.getBoundingClientRect(); return !r.width || (r.left >= 8 && r.right <= innerWidth - 8); })), n);
-      await fits('cards'); await open(T); await p.waitForTimeout(700); await fits('window'); await p.click('#kX'); await shut(); await p.click('[data-v="customer"]'); await fits('customer'); assert.ok(await p.$eval('.ct-seg', (e) => e.offsetHeight < 60));
+      await fits('cards'); await open(T); await p.waitForTimeout(700); await fits('window'); await p.click('#kAiOpen'); await fits('rewrite'); await p.click('#kX'); await shut(); await p.click('[data-v="customer"]'); await fits('customer'); assert.ok(await p.$eval('.ct-seg', (e) => e.offsetHeight < 60));
     }, 390],
   ];
   for (let i = 0; i < all.length; i += 4) await Promise.all(all.slice(i, i + 4).map((x) => part(...x)));

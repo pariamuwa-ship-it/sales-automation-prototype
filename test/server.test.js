@@ -80,6 +80,10 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   assert.equal(r.body.ok, true); assert.equal(r.body.parts.length, 3); assert.ok(r.body.parts.every((p) => p.length <= 250), "parts cut to 250");
   c = calls.pop(); assert.equal(c.headers["x-api-key"], "ak"); assert.ok(c.body.system.includes("Hinglish") && c.body.system.includes("festival") && c.body.system.includes("Hint"));
   assert.ok(!/Asha|9876|asha@/.test(JSON.stringify(c.body)), "no lead details sent to the AI");
+  // Rewrite with AI: the words on screen, the wishes from our list only, the service and the set's other messages
+  r = await run(write, { body: { channel: "whatsapp", stage: "conversation", day: 3, current: { parts: ["Purani line.", "Do.", "Teen."] }, wishes: ["shorter", "evil", "constructor"], others: ["Another message of the set"] } }); assert.equal(r.body.ok, true);
+  c = calls.pop().body.system; assert.ok(c.includes("REWRITE this message") && c.includes("Purani line.") && c.includes("clearly shorter") && c.includes("Stay on the same product") && c.includes("Another message of the set") && !/evil|native code/.test(c));
+  r = await run(write, { body: { channel: "whatsapp", stage: "conversation", day: 3, wishes: ["question"], service: "AI Website" } }); c = calls.pop().body.system; assert.ok(!c.includes("REWRITE") && c.includes("short question") && c.includes("Amuwa service: AI Website"));
   // Message library cards: the AI is told the kind of business and seller (from our own list only), never anything a person typed
   reply = () => ({ status: 200, body: { content: [{ type: "text", text: '{"parts":["Ek baat.","Ek hint.","Yes dabaiye."]}' }] } });
   r = await run(write, { body: { channel: "whatsapp", stage: "awareness", day: 3, industry: "clothing", category: "retailer" } }); assert.equal(r.body.ok, true);

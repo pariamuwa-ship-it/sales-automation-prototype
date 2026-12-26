@@ -150,17 +150,20 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
   <span class="ce-nav"><button type="button" class="btn sm" id="kPrevC" aria-label="Previous message">←</button><button type="button" class="btn sm" id="kNextC" aria-label="Next message">→</button></span>
   <button type="button" class="x" id="kX" aria-label="Close"></button></div>
  <div class="dlg-b ce-b"><div class="ce-form">
-  <div id="kBody" class="ce-words"></div>
-  <section class="ce-box" id="kAiBox"><h3>Write it with AI</h3>
-   <div class="ce-3">
+  <button type="button" class="btn sm" id="kAiOpen" aria-expanded="false" aria-controls="kAiBox"><span class="icn" data-ic="bolt"></span> <span id="kAiOpenT">Rewrite with AI</span></button>
+  <section class="ce-box" id="kAiBox" aria-labelledby="kAiH" hidden><div class="ce-aih"><h3 id="kAiH">What should change?</h3><button type="button" class="x" id="kAiX" aria-label="Close"></button></div>
+   <div class="ce-wish" id="kWish" role="group" aria-label="What should change"></div>
+   <div class="field"><label for="kExtra">Or say it in your own words (optional)</label><input class="input" id="kExtra" maxlength="300" placeholder="e.g. talk about customers who ask the price and never come back"></div>
+   <div class="ce-3 ce-2">
     <div class="field"><label for="kLang">Language</label><select class="input" id="kLang"><option value="hinglish">Hinglish</option><option value="english">English</option><option value="hindi">Hindi</option><option value="marathi">Marathi</option></select></div>
+    <div class="field"><label for="kAbout">About</label><select class="input" id="kAbout"></select></div></div>
+   <details class="how"><summary>Length and style</summary><div class="ce-3 ce-2">
     <div class="field"><label for="kLen">Length</label><select class="input" id="kLen"><option value="short">Short</option><option value="full">Longer</option></select></div>
     <div class="field"><label for="kStyle">Style</label><select class="input" id="kStyle"><option value="usual">Usual</option><option value="funny">Funny</option><option value="warm">Warm</option><option value="professional">Professional</option><option value="direct">Direct</option></select></div></div>
-   <div class="field"><label for="kExtra">Anything it should mention? (optional)</label><input class="input" id="kExtra" maxlength="300" placeholder="For example: mention festival season"></div>
+    <p class="hint">It follows your <a href="#guide" id="kGuideLink">Writing guide</a> and learns from the messages you approved.</p></details>
    <label class="ce-check" id="kAlsoBox"><input type="checkbox" id="kAlsoPic"> Also draw a matching picture (about a minute)</label>
-   <div class="ce-act"><button type="button" class="btn" id="kAi">Write with AI</button><button type="button" class="linkbtn" id="kUndo" hidden>Put my words back</button></div>
-   <p class="hint" id="kAiMsg" role="status" hidden></p>
-   <p class="hint">It follows your <a href="#guide" id="kGuideLink">Writing guide</a> and learns from the messages you approved. Nothing is saved until you press a button below.</p></section>
+   <div class="ce-act"><button type="button" class="btn primary" id="kAi">Rewrite</button><button type="button" class="btn" id="kUndo" hidden>Put the old words back</button><span class="hint" id="kAiMsg" role="status"></span></div></section>
+  <div id="kBody" class="ce-words"></div>
   <section class="ce-box" id="kPic"></section>
   <div class="field ce-name"><label for="kT">Name of this message (only your team sees it)</label><input class="input" id="kT" maxlength="80"></div></div>
  <aside class="ce-prev" id="kPrev" aria-label="How the customer sees it"></aside></div>
@@ -1064,7 +1067,7 @@ function openCard(k){const c=cardAt(k);if(!c)return;ck=k;
  const list=sibs(k),i=list.indexOf(k);$('kTitle').textContent=c.title;
  $('kSub').textContent=`${cQ?`${cQ.n-cQ.keys.length+1} of ${cQ.n} to read · `:''}${c.lib?libName(...c.lib.split('|')):CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;
  $('kPrevC').disabled=i<1;$('kNextC').disabled=i<0||i>=list.length-1;$('kPrevC').onclick=()=>ceLeave(()=>{cQ=null;openCard(list[i-1])});$('kNextC').onclick=()=>ceLeave(()=>{cQ=null;openCard(list[i+1])});
- $('kDel').hidden=!!c.lib;$('kT').value=c.title;$('kExtra').value='';$('kAiMsg').hidden=true;$('kUndo').hidden=true;$('kAi').disabled=$('kAi').dataset.busy==='1';$('kAlsoBox').hidden=c.ch==='rcs';
+ $('kDel').hidden=!!c.lib;$('kT').value=c.title;$('kExtra').value='';aiOpen(false);wishes.clear();$('kAbout').value='';$('kUndo').hidden=true;$('kAi').disabled=$('kAi').dataset.busy==='1';$('kAlsoBox').hidden=c.ch==='rcs';
  ceForm();if(!$('dlgCard').open)$('dlgCard').showModal();$('dlgCard').querySelector('.dlg-b').scrollTop=0}
 /* the boxes for the words */
 function ceForm(){const mail=ce.ch==='email',chips='<span class="ce-chips"><button type="button" data-ins="{name}">+ their name</button><button type="button" data-ins="{business}">+ their business</button></span>';
@@ -1075,7 +1078,19 @@ function ceForm(){const mail=ce.ch==='email',chips='<span class="ce-chips"><butt
  $('kBody').querySelectorAll('textarea,input').forEach(b=>{b.onfocus=()=>{last=b};b.oninput=()=>{if(b.id==='kS')ce.subject=b.value;else if(b.id==='kB')ce.body=b.value;else ce.parts[+b.id.slice(2)]=b.value;ceLive()}});
  $('kBody').querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>{const t=last,x=b.dataset.ins,a=t.selectionStart??t.value.length;if(t.value.length+x.length>t.maxLength){toast('No room left in this box','close');return}t.setRangeText(x,a,t.selectionEnd??a,'end');t.oninput();t.focus()});
  if($('kMode'))$('kMode').onchange=e=>{ce.own=e.target.value==='own';ceForm();$('kMode').focus()};
- const on=perLead(ce);$('kAiBox').hidden=on;$('kAi').textContent=cardWords(ce)?'Write it again with AI':'Write with AI';renderPic();ceLive()}
+ aiForm();renderPic();ceLive()}
+/* Rewrite with AI: closed until asked for; one tap for the wishes people type most (the words behind each wish are on the server) */
+const WISH=[['shorter','Shorter'],['funnier','Funnier'],['simpler','Simpler words'],['curious','More curiosity'],['question','Start with a question'],['fresh','Totally new idea']],wishes=new Set();let aiOn=false;
+function aiOpen(on){aiOn=on;aiSay('')}
+function aiSay(t,c){$('kAiMsg').style.color=c?`var(--${c})`:'';$('kAiMsg').textContent=t||(cardWords(ce)&&cardAt(ce.k)?.status==='approved'?'This message is approved. The old words stay in use until you save the new ones.':'Only this message changes. Nothing is saved until you press a button below.')}
+function aiForm(){const has=cardWords(ce),off=perLead(ce),was=$('kAbout').value;
+ $('kAiOpen').hidden=off||aiOn;$('kAiBox').hidden=off||!aiOn;$('kAiOpen').setAttribute('aria-expanded',aiOn);$('kAiOpenT').textContent=has?'Rewrite with AI':'Write it with AI';$('kAiH').textContent=has?'What should change?':'Write this message';
+ $('kAi').textContent=$('kAi').dataset.busy==='1'?'Writing…':ce.old?'Try again':has?'Rewrite':'Write it';
+ $('kAbout').innerHTML=`<option value="">${has?'Same as now':'Amuwa in general'}</option>`+S.services.filter(x=>!x.hidden).map(x=>`<option>${esc(x.n)}</option>`).join('');$('kAbout').value=was;if($('kAbout').selectedIndex<0)$('kAbout').value='';
+ $('kWish').innerHTML=WISH.filter(w=>has||w[0]!=='fresh').map(([k,n])=>`<button type="button" data-wish="${k}" aria-pressed="${wishes.has(k)}">${n}</button>`).join('');
+ $('kWish').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.wish;wishes[wishes.has(k)?'delete':'add'](k);b.setAttribute('aria-pressed',wishes.has(k))})}
+$('kAiOpen').onclick=()=>{aiOpen(true);aiForm();$('kWish').firstChild.focus()};$('kAiX').onclick=()=>{aiOpen(false);aiForm();$('kAiOpen').focus()};
+$('kExtra').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!$('kAi').disabled)$('kAi').click()}};
 /* everything that follows the typing: counters, preview, buttons */
 function ceLive(){const c=cardAt(ce.k);if(!c)return;const dirty=ceDirty(),full=cardFull(ce),st=c.status;
  $('kBody').querySelectorAll('[data-n]').forEach(n=>{const b=$(n.dataset.n);n.textContent=`${b.value.length}/${b.maxLength}`;if(b.tagName==='TEXTAREA'){b.style.height='auto';b.style.height=Math.min(260,b.scrollHeight+2)+'px'}});
@@ -1476,17 +1491,18 @@ function aiTrain(c){
  const pool=Object.values(S.cards).concat(...Object.values(S.lib||{}).map(z=>Object.values(z.cards)));const ex=pool.filter(x=>x!==c&&x.ch===c.ch&&x.status==='approved'&&(c.ch==='email'?x.subject&&x.subject.trim():x.parts&&x.parts.every(p=>p.trim()))).sort((a,b)=>((b.lib||'')===(c.lib||''))-((a.lib||'')===(c.lib||''))||(b.stage===c.stage)-(a.stage===c.stage)).slice(0,3).map(x=>c.ch==='email'?{subject:x.subject,body:x.body}:{parts:x.parts});
  return{guide:S.guide||'',examples:ex}}
 /* the AI's words go into the boxes only; they count once the person saves */
-$('kUndo').onclick=()=>{if(!ce||!ce.old)return;Object.assign(ce,ce.old);ce.old=null;$('kUndo').hidden=true;$('kAiMsg').hidden=true;ceForm()};
-$('kAi').onclick=async()=>{const m=$('kAiMsg'),b=$('kAi'),me=ce,say=(t,c)=>{if(ce!==me)return;m.hidden=false;m.style.color=`var(--${c})`;m.textContent=t};
+$('kUndo').onclick=()=>{if(!ce||!ce.old)return;Object.assign(ce,ce.old);ce.old=null;$('kUndo').hidden=true;ceForm();aiSay('The old words are back.')};
+$('kAi').onclick=async()=>{const b=$('kAi'),me=ce,say=(t,c)=>{if(ce===me)aiSay(t,c)};
  if(SERVER!=='ok')return say('Enter the password first (Campaign plan > Change password).','bad');
- b.disabled=true;b.dataset.busy='1';say('Writing…','muted');
- try{const r=await api('write',{channel:me.ch,stage:me.stage,day:me.day,title:me.title,language:$('kLang').value,style:$('kStyle').value,length:$('kLen').value,extra:$('kExtra').value.trim(),...libAudience(me),...aiTrain(cardAt(me.k)||me)});
+ b.disabled=true;b.dataset.busy='1';b.textContent='Writing…';say('Up to a minute.');
+ try{const now=cardWords(me)?me.ch==='email'?{subject:me.subject,body:me.body}:{parts:me.parts}:undefined;
+  const r=await api('write',{channel:me.ch,stage:me.stage,day:me.day,title:me.title,language:$('kLang').value,style:$('kStyle').value,length:$('kLen').value,extra:$('kExtra').value.trim(),current:now,wishes:[...wishes].filter(w=>now||w!=='fresh'),service:$('kAbout').value,others:sibs(me.k).filter(k=>k!==me.k).map(cardAt).filter(c=>c&&!perLead(c)&&cardWords(c)).map(c=>c.ch==='email'?`${c.subject}. ${c.body}`:c.parts.join(' ')).slice(0,14),...libAudience(me),...aiTrain(cardAt(me.k)||me)});
   if(!r.ok)throw new Error(r.error||'The AI could not write it');
   if(ce!==me)toast('The message was closed, so the AI words were not used','system');
-  else{const old={own:me.own,subject:me.subject,body:me.body,parts:me.parts.slice()},had=cardWords(me);if(me.ch==='email'){me.own=true;me.subject=r.subject;me.body=r.body}else me.parts=r.parts;me.old=had?old:null;ceForm();$('kUndo').hidden=!had;say('Written. Read it, change what you like, then save.','good');
-   if($('kAlsoPic').checked&&me.ch!=='rcs'){say('Written. Now drawing the picture…','muted');const e=await drawPic('');say(e?`Written, but the picture failed: ${e}`:'Written and drawn. Read it, then save.',e?'bad':'good')}}}
+  else{me.old=me.old||{own:me.own,subject:me.subject,body:me.body,parts:me.parts.slice()};if(me.ch==='email'){me.own=true;me.subject=r.subject;me.body=r.body}else me.parts=r.parts;ceForm();$('kUndo').hidden=false;const fin='The new words are in the boxes below. They are not saved yet.';say(fin);
+   if($('kAlsoPic').checked&&me.ch!=='rcs'){say('The new words are below. Now drawing the picture…');const e=await drawPic('');say(e?`The new words are below, but the picture failed: ${e}`:'The new words and picture are in. They are not saved yet.',e?'bad':'')}}}
  catch(e){say(String(e.message||'The AI could not write it'),'bad')}
- b.dataset.busy='';b.disabled=false};
+ b.dataset.busy='';b.disabled=false;if(ce)aiForm()};
 const doReset=()=>confirmBox('Reset the demo?','All demo leads, cards and settings go back to the starting sample. Videos and pictures saved in this browser are removed too.',()=>{vidStore('readwrite',st=>st.clear()).catch(()=>{});try{localStorage.removeItem(KEY)}catch(e){}sel=null;carD=null;carDirty=false;carSel='general|any';$('dlgLead').close();live=false;S=null;init();show();refresh()});
 $('resetDemo').onclick=doReset;
 
