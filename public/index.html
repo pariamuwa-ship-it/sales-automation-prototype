@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/proto-ui.css">
 <link rel="stylesheet" href="css/theme-indigo.css">
 <link rel="stylesheet" href="css/tara.css">
+<link rel="stylesheet" href="css/content.css">
 <style>
 [hidden]{display:none!important}
 body{margin:0}
@@ -144,28 +145,30 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
  <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><span class="grow"></span><button class="btn primary">Upload</button></div>
 </form></dialog>
 
-<dialog class="drawer" id="dlgCard"><form id="fCard" class="dlg" style="max-height:calc(100dvh - 40px)">
- <div class="dlg-h"><div class="t"><h2 id="kTitle">Card</h2><p id="kSub"></p></div><button type="button" class="x" data-close aria-label="Close"></button></div>
- <div class="dlg-b">
-  <div id="kBody" style="display:grid;gap:12px"></div>
-  <section class="panel" id="kPic" style="padding:12px;display:grid;gap:10px"></section>
-  <section class="panel" id="kAiBox" style="padding:12px;display:grid;gap:10px"><h3 style="margin:0">Write with AI</h3>
-   <div class="form-grid">
+<dialog class="drawer ce" id="dlgCard" aria-labelledby="kTitle"><form id="fCard" class="dlg" novalidate>
+ <div class="dlg-h"><div class="t"><h2 id="kTitle">Card</h2><p id="kSub"></p></div><span class="pill" id="kPill"></span>
+  <span class="ce-nav"><button type="button" class="btn sm" id="kPrevC" aria-label="Previous message">←</button><button type="button" class="btn sm" id="kNextC" aria-label="Next message">→</button></span>
+  <button type="button" class="x" id="kX" aria-label="Close"></button></div>
+ <div class="dlg-b ce-b"><div class="ce-form">
+  <div id="kBody" class="ce-words"></div>
+  <section class="ce-box" id="kAiBox"><h3>Write it with AI</h3>
+   <div class="ce-3">
     <div class="field"><label for="kLang">Language</label><select class="input" id="kLang"><option value="hinglish">Hinglish</option><option value="english">English</option><option value="hindi">Hindi</option><option value="marathi">Marathi</option></select></div>
-    <div class="field"><label for="kLen">Length</label><select class="input" id="kLen"><option value="short">Short (one line each)</option><option value="full">Longer</option></select></div>
+    <div class="field"><label for="kLen">Length</label><select class="input" id="kLen"><option value="short">Short</option><option value="full">Longer</option></select></div>
     <div class="field"><label for="kStyle">Style</label><select class="input" id="kStyle"><option value="usual">Usual</option><option value="funny">Funny</option><option value="warm">Warm</option><option value="professional">Professional</option><option value="direct">Direct</option></select></div></div>
-   <div class="field"><label for="kExtra">Extra instructions (optional)</label><input class="input" id="kExtra" maxlength="300" placeholder="For example: mention festival season"></div>
-   <p class="hint" style="margin:0">The AI follows your <a href="#guide" id="kGuideLink">Writing guide</a> and learns from the cards you have approved.</p>
-   <p class="hint" id="kAiMsg" style="margin:0" hidden></p>
-   <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="kAlsoPic" checked> Also draw a picture that matches the message</label>
-   <div><button type="button" class="btn" id="kAi">Write with AI</button></div></section>
-  <section id="kPrev"></section>
- </div>
- <div class="dlg-f"><button type="button" class="btn danger" id="kDel">Remove card</button><button type="button" class="btn" id="kClear">Clear the words</button><span class="grow"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div>
+   <div class="field"><label for="kExtra">Anything it should mention? (optional)</label><input class="input" id="kExtra" maxlength="300" placeholder="For example: mention festival season"></div>
+   <label class="ce-check" id="kAlsoBox"><input type="checkbox" id="kAlsoPic"> Also draw a matching picture (about a minute)</label>
+   <div class="ce-act"><button type="button" class="btn" id="kAi">Write with AI</button><button type="button" class="linkbtn" id="kUndo" hidden>Put my words back</button></div>
+   <p class="hint" id="kAiMsg" role="status" hidden></p>
+   <p class="hint">It follows your <a href="#guide" id="kGuideLink">Writing guide</a> and learns from the messages you approved. Nothing is saved until you press a button below.</p></section>
+  <section class="ce-box" id="kPic"></section>
+  <div class="field ce-name"><label for="kT">Name of this message (only your team sees it)</label><input class="input" id="kT" maxlength="80"></div></div>
+ <aside class="ce-prev" id="kPrev" aria-label="How the customer sees it"></aside></div>
+ <div class="dlg-f"><button type="button" class="btn ghost danger" id="kDel">Remove</button><span class="hint grow" id="kWhy" role="status"></span><button type="button" class="btn" id="kDraft">Save draft</button><button type="button" class="btn" id="kRev">Mark in review</button><button type="button" class="btn primary" id="kOk">Approve</button></div>
 </form></dialog>
 
 <dialog class="modal" id="dlgNew"><form id="fNew" class="dlg">
- <div class="dlg-h"><div class="t"><h2>Add content</h2><p>Adds a message to the Timeline and an empty card to write and approve.</p></div><button type="button" class="x" data-close aria-label="Close"></button></div>
+ <div class="dlg-h"><div class="t"><h2>Add content</h2><p>Adds a day to the Timeline and opens it for you to write.</p></div><button type="button" class="x" data-close aria-label="Close"></button></div>
  <div class="dlg-b" style="display:grid;gap:12px">
   <div class="field"><label for="nCh">Channel</label><select class="input" id="nCh"><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="rcs">RCS</option></select></div>
   <div class="field"><label for="nSt">Stage</label><select class="input" id="nSt"><option value="awareness">Awareness</option><option value="conversation">Engagement</option><option value="conversion">Qualification</option></select></div>
@@ -179,7 +182,7 @@ Aditi Pawar,9000011203,Aditi Boutique,Pune</textarea></div>
  <div class="dlg-f"><button type="button" class="btn" id="mAgain">Write again</button><span class="grow"></span><button type="button" class="btn primary" data-close>Close</button></div>
 </div></dialog>
 
-<input type="file" id="vFile" accept="video/mp4" aria-label="Choose a video" hidden><input type="file" id="crFile" accept="image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="vFile" accept="video/mp4" aria-label="Choose a video" hidden><input type="file" id="crFile" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="kFile" accept="image/png,image/jpeg,image/webp" aria-label="Choose a picture" hidden>
 <dialog class="modal" id="dlgVid"><div class="dlg">
  <div class="dlg-h"><div class="t"><h2 id="vT"></h2><p id="vSub"></p></div><button type="button" class="x" data-close aria-label="Close"></button></div>
  <div class="dlg-b" id="vBody"></div>
@@ -541,7 +544,7 @@ async function writeMail(l,s,c){
  const role=s.stage!=='awareness'?(s.day===days[0]?'after_call':'middle'):s.day===days[0]?'hello':s.day===days[days.length-1]?'last':s.stage==='awareness'&&s.day===11?'after_call':'middle';
  const r=await api('email',{lead:{name:l.name,business:l.business,city:l.city,industry:libIndustryOf(l),industryOther:l.industryOther,category:l.category,service:l.service},role,guide:S.guide||'',
   services:S.services.filter(x=>!x.hidden).map(x=>x.n),earlier:l.steps.filter(x=>x!==s&&x.mail&&x.status==='sent').flatMap(x=>[x.mail.subject,x.mail.headline]),
-  own:c&&c.own?{subject:fill(c.subject,l),body:fill(c.body,l),image:c.img||''}:null});
+  own:c&&c.own?{subject:fill(c.subject,l),body:fill(c.body,l),image:await picOnline(c.img)}:null});
  if(!r.ok)throw new Error(r.error||'The email could not be written');
  return{sig,id:r.id,subject:r.subject,headline:r.headline,note:r.note,image:r.image,by:r.by,why:r.why}}
 /* Shows the next email of a lead before it goes. It is the very email that is sent, unless it is written again. */
@@ -584,7 +587,7 @@ async function realSend(l,s,c){
     s.note='Putting the video online…';const id=await vidOnline(vk);s.note='Sending…';
      r=await api('send',{channel:'whatsapp',lead,key:key+':welcome',video:id,stage:'awareness',day:0,parts:vidText(l)});if(!r.ok)throw new Error(r.error||'The welcome video was not sent');
      vidSent(l,vk,now());carStart(l,now())}
-   else r=await api('send',{channel:'whatsapp',lead,key,image:c.img||'',stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
+   else r=await api('send',{channel:'whatsapp',lead,key,image:await picOnline(c.img),stage:s.stage,day:s.day,parts:c.parts.map(p=>fill(p,l))})}
   else if(s.ch==='ai_call')r=await api('send',{channel:'ai_call',lead,key,stage:s.stage,day:s.day});
   else{if(!l.email){s.status='skipped';s.note='No email address';s.doneAt=now();commit();return}
    if(!s.mail||s.mail.sig!==mailSig(l,c)){s.writing=true;s.note='Writing the email…';commit();s.mail=await writeMail(l,s,c);const ok=await askReplies();
@@ -658,13 +661,21 @@ function carSend(l,t){const z=carFor(l),c=l.car;
  if(REAL.carousel)return carReal(l,z);
  c.status='skipped';c.doneAt=t;c.note='Not sent to this phone: real carousels are not connected yet (Content plan > Carousel)';hist(l,'Carousel not sent: real carousels are not connected yet',t)}
 /* WhatsApp fetches the pictures from a web address: the team's own are put online the first time (the store keeps them 30 days) */
-async function carOnline(z){const out=[];S.carUp=S.carUp||{};for(const x of z.cards){let pic=x.pic;
-  if(!CAR_PICS.includes(pic)){const u=S.carUp[pic];if(!u||now()-u.at>25*864e5){let f=null;try{f=await vidStore('readonly',st=>st.get(pic))}catch(e){}
-    if(!f)throw new Error('A picture of this carousel is not in this browser any more. Add it again in Content plan > Carousel');
-    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)}),r=await api('image',{upload:b64});
-    if(!r.ok)throw new Error(r.error||'A picture could not be put online');S.carUp[pic]={id:r.id,at:now()};save()}
-   pic=S.carUp[pic].id}
-  out.push({pic,title:x.title,button:x.button,link:x.link})}return out}
+async function picOnline(pic){if(!pic||!pic.startsWith('p-'))return pic||'';S.carUp=S.carUp||{};
+ const u=S.carUp[pic];if(!u||now()-u.at>25*864e5){let f=null;try{f=await vidStore('readonly',st=>st.get(pic))}catch(e){}
+  if(!f)throw new Error('A picture is not in this browser any more. Add it again in Content plan');
+  const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)}),r=await api('image',{upload:b64});
+  if(!r.ok)throw new Error(r.error||'A picture could not be put online');S.carUp[pic]={id:r.id,at:now()};save()}
+ return S.carUp[pic].id}
+async function carOnline(z){const out=[];for(const x of z.cards)out.push({pic:await picOnline(x.pic),title:x.title,button:x.button,link:x.link});return out}
+/* makes a picture smaller (longest side 1080) and keeps it in this browser's file store; gives back its name */
+async function picKeep(f){const b=await createImageBitmap(f),r=Math.min(1,1080/Math.max(b.width,b.height)),cv=document.createElement('canvas');cv.width=Math.round(b.width*r);cv.height=Math.round(b.height*r);
+ const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(b,0,0,cv.width,cv.height);
+ let out=null;for(const q of [.85,.7,.5]){out=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',q));if(out&&out.size<6e5)break}
+ if(!out)throw new Error('x');const id='p-'+uid()+uid();await vidStore('readwrite',st=>st.put(out,id));return id}
+/* files of pictures that nothing uses any more are removed */
+async function picSweep(){if(carBusy>=0||picBusy)return;const used=new Set([...Object.values(S.car).flatMap(z=>z.cards),...S.leads.flatMap(l=>l.msgs.flatMap(m=>m.cars||[])),...(carD?carD.cards:[])].map(x=>x.pic).concat(Object.values(S.cards).concat(...Object.values(S.lib||{}).map(z=>Object.values(z.cards))).map(c=>c.img),$('dlgCard').open&&ce?[ce.img]:[]));
+ try{const gone=(await vidStore('readonly',st=>st.getAllKeys())).filter(k=>String(k).startsWith('p-')&&!used.has(k));if(gone.length){await vidStore('readwrite',st=>{let r;for(const k of gone)r=st.delete(k);return r});if(S.carUp)for(const k of gone)delete S.carUp[k]}}catch(e){}}
 async function carReal(l,z){const c=l.car,lead={id:l.id,name:l.name,phone:digits(l.phone),cc:ccOf(l)};
  c.status='sending';c.note='Sending…';save();
  await askReplies(); /* a STOP may have come in the meantime */
@@ -888,38 +899,93 @@ function renderPanel(){
   if(a==='allow'){const dg=digits(l.phone);confirmBox('Allow messages to this number again?',`${l.name}'s number comes off the do-not-contact list, they become Opted in, and their flow starts from the beginning.${realList().length?' Real messages can go to this number.':''} Your other leads and content are not touched.`,()=>{const t2=now();S.dnc=S.dnc.filter(x=>x!==dg);l.consent='in';hist(l,'A person removed this number from the do-not-contact list: opted in again',t2);ev('system',`${l.name} allowed again (removed from do-not-contact)`,l,t2);l.stage='awareness';l.closedReason='';l.noCount=0;l.stageAt=t2;if(['web_app','whatsapp'].includes(l.source)){l.eng='engaged';l.batch='web';startStage(l,'conversation',t2)}else{l.batch=l.batch||'drip';startStage(l,'awareness',t2,{welcome:true})}commit()});return}
   if(a==='del'){confirmBox('Delete this lead?',`${l.name} and all their history will be removed. This cannot be undone.${l.consent==='out'?' Their number stays on the do-not-contact list.':''}`,()=>{S.leads=S.leads.filter(x=>x!==l);sel=null;d.close();ev('system',`Lead deleted: ${l.name}`,null,t);commit()});return}
   commit()})}
-function confirmBox(t,b,yes){$('cfT').textContent=t;$('cfB').textContent=b;const d=$('dlgConfirm');$('cfYes').onclick=()=>{d.close();yes()};$('cfNo').onclick=()=>d.close();d.showModal()}
+function confirmBox(t,b,yes,label){$('cfT').textContent=t;$('cfB').textContent=b;$('cfYes').textContent=label||'Yes';const d=$('dlgConfirm');$('cfYes').onclick=()=>{d.close();yes()};$('cfNo').onclick=()=>d.close();d.showModal()}
 
-/* content plan: the Plan grid */
+/* ---------- Content plan: cards you can read, one row of them for each stage. The Message library's sets use the same page (planBox). ---------- */
 const CTABS=[['whatsapp','WhatsApp','msg'],['email','Email','mail'],['rcs','RCS','rcs'],['carousel','Carousel','grid'],['videos','Videos','play']];
-const ctabsHtml=()=>`<nav class="stage-tabs" id="ctabs" aria-label="Channels">${CTABS.map(c=>`<button data-c="${c[0]}" aria-pressed="${ctab===c[0]}">${c[1]}</button>`).join('')}</nav>`;
-const wireCtabs=()=>$('ctabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ctab=b.dataset.c;viewContent();renderNav()});
+const planKeys=ch=>STAGES.flatMap(st=>Object.keys(S.tl[st]).map(Number).sort((a,b)=>a-b).filter(d=>(S.tl[st][d]||[]).includes(ch)).map(d=>cardKey(ch,st,d))).filter(k=>S.cards[k]);
+const ctabsHtml=()=>`<nav class="stage-tabs" id="ctabs" aria-label="Channels">${CTABS.map(c=>{const n=['whatsapp','email','rcs'].includes(c[0])?planKeys(c[0]).filter(k=>S.cards[k].status!=='approved').length:0;return`<button data-c="${c[0]}" aria-pressed="${ctab===c[0]}">${c[1]}${n?`<span class="ct-n" title="${n} not approved yet">${n}</span>`:''}</button>`}).join('')}</nav>`;
+const wireCtabs=()=>$('ctabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(ctab!==b.dataset.c)cFilt='';ctab=b.dataset.c;viewContent();renderNav()});
+/* the parts of a message are filled, so it could be approved */
+const cardFull=c=>c.ch==='email'?!c.own||!!String(c.subject||'').trim():c.ch==='rcs'?!!((c.parts||[])[0]||'').trim():(c.parts||[]).length===3&&c.parts.every(p=>p.trim());
+const cardWords=c=>c.ch==='email'?!!(c.subject||c.body):(c.parts||[]).some(p=>p.trim());
+const EG={name:'Asha Rao',business:'Rao Traders',id:'lead-code'};
+const ST_WHO={awareness:'People who have not said yes yet',conversation:'After their first Yes',conversion:'Ready to buy, not paid yet'};
+let cFilt='',cView='cards',cStage='awareness',cBiz='general|any',lastPlan='',cQ=null,wr=null;
+/* leads whose step waits because this card is not approved */
+function cardWaits(){const n={};for(const l of S.leads)for(const s of l.steps)if(s.status==='held'&&String(s.note||'').startsWith('Card')){const k=cardKey(s.ch,s.stage,s.day);n[k]=(n[k]||0)+1}return n}
+function planCard(c,k,waits){
+ const own=c.ch!=='email'||c.own,txt=c.ch==='email'?(c.own?c.body||c.subject:'The AI writes it for each lead: their service, their kind of business.'):(c.parts||[]).filter(p=>p.trim()).join(' ');
+ return `<button type="button" class="ct-card ${c.status}" data-k="${esc(k)}"><span class="ct-top"><span class="ct-day">Day ${c.day}</span><span class="ct-st">${STATUS[c.status]}</span></span><b>${esc(c.title)}</b><span class="ct-txt">${txt&&(own||c.status!=='missing')?esc(fill(txt,EG)):'Nothing written yet.'}</span>${c.img||waits?`<span class="ct-foot">${c.img?'<span>Own picture</span>':''}${waits?`<span class="ct-wait">${waits} lead${waits===1?' waits':'s wait'} for this</span>`:''}</span>`:''}</button>`}
+/* items = [key, card]. The same box for the Content plan and for a set of the Message library */
+function planBox(items,label){
+ const n={all:items.length,todo:0,missing:0,draft:0,in_review:0,approved:0};for(const [,c] of items){n[c.status]++;if(c.status!=='approved')n.todo++}
+ if(cFilt&&!n[cFilt])cFilt='';
+ const show=items.filter(([,c])=>!cFilt||(cFilt==='todo'?c.status!=='approved':c.status===cFilt)),w=cardWaits(),pc=n.all?Math.round(n.approved/n.all*100):0;
+ const chip=(k,t)=>`<button type="button" data-f="${k}" aria-pressed="${cFilt===k}">${t} <b>${k?n[k]:n.all}</b></button>`;
+ return `<div class="ct-bar"><div class="ct-prog"><b>${n.approved} of ${n.all} approved</b><i role="img" aria-label="${pc} percent"><span style="width:${pc}%"></span></i></div>
+  ${n.todo?`<div class="ct-chips" role="group" aria-label="Show">${chip('','All')}${n.todo&&n.todo!==Math.max(n.missing,n.draft,n.in_review)?chip('todo','To do'):''}${n.missing?chip('missing','Empty'):''}${n.draft?chip('draft','Draft'):''}${n.in_review?chip('in_review','In review'):''}${n.approved?chip('approved','Approved'):''}</div>`:''}</div>
+  ${STAGES.filter(st=>show.some(([,c])=>c.stage===st)).map(st=>{const all=items.filter(([,c])=>c.stage===st),ok=all.filter(([,c])=>c.status==='approved').length;return`<section class="ct-stage" aria-label="${SL[st]}"><header><h2>${SL[st]}</h2><span>${ST_WHO[st]}</span><small>${ok===all.length?'All approved':`${ok} of ${all.length} approved`}</small></header><div class="ct-row">${show.filter(([,c])=>c.stage===st).map(([k,c])=>planCard(c,k,String(k).startsWith('lib|')?0:w[k])).join('')}</div></section>`}).join('')}`}
+/* the buttons at the top: only what there is to do. key = which plan, so a running AI job shows only there */
+function planTools(items,key,first){
+ const wait=items.filter(([,c])=>c.status!=='approved'&&c.status!=='missing'&&cardFull(c)),empty=items.filter(([,c])=>c.status==='missing');
+ return (first||'')+(wr&&wr.key===key?`<span class="ct-run" role="status">Writing ${Math.min(wr.done+1,wr.n)} of ${wr.n}…</span><button class="btn" id="wrStop">${wr.stop?'Stopping…':'Stop'}</button>`:empty.length&&!wr?`<button class="btn" id="wrAll">${ic('edit')} Write ${empty.length} empty with AI</button>`:'')
+  +(wait.length?`<button class="btn" id="apAll">${ic('check')} Approve all ${wait.length}</button><button class="btn primary" id="rdAll">Read and approve ${wait.length}</button>`:'')}
+function wirePlan(items,key){const v=$('view'),on=(id,f)=>{if($(id))$(id).onclick=f},wait=items.filter(([,c])=>c.status!=='approved'&&c.status!=='missing'&&cardFull(c));
+ v.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{cQ=null;openCard(b.dataset.k)});
+ v.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{cFilt=b.dataset.f;planDraw();const x=v.querySelector(`[data-f="${cFilt}"]`);if(x)x.focus()});
+ on('rdAll',()=>{cQ={keys:wait.map(x=>x[0]),n:wait.length};openCard(cQ.keys[0])});
+ on('apAll',()=>confirmBox(`Approve ${wait.length} message${wait.length===1?'':'s'} without reading?`,`${wait.map(([,c])=>`${c.title} (${SL[c.stage]} Day ${c.day})`).join(', ')}. Approved messages can go to leads at once.`,()=>{let n=0;for(const [k] of wait){const c=cardAt(k);if(c&&c.status!=='approved'&&cardFull(c)){c.status='approved';n++}}ev('system',`${n} messages approved`);toast(`${n} approved`,'system');commit();planDraw()},'Approve all'));
+ on('wrAll',()=>aiRun(key,items.filter(([,c])=>c.status==='missing').map(x=>x[0])));on('wrStop',()=>{if(wr){wr.stop=true;planDraw()}})}
+/* draws the page only when something on it changed, so a box in use, the keyboard's place and the scroll stay */
+function planShow(html){if(html===lastPlan&&$('ctBox'))return false;const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view [data-k]'),k=f&&f.dataset.k,again=!!$('ctBox');lastPlan=html;$('view').innerHTML=html;if(again){$('view').querySelectorAll('.enter').forEach(e=>e.classList.remove('enter'));if(k){const x=[...$('view').querySelectorAll('[data-k]')].find(e=>e.dataset.k===k);if(x)x.focus({preventScroll:true})}}return true}
+function planDraw(){if($('dlgCard').open)return;if(cur==='content')viewContent();else if(cur==='library'&&libSel)viewLibSet()}
+const HOW={whatsapp:['Each lead gets these one by one, on the days of the <a href="#timeline">Timeline</a>.','Only approved messages go out. If one is not approved, the lead waits for it.','A lead whose kind of business has its own approved messages in the <a href="#library">Message library</a> gets those instead.'],
+ email:['Every email is made for the lead who gets it: a picture about the service they need, for their kind of business, and a button to the web app.','To read one before it goes, open a lead and press <b>Show the next email</b>.','To use the same words for everyone on a day, open its card and choose <b>Our own words</b>.'],
+ rcs:['You can plan and write RCS messages here. The app does not send RCS yet, so leads skip these days.']};
 function viewContent(){
  if(ctab==='videos')return viewVideos();
  if(ctab==='carousel')return viewCarousel();
- const chs=CTABS;
- const cards=Object.entries(S.cards).filter(([k,c])=>c.ch===ctab&&(S.tl[c.stage][c.day]||[]).includes(ctab)).map(([k,c])=>({k,...c}));
- const days=[...new Set(cards.map(c=>c.day))].sort((a,b)=>a-b);
- const written=cards.filter(c=>c.status!=='missing').length;
- const lbl=chs.find(c=>c[0]===ctab)[1];
- const rows=STAGES.filter(st=>cards.some(c=>c.stage===st)).map(st=>`<tr><th scope="row">${SL[st]}</th>${days.map(d=>{const c=cards.find(x=>x.stage===st&&x.day===d);return c?`<td data-label="Day ${d}"><button type="button" class="pg-slot ${c.status}" data-k="${c.k}" title="${esc(c.title)} · ${STATUS[c.status]}"><span class="pg-day">Day ${d}</span><span>${esc(c.title)}</span><small>${c.ch==='email'&&!c.own&&c.status==='approved'?'Written for each lead':STATUS[c.status]}</small></button></td>`:`<td data-empty><span class="pg-none" aria-hidden="true">·</span></td>`}).join('')}</tr>`).join('');
- $('view').innerHTML=`${head('Content plan',`<button class="btn primary" id="addCard">${ic('plus')} Add content</button><button class="btn" id="wrAll">${ic('edit')} Write empty cards with AI</button><button class="btn" id="apAll">${ic('check')} Approve all ready cards</button>`)}
- <p class="hint" style="margin:0 0 12px">${ctab==='email'?'Each email is written for the lead who gets it: a picture about the service they need, for their kind of business. To read one before it goes, open a lead and press Show the next email.':'Messages for every day of the Timeline. A day whose card is not approved is held for that lead until you approve it.'}</p>
+ const lbl=CTABS.find(c=>c[0]===ctab)[1],items=planKeys(ctab).map(k=>[k,S.cards[k]]),cust=cView==='customer';
+ const html=`${head('Content plan',cust?'':planTools(items,ctab,`<button class="btn" id="addCard">${ic('plus')} Add ${ctab==='email'?'an email':'a message'}</button>`))}
  ${ctabsHtml()}
- <section class="panel enter pg" aria-label="${lbl} plan"><div class="pg-head"><b>${ic(chs.find(c=>c[0]===ctab)[2])}${lbl}</b><span class="hint">${written} of ${cards.length} written</span><span class="pg-key" aria-label="Colours"><i class="pg-dot missing"></i>Empty <i class="pg-dot draft"></i>Draft <i class="pg-dot in_review"></i>In review <i class="pg-dot approved"></i>Approved</span></div>
- ${cards.length?`<div class="table-wrap"><table class="pg-table"><thead><tr><th scope="col">Stage</th>${days.map(d=>`<th scope="col">Day ${d}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p class="hint" style="margin:10px 0 0">Click a slot to write, edit or approve it. Add days on the Timeline.</p>`:`<p class="hint">No ${lbl} days are on the Timeline. Add some there.</p>`}</section>`;
- wireCtabs();
- $('addCard').onclick=()=>{$('nCh').value=ctab;$('dlgNew').showModal()};
- $('wrAll').onclick=async()=>{
-  if(SERVER!=='ok'){toast('Enter the password first (Campaign plan > Change password)','close');return}
-  const todo=cards.filter(c=>c.status==='missing');
-  if(!todo.length){toast('No empty cards in this channel','system');return}
-  $('wrAll').disabled=true;let ok=0,fail='';
-  for(const c0 of todo){const c=S.cards[c0.k];$('wrAll').textContent=`Writing ${ok+1} of ${todo.length}…`;
-   try{await api('write',{channel:c.ch,stage:c.stage,day:c.day,title:c.title,language:'hinglish',style:'usual',extra:'',...aiTrain(c)}).then(r=>{if(!r.ok)throw new Error(r.error);if(c.ch==='email'){c.subject=r.subject;c.body=r.body}else c.parts=r.parts;c.status='draft';ok++;save()})}catch(e){fail=e.message;break}}
-  toast(fail?`${ok} written, then stopped: ${fail}`:`${ok} cards written as drafts. Read them, then approve.`,fail?'close':'system');commit()};
- $('apAll').onclick=()=>{let n=0;for(const c of Object.values(S.cards))if(c.status!=='approved'){const ok=c.ch==='whatsapp'?c.parts.every(p=>p.trim()):c.ch==='email'?!c.own||!!c.subject.trim():!!(c.parts?.[0]||'').trim();if(ok){c.status='approved';n++}}toast(n?`${n} cards approved`:'No card with words is waiting','system');commit()};
- $('view').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>openCard(b.dataset.k))}
+ <div class="ct-under"><details class="how"><summary>How this works</summary><ul>${HOW[ctab].map(x=>`<li>${x}</li>`).join('')}</ul></details><div class="ct-seg" role="group" aria-label="View"><button type="button" data-v="cards" aria-pressed="${!cust}">Cards</button><button type="button" data-v="customer" aria-pressed="${cust}">As a customer sees it</button></div></div>
+ <section class="ct-box enter" id="ctBox" aria-label="${cust?'As a customer sees it':lbl+' plan'}">${cust?custHtml():items.length?planBox(items,lbl):`<div class="ct-none"><b>No ${lbl} days yet</b><p class="hint">${ctab==='rcs'?'Plan the first one here. RCS is not sent by the app yet.':'Add the first day here, or tick days on the Timeline.'}</p><button type="button" class="btn primary" id="addFirst">${ic('plus')} Add the first one</button></div>`}</section>`;
+ const how=$('view').querySelector('.ct-under .how'),open=how&&how.open;
+ if(!planShow(html))return;
+ if(open)$('view').querySelector('.ct-under .how').open=true;
+ wireCtabs();wirePlan(items,ctab);
+ const add=()=>{$('nCh').value=ctab;newDays();$('dlgNew').showModal()};if($('addCard'))$('addCard').onclick=add;if($('addFirst'))$('addFirst').onclick=add;
+ $('view').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{cView=b.dataset.v;planDraw()});
+ if(cust){$('cuBiz').onchange=e=>{cBiz=e.target.value;planDraw()};$('view').querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{cStage=b.dataset.cs;planDraw()})}}
+/* everything one customer gets in a stage, in order, exactly as the sender would choose it (pickCard, vidFor, carFor) */
+function custHtml(){
+ const [i,k]=cBiz.split('|'),gen=i==='general',l={...EG,source:'manual',industry:gen?'other':i,industryOther:'',category:gen?'':k,service:'',aware:'',consent:'in',msgs:[],steps:[]};
+ const row=(when,ch,body,key)=>`<div class="cu-item"><div class="cu-when"><b>${when}</b><span>${ch}</span>${key?`<button type="button" class="linkbtn" data-k="${esc(key)}">Edit</button>`:''}</div>${body}</div>`,no=t=>`<div class="cu-no">${t}</div>`,out=[];
+ const vk=cStage==='awareness'&&vidFor(l),car=cStage==='awareness'&&S.carOn&&carFor(l);let first=true;
+ const carItem=()=>{if(cStage!=='awareness'||!first)return;first=false;out.push(row('30 minutes later','Carousel, once they have replied',car?`<div class="wa-bubble cu-b cr-wide">${esc(carHello(car.intro,l.name))}${carRow(car.cards)}</div>`:no(S.carOn?'No approved carousel for this business, and no General one.':'The carousel is switched off.')))};
+ if(cStage==='awareness'){if(vk){out.push(row('Right away','WhatsApp welcome, with a video',`<div class="wa-bubble cu-b"><div class="cu-vid">${ic('play')}<span>${esc(vidName(vk))}</span></div>Hello Asha,\n\n${esc(vidText(l).join('\n\n'))}<div class="wa-btn2"><span>More Info</span><span>Stop</span></div></div>`));carItem()}
+  else out.push(no('No welcome video for this business yet, so Day 1 goes first. Videos are added in the Videos tab.'))}
+ for(const d of Object.keys(S.tl[cStage]).map(Number).sort((a,b)=>a-b))for(const ch of CH.filter(c=>(S.tl[cStage][d]||[]).includes(c))){
+  if(ch==='whatsapp'&&d===1&&vk)continue;
+  if(ch==='ai_call'){out.push(row(`Day ${d}`,'AI call',`<div class="cu-call">${ic('phone')}<span>The AI caller rings and asks what they need.</span></div>`));continue}
+  if(ch==='meta'){out.push(row(`Day ${d}`,'Meta Ads',no('An ad your team runs. The app sends nothing.')));continue}
+  const c=pickCard(l,{ch,stage:cStage,day:d});if(!c)continue;const key=c.lib?libKeyOf(...c.lib.split('|'),cStage,d):cardKey(ch,cStage,d);
+  if(ch==='rcs'){out.push(row(`Day ${d}`,'RCS',no('Planned only. The app does not send RCS yet.'),key));continue}
+  if(!cardReady(c)){out.push(row(`Day ${d}`,CHL[ch],no(`“${esc(c.title)}” is not approved, so the customer gets nothing until you approve it.`),key));if(ch==='whatsapp')carItem();continue}
+  out.push(row(`Day ${d}`,ch==='email'?'Email':`WhatsApp${c.lib?' · from the Message library':''}`,cardBubble(c,c.img||'',l),key));if(ch==='whatsapp')carItem()}
+ return `<div class="cu-bar"><div class="field"><label for="cuBiz">Customer’s kind of business</label><select class="input" id="cuBiz"><option value="general|any">Any business</option>${LIB_IND.map(x=>`<optgroup label="${esc(x[1])}">${LIB_CAT.map(y=>`<option value="${x[0]}|${y[0]}" ${cBiz===x[0]+'|'+y[0]?'selected':''}>${esc(x[1])} · ${y[1]}</option>`).join('')}</optgroup>`).join('')}</select></div>
+  <div class="ct-chips" role="group" aria-label="Stage">${STAGES.map(st=>`<button type="button" data-cs="${st}" aria-pressed="${cStage===st}">${SL[st]}</button>`).join('')}</div><span class="hint">${ST_WHO[cStage]}. They stop getting these as soon as they move on.</span></div><div class="cu-chat">${out.join('')}</div>`}
+/* writes the empty messages one after another. The page may redraw or change meanwhile: the job lives here, not on the button */
+async function aiRun(key,keys){
+ if(wr)return;if(SERVER!=='ok'){toast('Enter the password first (Campaign plan > Change password)','close');return}
+ const st=S,me=wr={key,n:keys.length,done:0,stop:false};let ok=0,fail='';planDraw();
+ for(const k of keys){const c=cardAt(k);if(me.stop||S!==st)break;
+  if(c&&c.status==='missing'&&!($('dlgCard').open&&ck===k))try{const r=await api('write',{channel:c.ch,stage:c.stage,day:c.day,title:c.title,language:'hinglish',style:'usual',extra:'',...libAudience(c),...aiTrain(c)});if(!r.ok)throw new Error(r.error||'The AI could not write it');
+   if(S===st&&c.status==='missing'&&cardAt(k)===c&&!($('dlgCard').open&&ck===k)){if(c.ch==='email'){c.own=true;c.subject=r.subject;c.body=r.body}else c.parts=r.parts;c.status='draft';ok++;save()}}catch(e){fail=e.message||'The AI could not write it';break}
+  me.done++;planDraw()}
+ wr=null;if(S!==st)return;
+ toast(fail?`${ok} written, then stopped: ${fail}`:ok?`${ok} written as draft${ok===1?'':'s'}. Read them, then approve.`:'Nothing was written',fail?'close':'system');commit();planDraw()}
 
 /* ---------- videos: one for each kind of business and service (as in the main app). vidFor picks the one for a lead's welcome.
    The list is in the saved data (S.vids); the files are in this browser's own file store (IndexedDB), because they are too big for the saved data. */
@@ -979,50 +1045,85 @@ $('fVadd').onsubmit=e=>{e.preventDefault();const n=$('vaN').value.replace(/\s+/g
  if(!n||has){$('vaErr').textContent=n?`"${n}" is already on the list.`:'Enter a name.';$('vaErr').hidden=false;return}
  if(svc)S.services.push({n,hidden:false,id:uid()});else(S.vidInd=S.vidInd||[]).push({k:'own'+uid(),n});
  $('dlgVadd').close();toast(`"${n}" added`,'system');commit()};
-let ck=null;
+/* ---------- the window of one message. What is on the screen is ce; the card itself changes only with Save draft, Mark in review or Approve,
+   so words nobody has approved can never reach a lead. ---------- */
+let ck=null,ce=null,picBusy=false;
 /* an email card in the window: true = written for each lead, so there are no words or picture to fill in */
-const perLead=c=>c.ch==='email'&&($('kMode')?$('kMode').value==='lead':!c.own);
-function kMode(){const c=cardAt(ck),on=perLead(c);$('kAiBox').hidden=on;$('kClear').hidden=on;$('kFillHint').hidden=on;$('kAiBox').style.display=on?'none':'grid';if($('kOwn'))$('kOwn').style.display=on?'none':'grid';renderPic();kPreview()}
-function kPreview(){
- const c=cardAt(ck);if(!c||!$('kPrev'))return;
- if(perLead(c)){if(!$('kPrev').querySelector('[data-sample]'))$('kPrev').innerHTML='<h3 style="margin:0 0 6px">Example</h3><img data-sample src="api/email-picture?sample=1" alt="Example email picture for a salon that needs a website" style="width:100%;aspect-ratio:3/2;border-radius:10px;background:var(--surface-2)"><p class="hint" style="margin:8px 0 0">An example, for a salon in Pune that needs an AI Website. Every lead gets their own words. A click opens the web app with their code.</p>';return}
- const nm='Asha',biz='Rao Traders';
- const f=t=>String(t).replace(/\{name\}/g,nm).replace(/\{business\}/g,biz).replace(/\{id\}/g,'lead-code');
- if(c.ch==='whatsapp'){const ps=[0,1,2].map(i=>$('kP'+i)?$('kP'+i).value:'');
-  $('kPrev').innerHTML=`<h3 style="margin:0 0 6px">Preview</h3><div class="cardprev"><div class="wa-bubble"><img src="${(picNew||c.img)?`api/image?id=${picNew||c.img}`:'amuwa-banner.png'}" alt="" style="width:100%;border-radius:8px;display:block;margin-bottom:8px">Hello ${nm},\n\n${ps.map(p=>esc(f(p))||'<i class="hint">(empty)</i>').join('\n\n')}<div class="wa-btn2"><span>Yes</span><span>No</span></div></div></div>`}
- else if(c.ch==='email'){$('kPrev').innerHTML=`<h3 style="margin:0 0 6px">Preview</h3><div class="cardprev"><b>${esc(f($('kS')?$('kS').value:''))||'<i class="hint">No subject yet</i>'}</b><p class="hint" style="margin:6px 0 0">${(picNew||c.img)?`<img src="api/image?id=${picNew||c.img}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:8px">`:''}${esc(f($('kB')?$('kB').value:''))}</p></div><p class="hint" style="margin:6px 0 0">A picture, your words, a button to the web app with the lead's code, and an Unsubscribe link.</p>`}
- else $('kPrev').innerHTML=''}
-let picNew=null;
-function cardMsg(c){
- if(c.ch==='email')return [$('kS')?$('kS').value:c.subject,$('kB')?$('kB').value:c.body].filter(Boolean).join('. ');
- const ps=[0,1,2].map(i=>$('kP'+i)?$('kP'+i).value:(c.parts||[])[i]||'');return ps.filter(Boolean).join(' / ')}
-function renderPic(){
- const c=cardAt(ck),el=$('kPic');if(!c||!el)return;
- const off=c.ch==='rcs'||perLead(c);el.hidden=off;el.style.display=off?'none':'grid';if(off)return;
- const shown=picNew||c.img,src=shown?`api/image?id=${shown}`:c.ch==='email'?'api/email-picture?sample=1':'amuwa-banner.png';
- el.innerHTML=`<h3 style="margin:0">Picture</h3><img src="${src}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;background:var(--surface-2)">
-  <p class="hint" style="margin:0">${picNew?'New picture. It is only used once you press Use this picture.':c.img?'This picture is used for this card.':c.ch==='email'?'No picture of its own: the picture about the service each lead needs is used.':'No picture of its own: the standard Amuwa banner is used.'}</p>
-  <div class="field"><label for="kPicIdea">Extra idea for the picture (optional)</label><input class="input" id="kPicIdea" maxlength="300" placeholder="Leave empty: the AI reads your message and draws that situation"><span class="hint">The AI draws a flat illustration. It cannot write words on the picture.</span></div>
-  <p class="hint" id="kPicMsg" style="margin:0" hidden></p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="kPicMake">${picNew||c.img?'Make again':'Make image'}</button>${picNew?'<button type="button" class="btn primary" id="kPicUse">Use this picture</button>':''}${c.img&&!picNew?'<button type="button" class="btn danger" id="kPicRm">Remove picture</button>':''}</div>`;
- $('kPicMake').onclick=async()=>{
-  const m=$('kPicMsg');
-  if(SERVER!=='ok'){m.hidden=false;m.textContent='Enter the password first (Campaign plan > Change password).';return}
-  $('kPicMake').disabled=true;$('kPicMake').textContent='Drawing… about a minute';m.hidden=true;
-  try{const r=await api('image',{prompt:$('kPicIdea').value,message:cardMsg(c),title:$('kT')?$('kT').value:c.title,stage:c.stage,day:c.day,channel:c.ch});if(!r.ok)throw new Error(r.error||'No picture');picNew=r.id;const idea=$('kPicIdea').value;renderPic();$('kPicIdea').value=idea}
-  catch(e){$('kPicMake').disabled=false;$('kPicMake').textContent='Make image';m.hidden=false;m.textContent=e.message||'The picture could not be made'}};
- if($('kPicUse'))$('kPicUse').onclick=()=>{c.img=picNew;picNew=null;ev('system',`Picture set for ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]}`);save();renderPic();kPreview()};
- if($('kPicRm'))$('kPicRm').onclick=()=>{delete c.img;save();renderPic();kPreview()}}
-function openCard(k,keep){ck=k;const c=cardAt(k);$('kGuideLink').onclick=()=>{$('dlgCard').close()};const o=keep?[$('kLang').value,$('kStyle').value,$('kExtra').value,$('kLen').value]:null;$('kTitle').textContent=c.title;$('kSub').textContent=c.lib?`${libName(...c.lib.split('|'))} · ${SL[c.stage]} · Day ${c.day}`:`${CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;$('kDel').hidden=!!c.lib;
- $('kBody').innerHTML=`<div class="field"><label for="kT">Card name</label><input class="input" id="kT" value="${esc(c.title)}"></div>${c.ch==='email'?`<div class="field"><label for="kMode">Words</label><select class="input" id="kMode"><option value="lead">Written for each lead</option><option value="own" ${c.own?'selected':''}>Our own words, the same for everyone</option></select><span class="hint">Written for each lead: the AI uses their service and kind of business. If the AI cannot write, checked standard words about their service are used.</span></div><div id="kOwn" style="gap:12px"><div class="field"><label for="kS">Subject line</label><input class="input" id="kS" maxlength="150" value="${esc(c.subject)}"></div><div class="field"><label for="kB">Words under the picture (the customer reads these)</label><textarea class="input" id="kB" rows="4" maxlength="1200">${esc(c.body)}</textarea></div></div>`:(c.parts||['']).map((p,i)=>`<div class="field"><label for="kP${i}">${c.ch==='whatsapp'?`Part ${i+1}`:'Message'}</label><textarea class="input" id="kP${i}" rows="3" maxlength="250">${esc(p)}</textarea>${c.ch==='whatsapp'?'<span class="hint">Up to 250 letters</span>':''}</div>`).join('')}
- <div class="field"><label for="kSt">Status</label><select class="input" id="kSt"><option value="draft">Draft</option><option value="in_review">In review</option><option value="approved">Approved</option></select><span class="hint" id="kFillHint">Use {name} and {business}: they are filled in for each lead.</span></div>`;
- $('kSt').value=c.status==='missing'?'draft':c.status;if(o){$('kLang').value=o[0];$('kStyle').value=o[1];$('kExtra').value=o[2];$('kLen').value=o[3]}else{$('kAiMsg').hidden=true;$('kExtra').value=''}
- if(!keep)picNew=null;$('kBody').oninput=kPreview;$('kPrev').innerHTML='';if($('kMode'))$('kMode').onchange=kMode;kMode();if(!$('dlgCard').open)$('dlgCard').showModal()}
+const perLead=c=>c.ch==='email'&&!c.own;
+const PART_HINT=['the hook that makes them stop','why it matters to them','what to do next'];
+/* a message the way the customer sees it (l = who gets it) */
+function cardBubble(c,img,l){const f=t=>esc(fill(t,l)),pic=(d)=>img?carImg(img):`<img src="${d}" alt="">`;
+ if(c.ch==='whatsapp')return `<div class="wa-bubble cu-b"><div class="cu-pic">${pic('amuwa-banner.png')}</div>Hello ${esc(l.name.split(' ')[0])},\n\n${c.parts.map(p=>f(p)||'<i class="hint">(empty)</i>').join('\n\n')}<div class="wa-btn2"><span>Yes</span><span>No</span></div></div>`;
+ if(c.ch==='rcs')return `<div class="wa-bubble cu-b">${f(c.parts[0]||'')||'<i class="hint">(empty)</i>'}</div>`;
+ if(perLead(c))return `<div class="cu-mail"><b class="hint">The subject is written for each lead</b><img data-sample src="api/email-picture?sample=1" alt="Example email picture for a salon that needs a website"><p class="hint">An example, for a salon in Pune that needs an AI Website. Every lead gets their own words. A click opens the web app with their code.</p></div>`;
+ return `<div class="cu-mail"><b>${f(c.subject)||'<i class="hint">No subject yet</i>'}</b><div class="cu-pic">${pic('api/email-picture?sample=1')}</div><p>${f(c.body)}</p><span class="cu-btn">Open the web app</span><small class="hint">Unsubscribe</small></div>`}
+const sibs=k=>String(k).startsWith('lib|')?libDays().map(([st,d])=>libKeyOf(...k.split('|').slice(1,3),st,d)):planKeys(S.cards[k].ch);
+const ceNow=()=>JSON.stringify([ce.title,ce.own,ce.subject,ce.body,ce.parts,ce.img]),ceDirty=()=>!!ce&&ceNow()!==ce.base;
+function openCard(k){const c=cardAt(k);if(!c)return;ck=k;
+ ce={k,ch:c.ch,stage:c.stage,day:c.day,lib:c.lib,title:c.title,own:!!c.own,subject:c.subject||'',body:c.body||'',parts:(c.ch==='rcs'?[(c.parts||[]).filter(Boolean).join(' ')]:c.parts||[]).slice(),img:c.img||''};ce.base=ceNow();
+ const list=sibs(k),i=list.indexOf(k);$('kTitle').textContent=c.title;
+ $('kSub').textContent=`${cQ?`${cQ.n-cQ.keys.length+1} of ${cQ.n} to read · `:''}${c.lib?libName(...c.lib.split('|')):CHL[c.ch]} · ${SL[c.stage]} · Day ${c.day}`;
+ $('kPrevC').disabled=i<1;$('kNextC').disabled=i<0||i>=list.length-1;$('kPrevC').onclick=()=>ceLeave(()=>{cQ=null;openCard(list[i-1])});$('kNextC').onclick=()=>ceLeave(()=>{cQ=null;openCard(list[i+1])});
+ $('kDel').hidden=!!c.lib;$('kT').value=c.title;$('kExtra').value='';$('kAiMsg').hidden=true;$('kUndo').hidden=true;$('kAi').disabled=$('kAi').dataset.busy==='1';$('kAlsoBox').hidden=c.ch==='rcs';
+ ceForm();if(!$('dlgCard').open)$('dlgCard').showModal();$('dlgCard').querySelector('.dlg-b').scrollTop=0}
+/* the boxes for the words */
+function ceForm(){const mail=ce.ch==='email',chips='<span class="ce-chips"><button type="button" data-ins="{name}">+ their name</button><button type="button" data-ins="{business}">+ their business</button></span>';
+ $('kBody').innerHTML=`${mail?`<div class="field"><label for="kMode">Words</label><select class="input" id="kMode"><option value="lead">Written for each lead</option><option value="own" ${ce.own?'selected':''}>Our own words, the same for everyone</option></select><span class="hint">${ce.own?'':'The AI uses their service and kind of business. If it cannot write, checked standard words about their service are used.'}</span></div>`:''}
+ ${mail?ce.own?`<div class="field"><label for="kS"><span>Subject line</span><small data-n="kS"></small></label><input class="input" id="kS" maxlength="150" value="${esc(ce.subject)}"></div><div class="field"><label for="kB"><span>Words under the picture</span><small data-n="kB"></small></label><textarea class="input" id="kB" rows="4" maxlength="1200">${esc(ce.body)}</textarea></div>${chips}`:''
+ :ce.parts.map((p,i)=>`<div class="field"><label for="kP${i}"><span>${ce.ch==='whatsapp'?`Part ${i+1} <em>${PART_HINT[i]}</em>`:'Message'}</span><small data-n="kP${i}"></small></label><textarea class="input" id="kP${i}" rows="${ce.ch==='rcs'?5:2}" maxlength="250">${esc(p)}</textarea></div>`).join('')+chips}`;
+ let last=$('kP0')||$('kB');
+ $('kBody').querySelectorAll('textarea,input').forEach(b=>{b.onfocus=()=>{last=b};b.oninput=()=>{if(b.id==='kS')ce.subject=b.value;else if(b.id==='kB')ce.body=b.value;else ce.parts[+b.id.slice(2)]=b.value;ceLive()}});
+ $('kBody').querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>{const t=last,x=b.dataset.ins,a=t.selectionStart??t.value.length;if(t.value.length+x.length>t.maxLength){toast('No room left in this box','close');return}t.setRangeText(x,a,t.selectionEnd??a,'end');t.oninput();t.focus()});
+ if($('kMode'))$('kMode').onchange=e=>{ce.own=e.target.value==='own';ceForm();$('kMode').focus()};
+ const on=perLead(ce);$('kAiBox').hidden=on;$('kAi').textContent=cardWords(ce)?'Write it again with AI':'Write with AI';renderPic();ceLive()}
+/* everything that follows the typing: counters, preview, buttons */
+function ceLive(){const c=cardAt(ce.k);if(!c)return;const dirty=ceDirty(),full=cardFull(ce),st=c.status;
+ $('kBody').querySelectorAll('[data-n]').forEach(n=>{const b=$(n.dataset.n);n.textContent=`${b.value.length}/${b.maxLength}`;if(b.tagName==='TEXTAREA'){b.style.height='auto';b.style.height=Math.min(260,b.scrollHeight+2)+'px'}});
+ $('kPill').textContent=STATUS[st]+(dirty?' · not saved':'');$('kPill').className='pill '+(dirty?'warn':st==='approved'?'good':st==='in_review'?'warn':'');
+ const h=`<h3>How the customer sees it</h3>${cardBubble(ce,ce.img,EG)}`;if(h!==ce.shown){ce.shown=h;$('kPrev').innerHTML=h}
+ const empty=ce.ch==='email'?!full&&!cardWords(ce):!cardWords(ce),miss=ce.ch==='whatsapp'?ce.parts.findIndex(p=>!p.trim())+1:0;
+ $('kWhy').textContent=full?(dirty&&st==='approved'?'Leads keep getting the old words until you save.':''):empty?'Write the words to approve it.':ce.ch==='email'?'Write a subject to approve it.':`Write Part ${miss} to approve it.`;
+ const back=!dirty&&(st==='approved'||st==='in_review');$('kDraft').textContent=back?'Back to draft':'Save draft';$('kDraft').disabled=!dirty&&!back;
+ $('kRev').disabled=!full||(!dirty&&st==='in_review');$('kOk').disabled=!full||(!dirty&&st==='approved');$('kOk').textContent=!dirty&&st==='approved'?'Approved':cQ&&cQ.keys.length>1?'Approve, next':'Approve'}
+function ceLeave(go){if(!ceDirty())return go();confirmBox('Leave without saving?',`Your changes to “${ce.title||'this message'}” are lost.`,go,'Leave')}
+const ceClose=()=>ceLeave(()=>$('dlgCard').close());
+$('kX').onclick=ceClose;$('dlgCard').addEventListener('cancel',e=>{e.preventDefault();ceClose()});
+$('dlgCard').addEventListener('close',()=>{cQ=null;ce=null;picSweep();planDraw()});
+$('kGuideLink').onclick=e=>{e.preventDefault();ceLeave(()=>{$('dlgCard').close();location.hash='#guide'})};
+$('kT').oninput=()=>{ce.title=$('kT').value;ceLive()};
+function ceSave(st,said){const c=cardAt(ce.k),one=t=>String(t).replace(/\s*\n\s*/g,' ').trim();if(!c)return $('dlgCard').close();
+ c.title=ce.title.trim()||c.title;if(c.ch==='email'){c.own=ce.own;c.subject=ce.subject.trim();c.body=ce.body.trim()}else c.parts=ce.parts.map(one);
+ if(ce.img)c.img=ce.img;else delete c.img;
+ c.status=st==='draft'&&c.ch!=='email'&&!cardWords(c)?'missing':st;
+ if(!c.lib)ev('system',`${c.title} (${SL[c.stage]} Day ${c.day}, ${CHL[c.ch]}): ${STATUS[c.status].toLowerCase()}`);toast(said,'system');commit();
+ ce.base=ceNow();const next=cQ&&(cQ.keys=cQ.keys.slice(1).filter(k=>{const x=cardAt(k);return x&&x.status!=='approved'}));if(next&&next.length)openCard(next[0]);else $('dlgCard').close()}
+$('kDraft').onclick=()=>ceSave('draft','Saved as a draft');$('kRev').onclick=()=>ceSave('in_review','Saved, marked In review');$('kOk').onclick=()=>ceSave('approved','Approved');
+/* the picture on top. ce.img: '' = the standard one */
+function renderPic(msg){const el=$('kPic'),off=ce.ch==='rcs'||perLead(ce);el.hidden=off;if(off)return;
+ const idea=$('kPicIdea')?$('kPicIdea').value:'';
+ el.innerHTML=`<h3>Picture on top</h3><div class="ce-pic"><div class="cu-pic">${ce.img?carImg(ce.img,'The picture of this message'):`<img src="${ce.ch==='email'?'api/email-picture?sample=1':'amuwa-banner.png'}" alt="The standard picture">`}</div><div><p class="hint">${ce.img?'This message has its own picture.':ce.ch==='email'?'The picture about the service each lead needs is used.':'The standard Amuwa banner is used.'}</p><div class="ce-act"><button type="button" class="btn sm" id="kPicUp" ${picBusy?'disabled':''}>${ce.img?'Change':'Upload my own'}</button>${ce.img?'<button type="button" class="btn sm" id="kPicRm">Use the standard one</button>':''}</div></div></div>
+  <details class="how" ${ce.idea?'open':''}><summary>Draw one with AI</summary><div class="field"><label for="kPicIdea">What should it show? (optional)</label><input class="input" id="kPicIdea" maxlength="300" placeholder="Empty: it draws the situation in your message"></div><button type="button" class="btn sm" id="kPicMake" ${picBusy?'disabled':''}>${picBusy?'Drawing… about a minute':'Draw it'}</button><p class="hint">A flat drawing without words.</p></details>
+  <p class="hint" id="kPicMsg" role="status" ${msg?'':'hidden'}>${esc(msg||'')}</p>`;
+ $('kPicIdea').value=idea;el.querySelector('.how').ontoggle=e=>{if(ce)ce.idea=e.target.open};
+ $('kPicUp').onclick=()=>$('kFile').click();if($('kPicRm'))$('kPicRm').onclick=()=>{ce.img='';renderPic();ceLive()};
+ $('kPicMake').onclick=()=>drawPic($('kPicIdea').value)}
+$('kFile').onchange=async()=>{const f=$('kFile').files[0],me=ce;$('kFile').value='';if(!f||!me)return;
+ if(!/^image\/(png|jpeg|webp)$/.test(f.type)){renderPic('Use a PNG, JPG or WebP picture.');return}
+ picBusy=true;renderPic();let id='',m='';try{id=await picKeep(f)}catch(e){m='This picture could not be saved in this browser. Try a smaller one.'}
+ picBusy=false;if(ce===me){if(id)me.img=id;renderPic(m);ceLive()}else picSweep()};
+/* Claude draws it. It is kept in this browser too, because the online copy lasts 30 days. Gives back an error text, or '' */
+async function drawPic(idea){const me=ce;if(picBusy)return'';
+ if(SERVER!=='ok'){renderPic('Enter the password first (Campaign plan > Change password).');return'x'}
+ picBusy=true;me.idea=true;renderPic();let id='',m='';
+ try{const r=await api('image',{prompt:idea||'',message:me.ch==='email'?[me.subject,me.body].filter(Boolean).join('. '):me.parts.filter(Boolean).join(' / '),title:me.title,stage:me.stage,day:me.day,channel:me.ch});if(!r.ok)throw new Error(r.error||'No picture');
+  const b=await (await fetch('api/image?id='+r.id)).blob();id='p-'+uid()+uid();await vidStore('readwrite',st=>st.put(b,id));S.carUp=S.carUp||{};S.carUp[id]={id:r.id,at:now()}}
+ catch(e){id='';m=String(e.message||'The picture could not be made')}
+ picBusy=false;if(ce===me){if(id)me.img=id;renderPic(m||'Drawn. It is used once you save this message.');ceLive()}else picSweep();return m}
 
 /* ---------- the Carousel page (as in the main app): the draft on the screen is carD, it reaches S.car only with one of the three save buttons ---------- */
 let carSel='general|any',carD=null,carDirty=false,carNote='',carPick=-1,carBusy=-1;
 const carUrl={},CAR_ST={draft:['Draft',''],in_review:['In review','warn'],approved:['Approved','good']};
-function carImg(p,alt=''){if(!p)return'';if(CAR_PICS.includes(p))return `<img src="carousel/${p}.jpg" alt="${esc(alt)}">`;
+function carImg(p,alt=''){if(!p)return'';if(CAR_PICS.includes(p))return `<img src="carousel/${p}.jpg" alt="${esc(alt)}">`;if(!p.startsWith('p-'))return `<img src="api/image?id=${esc(p)}" alt="${esc(alt)}">`;
  if(!carUrl[p]){carUrl[p]='wait';vidStore('readonly',st=>st.get(p)).then(f=>{if(!f)return;carUrl[p]=URL.createObjectURL(f);document.querySelectorAll(`[data-cp="${p}"]`).forEach(i=>{i.src=carUrl[p]})}).catch(()=>{delete carUrl[p]})}
  return `<img data-cp="${p}" ${carUrl[p]!=='wait'?`src="${carUrl[p]}"`:''} alt="${esc(alt)}">`}
 const carRow=cs=>`<div class="cr-row" tabindex="0" role="group" aria-label="Carousel, ${cs.length} cards">${cs.map(c=>`<div class="cr-card"><div class="cr-pic">${carImg(c.pic)}</div><div class="cr-t">${esc(c.title)||'<i class="hint">(no title)</i>'}</div><span class="cr-b">${esc(c.button)||'Button'}</span></div>`).join('')}</div>`;
@@ -1054,11 +1155,11 @@ function carLive(){const [i,c]=carSel.split('|'),z=S.car[carSel],st=CAR_ST[z?z.s
 function viewCarousel(){if(!carD)carLoadD();
  const [i,c]=carSel.split('|'),gen=i==='general',cs=carD.cards;
  $('view').innerHTML=`${head('Content plan')}
- <p class="hint" style="margin:0 0 12px">One carousel for each kind of business. Each card has a picture, a title and a button that opens a link. Needs 2 to ${CAR_MAX} cards. Changing an approved carousel sends it back to draft.</p>
  ${ctabsHtml()}
+ <div class="ct-under"><details class="how"><summary>How this works</summary><ul><li>One carousel for each kind of business and seller. A business without its own gets the General one.</li><li>Each card has a picture, a title and a button that opens a link. 2 to ${CAR_MAX} cards.</li><li>Changing an approved carousel sends it back to draft.</li></ul></details></div>
  <section class="panel enter cr" id="crBox" aria-label="Carousel">
- <div class="cr-pick"><div class="field"><label for="crInd">Kind of business</label><select class="input" id="crInd"><option value="general">General (any business)</option>${LIB_IND.map(x=>`<option value="${x[0]}" ${x[0]===i?'selected':''}>${esc(x[1])}</option>`).join('')}</select></div>
- <div class="field"><label for="crCat">Kind of seller</label><select class="input" id="crCat" ${gen?'disabled':''}>${gen?'<option>Any seller</option>':LIB_CAT.map(x=>`<option value="${x[0]}" ${x[0]===c?'selected':''}>${x[1]}</option>`).join('')}</select></div></div>
+ <div class="cr-pick"><div class="field"><label for="crInd">Kind of business</label><select class="input" id="crInd"><option value="general">General (any business)</option>${LIB_IND.map(x=>{const n=LIB_CAT.filter(y=>S.car[x[0]+'|'+y[0]]).length;return`<option value="${x[0]}" ${x[0]===i?'selected':''}>${esc(x[1])}${n?` · ${n} made`:''}</option>`}).join('')}</select></div>
+ <div class="field"><label for="crCat">Kind of seller</label><select class="input" id="crCat" ${gen?'disabled':''}>${gen?'<option>Any seller</option>':LIB_CAT.map(x=>{const z=S.car[i+'|'+x[0]];return`<option value="${x[0]}" ${x[0]===c?'selected':''}>${x[1]}${z?` · ${CAR_ST[z.status][0].toLowerCase()}`:''}</option>`}).join('')}</select></div></div>
  <div class="cr-h" id="crHead"></div>
  <div class="field"><label for="crIntro">Opening line above the cards <span class="hint">· <span id="crIn"></span> · {name} becomes the lead's name</span></label><input class="input" id="crIntro" maxlength="${CAR_INTRO}" value="${esc(carD.intro)}" placeholder="${esc(CAR_HELLO)}"></div>
  <div class="cr-grid">${cs.map((x,k)=>`<div class="cr-ed"><div class="cr-h"><b>Card ${k+1}</b><span class="grow"></span><button type="button" class="btn sm" data-cm="${k}" data-d="-1" ${k?'':'disabled'} aria-label="Move card ${k+1} earlier">←</button><button type="button" class="btn sm" data-cm="${k}" data-d="1" ${k<cs.length-1?'':'disabled'} aria-label="Move card ${k+1} later">→</button><button type="button" class="btn sm" data-cx="${k}" aria-label="Remove card ${k+1}">Remove</button></div>
@@ -1081,19 +1182,15 @@ function viewCarousel(){if(!carD)carLoadD();
  v.querySelectorAll('[data-cu]').forEach(b=>b.onclick=()=>{carPick=+b.dataset.cu;$('crFile').click()});
  $('crAdd').onclick=()=>{cs.push({pic:'',title:'',button:'Know more',link:cs.length?cs[cs.length-1].link:''});redraw();$('crT'+(cs.length-1)).focus()};
  $('crSame').onclick=()=>{const l=(cs.find(x=>x.link.trim())||{}).link;if(l){cs.forEach(x=>{x.link=l});redraw()}};
- const keep=(st,n)=>()=>{const used=()=>new Set([...Object.values(S.car).flatMap(z=>z.cards),...S.leads.flatMap(l=>l.msgs.flatMap(m=>m.cars||[]))].map(x=>x.pic)),was=used();
+ const keep=(st,n)=>()=>{
   S.car[carSel]={status:st,intro:carD.intro.trim(),cards:cs.map(x=>({pic:x.pic,title:x.title.trim(),button:x.button.trim(),link:x.link.trim()})),at:now()};
-  const is=used(),gone=[...was].filter(p=>p&&!is.has(p)&&!CAR_PICS.includes(p));if(gone.length)vidStore('readwrite',x=>{let r;for(const p of gone)r=x.delete(p);return r}).catch(()=>{});
-  carLoadD();carNote=n;if(st==='approved')ev('system',`Carousel approved: ${libName(i,c)}`);save();viewCarousel()};
+  carLoadD();carNote=n;if(st==='approved')ev('system',`Carousel approved: ${libName(i,c)}`);save();picSweep();viewCarousel()};
  $('crDraft').onclick=keep('draft','Draft saved.');$('crRev').onclick=keep('in_review','Saved and marked In review.');$('crOk').onclick=keep('approved','Approved. It goes to the leads of this kind by itself.')}
 /* the picture is made smaller (longest side 1080) and kept in this browser's file store, like the videos */
 $('crFile').onchange=async()=>{const f=$('crFile').files[0],k=carPick,d=carD;$('crFile').value='';if(!f||k<0)return;
  if(!/^image\/(png|jpeg|webp)$/.test(f.type)){toast(`${f.name}: use a PNG, JPG or WebP picture`,'close');return}
  carBusy=k;viewCarousel();let id='';
- try{const b=await createImageBitmap(f),r=Math.min(1,1080/Math.max(b.width,b.height)),cv=document.createElement('canvas');cv.width=Math.round(b.width*r);cv.height=Math.round(b.height*r);
-  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(b,0,0,cv.width,cv.height);
-  let out=null;for(const q of [.85,.7,.5]){out=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',q));if(out&&out.size<6e5)break}
-  if(!out)throw new Error('x');id='p-'+uid()+uid();await vidStore('readwrite',st=>st.put(out,id))}
+ try{id=await picKeep(f)}
  catch(e){id='';toast('This picture could not be saved in this browser. Try a smaller one.','close')}
  carBusy=-1;if(id&&d===carD&&d.cards[k]){d.cards[k].pic=id;carDirty=true;carNote=''}if(cur==='content'&&ctab==='carousel')viewCarousel()};
 
@@ -1139,25 +1236,11 @@ function viewLibrary(){
    if(t&&t.status==='missing'&&src&&src.status==='approved'&&src.parts&&src.parts.every(p=>p.trim())){t.title=src.title;t.parts=[...src.parts];if(src.img)t.img=src.img;t.status='approved';n++}}
   toast(n?`${n} approved messages copied into the General set`:'Nothing to copy: the General set already has words, or no approved messages exist yet','system');commit();viewLibrary()}}
 function viewLibSet(){
- const [i,c]=libSel.split('|'),z=libSet(i,c,true),st0=libStat(i,c);
- const days=[...new Set(libDays().map(x=>x[1]))].sort((a,b)=>a-b);
- const cards=libDays().map(([st,d])=>({k:libKeyOf(i,c,st,d),...z.cards[st+'_'+d]}));
- const rows=STAGES.filter(st=>cards.some(x=>x.stage===st)).map(st=>`<tr><th scope="row">${SL[st]}</th>${days.map(d=>{const x=cards.find(y=>y.stage===st&&y.day===d);return x?`<td data-label="Day ${d}"><button type="button" class="pg-slot ${x.status}" data-k="${x.k}" title="${esc(x.title)} · ${STATUS[x.status]}"><span class="pg-day">Day ${d}</span><span>${esc(x.title)}</span><small>${STATUS[x.status]}</small></button></td>`:`<td data-empty><span class="pg-none" aria-hidden="true">·</span></td>`}).join('')}</tr>`).join('');
- $('view').innerHTML=`${head(libName(i,c),`<button class="btn" id="libBack" type="button">← Message library</button><button class="btn" id="libWr" type="button">${ic('edit')} Write empty cards with AI</button><button class="btn" id="libAp" type="button">${ic('check')} Approve all ready cards</button>`)}
- <p class="hint" style="margin:0 0 12px">${i==='general'?'Used for any business that has no approved message of its own.':'The AI writes for this kind of business and seller only.'} Read each card and approve it: approved cards are sent to leads of this kind.</p>
- <section class="panel enter pg" aria-label="${esc(libName(i,c))}"><div class="pg-head"><b>${ic('msg')}WhatsApp</b><span class="hint">${st0.approved} of ${st0.total} approved</span><span class="pg-key" aria-label="Colours"><i class="pg-dot missing"></i>Empty <i class="pg-dot draft"></i>Draft <i class="pg-dot in_review"></i>In review <i class="pg-dot approved"></i>Approved</span></div>
- ${cards.length?`<div class="table-wrap"><table class="pg-table"><thead><tr><th scope="col">Stage</th>${days.map(d=>`<th scope="col">Day ${d}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p class="hint" style="margin:10px 0 0">Click a slot to write, edit or approve it. The days follow the Timeline.</p>`:`<p class="hint">No WhatsApp days are on the Timeline. Add some there.</p>`}</section>`;
- $('libBack').onclick=()=>{libSel=null;viewLibrary()};
- $('view').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>openCard(b.dataset.k));
- $('libAp').onclick=()=>{let n=0;for(const x of Object.values(z.cards))if(x.status!=='approved'&&libReady(x)){x.status='approved';n++}toast(n?`${n} cards approved`:'No card with words is waiting','system');commit();viewLibrary()};
- $('libWr').onclick=async()=>{
-  if(SERVER!=='ok'){toast('Enter the password first (Campaign plan > Change password)','close');return}
-  const todo=Object.values(z.cards).filter(x=>x.status==='missing');
-  if(!todo.length){toast('No empty cards in this set','system');return}
-  $('libWr').disabled=true;let ok=0,fail='';
-  for(const x of todo){$('libWr').textContent=`Writing ${ok+1} of ${todo.length}…`;
-   try{const r=await api('write',{channel:'whatsapp',stage:x.stage,day:x.day,title:x.title,language:'hinglish',style:'usual',extra:'',...libAudience(x),...aiTrain(x)});if(!r.ok)throw new Error(r.error||'The AI could not write it');x.parts=r.parts;x.status='draft';ok++;save()}catch(e){fail=e.message;break}}
-  toast(fail?`${ok} written, then stopped: ${fail}`:`${ok} cards written as drafts. Read them, then approve.`,fail?'close':'system');commit();viewLibrary()}}
+ const [i,c]=libSel.split('|');libSet(i,c,true);const items=libDays().map(([st,d])=>{const k=libKeyOf(i,c,st,d);return[k,cardAt(k)]});
+ if(!planShow(`${head(libName(i,c),planTools(items,libSel,'<button class="btn" id="libBack" type="button">← Message library</button>'))}
+ <p class="hint" style="margin:0 0 14px">${i==='general'?'Used for any business that has no approved message of its own.':'Only leads of this kind of business and seller get these. The AI writes for them too.'}</p>
+ <section class="ct-box enter" id="ctBox" aria-label="${esc(libName(i,c))}">${items.length?planBox(items,libName(i,c)):'<div class="ct-none"><b>No WhatsApp days yet</b><p class="hint">Tick some on the Timeline first.</p></div>'}</section>`))return;
+ $('libBack').onclick=()=>{libSel=null;cFilt='';viewLibrary()};wirePlan(items,libSel)}
 
 /* campaign plan */
 /* what blocks the flow (Campaign plan and Tara) */
@@ -1313,7 +1396,7 @@ function viewIntegrations(){
 const VIEWS={leads:viewLeads,report:viewReport,content:viewContent,library:viewLibrary,campaigns:viewCampaigns,timeline:viewTimeline,analytics:viewAnalytics,guide:viewGuide,services:viewServices,integrations:viewIntegrations};
 function show(){cur=(location.hash||'#leads').slice(1);if(!VIEWS[cur])cur='leads';if(cur!=='timeline')tdraft=null;document.title=`${TITLES[cur]} · Amuwa Sales Automation`;renderNav();VIEWS[cur]();$('side').classList.remove('open');$('scrim').hidden=true;window.scrollTo(0,0);$('content').scrollTop=0}
 function refresh(){renderNav();renderBell();if(typeof refreshBand==='function'&&SERVER!=='checking')refreshBand();$('ivText').textContent=ivLabel();$('modeBand').textContent=S.mode==='off'?' · Sending paused':'';
- if(cur==='leads')updLeads();else if(cur==='campaigns'||cur==='analytics'||cur==='services'||cur==='report')VIEWS[cur]();else if(cur==='content'&&ctab==='carousel'&&$('crBox'))carLive();else if(cur==='content'&&!$('dlgCard').open)viewContent();
+ if(cur==='leads')updLeads();else if(cur==='campaigns'||cur==='analytics'||cur==='services'||cur==='report')VIEWS[cur]();else if(cur==='content'&&ctab==='carousel'&&$('crBox'))carLive();else if(cur==='content'&&!$('dlgCard').open)viewContent();else if(cur==='library'&&libSel&&!$('dlgCard').open)viewLibSet();
  if(sel&&$('dlgLead').open)renderPanel()} /* a panel closed a moment ago stays closed */
 function commit(){save();refresh()}
 
@@ -1376,37 +1459,34 @@ $('fCsv').onsubmit=e=>{e.preventDefault();const rows=csvRows($('cText').value);i
  const ok=list.length,more=`${dup?`, ${dup} already ${dup===1?'a lead':'leads'}`:''}${bad?`, ${bad} without a valid phone number`:''}`;
  if(!ok){toast(`No new leads in this list${more}.`,'close');return}
  S.batches.push(b);$('dlgCsv').close();ev('system',`${b.name}: ${ok} new lead${ok===1?'':'s'}${more}`);toast(`${ok} lead${ok===1?'':'s'} uploaded${more}. Press Trigger in Campaign plan to start them.`,'system');location.hash='#campaigns';commit()};
-$('fCard').onsubmit=e=>{e.preventDefault();const c=cardAt(ck);c.title=$('kT').value.trim()||c.title;if(c.ch==='email'){c.own=$('kMode').value==='own';c.subject=$('kS').value.trim();c.body=$('kB').value.trim()}else c.parts=c.parts.map((p,i)=>$('kP'+i).value.trim());
- const st=$('kSt').value;const ok=c.ch==='whatsapp'?c.parts.every(p=>p):c.ch==='email'?!c.own||!!c.subject:!!c.parts[0];
- if(st==='approved'&&!ok){toast(c.ch==='whatsapp'?'Write all 3 parts before approving':'Write the words before approving','close');return}
- c.status=st;$('dlgCard').close();if(!c.lib)ev('system',`Card ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} saved as ${st.replace('_',' ')}`);commit();if(c.lib&&cur==='library')viewLibrary()};
+$('fCard').onsubmit=e=>e.preventDefault();
 $('kDel').onclick=()=>{const c=cardAt(ck);if(!c||c.lib)return;
- if(c.stage==='awareness'&&c.day===1&&c.ch==='whatsapp'){toast('Awareness Day 1 on WhatsApp starts the flow, so it stays. Use Clear the words and write a new message.','close');return}
- if(!confirm(`Remove ${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} from the Timeline? Leads already running keep their waiting steps.`))return;
+ if(c.stage==='awareness'&&c.day===1&&c.ch==='whatsapp'){toast('Awareness Day 1 on WhatsApp starts the flow, so it stays. Write other words instead.','close');return}
+ confirmBox('Remove this message?',`${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} leaves the Timeline. Leads already running keep their waiting steps. The words are kept: add the same day again to get them back.`,()=>{
  const a=(S.tl[c.stage][c.day]||[]).filter(x=>x!==c.ch);if(a.length)S.tl[c.stage][c.day]=a;else delete S.tl[c.stage][c.day];
- tdraft=null;$('dlgCard').close();ev('system',`${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} removed from the Timeline`);toast('Card removed','system');commit()};
-$('kClear').onclick=()=>{const c=cardAt(ck);if(!c)return;$('kBody').querySelectorAll('textarea,input').forEach(i=>{if(i.id!=='kT')i.value=''});$('kSt').value='draft';kPreview()};
-$('nDay').innerHTML=Array.from({length:21},(_,i)=>`<option value="${i+1}">Day ${i+1}</option>`).join('');
-$('fNew').onsubmit=e=>{e.preventDefault();const ch=$('nCh').value,st=$('nSt').value,d=+$('nDay').value;
+ tdraft=null;ev('system',`${SL[c.stage]} Day ${c.day} ${CHL[c.ch]} removed from the Timeline`);toast('Removed from the Timeline','system');commit();$('dlgCard').close()},'Remove')};
+/* only the days this channel does not have yet can be chosen */
+function newDays(){const ch=$('nCh').value,st=$('nSt').value,has=d=>(S.tl[st][d]||[]).includes(ch),was=+$('nDay').value;$('nDay').innerHTML=Array.from({length:21},(_,i)=>i+1).map(d=>`<option value="${d}" ${has(d)?'disabled':''}>Day ${d}${has(d)?' · already planned':''}</option>`).join('');
+ const free=Array.from({length:21},(_,i)=>i+1).filter(d=>!has(d));$('nDay').value=free.includes(was)?was:free[0]||'';$('nHint').textContent=ch==='rcs'?'The app does not send RCS yet: this is a plan only.':`Days run in order, ${ivLabel()} apart in this demo.`}
+$('nCh').onchange=newDays;$('nSt').onchange=newDays;
+$('fNew').onsubmit=e=>{e.preventDefault();const ch=$('nCh').value,st=$('nSt').value,d=+$('nDay').value;if(!d)return;
  const a=S.tl[st][d]||[];if(a.includes(ch)){toast('That day already has this channel','close');return}
- S.tl[st][d]=[...a,ch];tdraft=null;ensureCards();$('dlgNew').close();ctab=ch;ev('system',`${SL[st]} Day ${d} ${CHL[ch]} added to the Timeline`);commit();viewContent();renderNav();openCard(cardKey(ch,st,d))};
+ S.tl[st][d]=[...a,ch];tdraft=null;ensureCards();$('dlgNew').close();ctab=ch;ev('system',`${SL[st]} Day ${d} ${CHL[ch]} added to the Timeline`);cView='cards';cFilt='';commit();viewContent();renderNav();cQ=null;openCard(cardKey(ch,st,d))};
 function aiTrain(c){
  const pool=Object.values(S.cards).concat(...Object.values(S.lib||{}).map(z=>Object.values(z.cards)));const ex=pool.filter(x=>x!==c&&x.ch===c.ch&&x.status==='approved'&&(c.ch==='email'?x.subject&&x.subject.trim():x.parts&&x.parts.every(p=>p.trim()))).sort((a,b)=>((b.lib||'')===(c.lib||''))-((a.lib||'')===(c.lib||''))||(b.stage===c.stage)-(a.stage===c.stage)).slice(0,3).map(x=>c.ch==='email'?{subject:x.subject,body:x.body}:{parts:x.parts});
  return{guide:S.guide||'',examples:ex}}
-async function aiCard(k){
- const c=cardAt(k);
- const r=await api('write',{channel:c.ch,stage:c.stage,day:c.day,title:c.title,language:$('kLang').value,style:$('kStyle').value,length:$('kLen').value,extra:$('kExtra').value.trim(),...libAudience(c),...aiTrain(c)});
- if(!r.ok)throw new Error(r.error||'The AI could not write it');
- if(c.ch==='email'){c.own=true;c.subject=r.subject;c.body=r.body}else c.parts=r.parts;
- return r}
-$('kAi').onclick=async()=>{
- const m=$('kAiMsg'),btn=$('kAi'),c=cardAt(ck);
- if(SERVER!=='ok'){m.hidden=false;m.style.color='var(--bad)';m.textContent='Enter the password first (Campaign plan > Change password).';return}
- btn.disabled=true;m.hidden=false;m.style.color='var(--muted)';m.textContent='Writing…';
- try{const alsoPic=$('kAlsoPic')&&$('kAlsoPic').checked;await aiCard(ck);openCard(ck,true);$('kSt').value='draft';$('kAiMsg').hidden=false;$('kAiMsg').style.color='var(--good)';$('kAiMsg').textContent='Written as a draft. Read it, edit if you like, then Save and approve.';
-  if(alsoPic&&SERVER==='ok'){const c=cardAt(ck);m.textContent='Written. Now drawing a matching picture…';try{const pr=await api('image',{prompt:'',message:cardMsg(c),title:c.title,stage:c.stage,day:c.day,channel:c.ch});if(pr.ok){picNew=pr.id;renderPic();kPreview();$('kAiMsg').textContent='Written and drawn. Read it, press Use this picture if you like it, then Save and approve.'}else throw new Error(pr.error)}catch(e2){$('kAiMsg').style.color='var(--bad)';$('kAiMsg').textContent='Written, but the picture failed: '+(e2.message||'try Make image')}}}
- catch(e){m.style.color='var(--bad)';m.textContent=String(e.message||'The AI could not write it')}
- btn.disabled=false}
+/* the AI's words go into the boxes only; they count once the person saves */
+$('kUndo').onclick=()=>{if(!ce||!ce.old)return;Object.assign(ce,ce.old);ce.old=null;$('kUndo').hidden=true;$('kAiMsg').hidden=true;ceForm()};
+$('kAi').onclick=async()=>{const m=$('kAiMsg'),b=$('kAi'),me=ce,say=(t,c)=>{if(ce!==me)return;m.hidden=false;m.style.color=`var(--${c})`;m.textContent=t};
+ if(SERVER!=='ok')return say('Enter the password first (Campaign plan > Change password).','bad');
+ b.disabled=true;b.dataset.busy='1';say('Writing…','muted');
+ try{const r=await api('write',{channel:me.ch,stage:me.stage,day:me.day,title:me.title,language:$('kLang').value,style:$('kStyle').value,length:$('kLen').value,extra:$('kExtra').value.trim(),...libAudience(me),...aiTrain(cardAt(me.k)||me)});
+  if(!r.ok)throw new Error(r.error||'The AI could not write it');
+  if(ce!==me)toast('The message was closed, so the AI words were not used','system');
+  else{const old={own:me.own,subject:me.subject,body:me.body,parts:me.parts.slice()},had=cardWords(me);if(me.ch==='email'){me.own=true;me.subject=r.subject;me.body=r.body}else me.parts=r.parts;me.old=had?old:null;ceForm();$('kUndo').hidden=!had;say('Written. Read it, change what you like, then save.','good');
+   if($('kAlsoPic').checked&&me.ch!=='rcs'){say('Written. Now drawing the picture…','muted');const e=await drawPic('');say(e?`Written, but the picture failed: ${e}`:'Written and drawn. Read it, then save.',e?'bad':'good')}}}
+ catch(e){say(String(e.message||'The AI could not write it'),'bad')}
+ b.dataset.busy='';b.disabled=false};
 const doReset=()=>confirmBox('Reset the demo?','All demo leads, cards and settings go back to the starting sample. Videos and pictures saved in this browser are removed too.',()=>{vidStore('readwrite',st=>st.clear()).catch(()=>{});try{localStorage.removeItem(KEY)}catch(e){}sel=null;carD=null;carDirty=false;carSel='general|any';$('dlgLead').close();live=false;S=null;init();show();refresh()});
 $('resetDemo').onclick=doReset;
 
@@ -1667,9 +1747,9 @@ $('askB').onclick=e=>{const k=e.target.closest('[data-ok],[data-no]');if(k)retur
 
 /* new version check: when a new deploy is live, the page reloads itself (saved data is kept in this browser) */
 let verSeen=null,verPending=false;
-async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','css/proto-ui.css','css/theme-indigo.css','css/tara.css','css/mobile.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
+async function verNow(){try{const out=[];for(const u of ['index.html','css/design.css','css/extra.css','css/prototype.css','css/proto-ui.css','css/theme-indigo.css','css/tara.css','css/content.css','css/mobile.css','icons.js']){const r=await fetch(u+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});out.push(r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')||'')}return out.join('|')}catch(e){return null}}
 const sendingNow=l=>l.steps.some(x=>x.status==='sending')||!!(l.car&&l.car.status==='sending');
-function busyNow(){const a=document.activeElement;return askBusy||carDirty||S.leads.some(sendingNow)||!!document.querySelector('dialog[open]')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
+function busyNow(){const a=document.activeElement;return askBusy||carDirty||!!wr||picBusy||S.leads.some(sendingNow)||!!document.querySelector('dialog[open]')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 async function verCheck(){const v=await verNow();if(v===null||!v.replace(/\|/g,''))return;if(verSeen===null){verSeen=v;return}
  if(v!==verSeen){if(!busyNow()){save();location.reload()}else if(!verPending){verPending=true;toast('A new version is ready. It loads when you close the open window.','system')}}}
 setInterval(()=>{verCheck().then(()=>{if(verPending&&!busyNow()){save();location.reload()}})},30000);verCheck();

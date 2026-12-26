@@ -25,11 +25,11 @@ function audience(b) {
 }
 
 function build(b) {
-  const ch = b.channel === "email" ? "email" : "whatsapp";
+  const ch = ["email", "rcs"].includes(b.channel) ? b.channel : "whatsapp";
   const brief = (STAGE_BRIEF[b.stage] || {})[Number(b.day)] || "";
   const lang = LANG[b.language] || LANG.hinglish;
   const rules = [
-    `You write one marketing ${ch === "email" ? "email" : "WhatsApp message"} for Amuwa Corporation (tagline "We Help The World To Find You."), which helps small Indian businesses be found online: AI websites, Google Business Profile, WhatsApp automation, social media, SEO.`,
+    `You write one marketing ${ch === "email" ? "email" : ch === "rcs" ? "RCS message" : "WhatsApp message"} for Amuwa Corporation (tagline "We Help The World To Find You."), which helps small Indian businesses be found online: AI websites, Google Business Profile, WhatsApp automation, social media, SEO.`,
     `Language: ${lang}. Warm, short, respectful, like a helpful local expert. No pushy sales talk.`,
     "Never state a price, discount, guarantee or made-up number as a fact. Never invent customer names or testimonials.",
     "Use {name} for the person's first name and {business} for their business name exactly like that (curly braces). Do not use any other placeholder.",
@@ -52,6 +52,7 @@ function build(b) {
   if (ex.length) rules.push("APPROVED EXAMPLES from the same team (match their voice and length; do NOT copy their sentences):\n" + ex.map((x, i) => `${i + 1}. ${x}`).join("\n"));
   const short = b.length !== "full";
   if (ch === "whatsapp") rules.push(short ? "Write exactly 3 parts. Keep it SHORT: each part is one sentence of at most 90 characters, with no line breaks, easy to read at a glance. Part 3 ends with a short call to action (for example: Yes dabaiye). At most 1 emoji per part." : "Write exactly 3 parts. Each part is one short paragraph of at most 230 characters, with no line breaks. Part 3 may end with a call to action (for example: Yes dabaiye). Emojis are fine, at most 2 per part.", 'Answer with JSON only, no other text: {"parts":["...","...","..."]}');
+  else if (ch === "rcs") rules.push(`Write ONE short message of at most ${short ? 160 : 240} characters, with no line breaks. It ends with a short call to action.`, 'Answer with JSON only, no other text: {"text":"..."}');
   else rules.push(short ? "Write a subject line (at most 60 characters) and ONE short sentence (at most 120 characters) for the note under a picture. The picture and the button come from the template, so do not describe them." : "Write a subject line (at most 70 characters) and 2 to 3 short sentences for the note under a picture. The picture and the button come from the template, so do not describe them.", 'Answer with JSON only, no other text: {"subject":"...","body":"..."}');
   return rules.join("\n");
 }
@@ -67,6 +68,7 @@ function parse(text, channel, full) {
     if (!subject) throw new Error("The AI wrote no subject");
     return { subject, body };
   }
+  if (channel === "rcs") { const t = cut(o.text || (Array.isArray(o.parts) ? o.parts.join(" ") : ""), 250); if (!t) throw new Error("The AI wrote nothing"); return { parts: [t] }; }
   const parts = Array.isArray(o.parts) ? o.parts.map((p) => cut(p, full ? 250 : 110)) : [];
   if (parts.length !== 3 || parts.some((p) => !p)) throw new Error("The AI did not write all 3 parts");
   return { parts };
@@ -81,7 +83,7 @@ module.exports = async (req, res) => {
   if (!key) return res.status(200).json({ ok: false, error: "The AI is not set up (ANTHROPIC_API_KEY is missing in Vercel)" });
   const b = req.body && typeof req.body === "object" ? req.body : {};
   if (!["awareness", "conversation", "conversion"].includes(b.stage) || !(Number(b.day) >= 1 && Number(b.day) <= 21)) return res.status(400).json({ ok: false, error: "Unknown stage or day" });
-  const channel = b.channel === "email" ? "email" : "whatsapp";
+  const channel = ["email", "rcs"].includes(b.channel) ? b.channel : "whatsapp";
   try {
     let lastErr = "The AI did not answer in the expected form";
     for (let attempt = 0; attempt < 2; attempt++) {

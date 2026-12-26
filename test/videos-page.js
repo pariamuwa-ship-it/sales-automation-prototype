@@ -31,7 +31,7 @@ require('child_process').execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f
   const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#vRep')]); await fc.setFiles({ name: 'new.mp4', mimeType: 'video/mp4', buffer: fs.readFileSync(clip) });
   await p.click('[aria-label$="Clothing and saree shop: new.mp4"]'); await p.click('#vRm'); await p.click('#cfYes'); await say('Video removed'); assert.equal(await p.locator('.sv-has').count(), 2);
   // the other tabs still work, on a phone too
-  await p.click('#ctabs [data-c="whatsapp"]'); assert.ok(await p.locator('.pg-slot').count() > 5); await p.click('#ctabs [data-c="videos"]');
+  await p.click('#ctabs [data-c="whatsapp"]'); assert.ok(await p.locator('.ct-card').count() > 5); await p.click('#ctabs [data-c="videos"]');
   await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(400); await p.screenshot({ path: path.join(dir, 'phone.png') });
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways page scroll'); await p.setViewportSize({ width: 1360, height: 860 });
   await p.click('#resetDemo'); await p.click('#cfYes'); await p.waitForFunction(() => document.querySelectorAll('.sv-has').length === 0);

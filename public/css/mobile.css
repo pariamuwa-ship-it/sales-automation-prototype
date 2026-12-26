@@ -232,13 +232,36 @@
   .cr-pick select.input { width: 100%; min-width: 0; height: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cr-grid { grid-template-columns: minmax(0, 1fr); }
   .cr-ed .btn { min-height: 40px; }
-  .cr-ed { grid-template-columns: 112px minmax(0, 1fr); }
-  .cr-ed > * { grid-column: 1 / -1; }
-  .cr-ed > .cr-pic { grid-column: 1; grid-row: 2; align-self: start; }
-  .cr-ed > .btn { grid-column: 1; grid-row: 3; padding: 0 6px; align-self: start; white-space: nowrap; font-size: 12.5px; justify-content: center; }
-  .cr-ed > .cr-pic ~ .btn + .field { grid-column: 2; grid-row: 2 / span 2; }
+  .cr-ed > .btn { min-height: 40px; }
   .cr-ed textarea.input { height: 142px; }
   .cr .input { font-size: 16px; }
   .cr-act > .btn { flex: 1 1 auto; justify-content: center; min-height: 44px; }
   .cr-send .input { max-width: none; flex: 1 1 100%; }
+
+  /* ---------- Content plan: messages as full-width cards, the window over the whole screen ---------- */
+  #ctabs button { position: relative; }
+  .ct-n { position: absolute; top: 0; right: 0; margin: 0; min-width: 17px; height: 17px; padding: 0 4px; font-size: 11px; }
+  .ct-under { align-items: stretch; flex-direction: column; }
+  .ct-seg { flex: none; }
+  .ct-seg button { flex: 1; height: 40px; min-height: 0; }
+  .ct-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 2px 14px; max-width: calc(100% + 28px); }
+  .ct-chips button { flex: none; min-height: 38px; }
+  .ct-bar, .cu-bar { padding: 14px; gap: 12px; flex-direction: column; align-items: stretch; }
+  .ct-prog { margin: 0; justify-content: space-between; }
+  .cu-bar .field { min-width: 0; }
+  .ct-stage { padding: 16px 14px; }
+  .ct-stage header span { order: 3; flex: 1 1 100%; }
+  .ct-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .ct-card { min-height: 0; }
+  .ct-txt { -webkit-line-clamp: 3; }
+  .cu-chat { padding: 18px 14px 26px; }
+  .ce .ce-form > *, .ce .ce-prev { margin: 0 14px; }
+  .ce .input { font-size: 16px; }
+  .ce .dlg-h { flex-wrap: nowrap; }
+  .ce .dlg-h .btn.sm { min-width: 40px; min-height: 40px; }
+  .ce #kPill { display: none; }
+  .ce-3 { grid-template-columns: 1fr 1fr; }
+  .ce .dlg-f .hint { flex: 1 0 100%; order: -1; }
+  .ce .dlg-f .hint:empty { display: none; }
+  .ce .dlg-f > .btn { flex: 1 1 40%; }
 }
