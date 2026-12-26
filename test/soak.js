@@ -31,8 +31,10 @@ srv.stdout.on('data', (d) => String(d).split('\n').filter((x) => x.startsWith('O
   for (const l of L) {
     const at = (m) => `${l.name}: ${m}`, sent = l.steps.filter((x) => x.status === 'sent'), R = l.msgs.filter((m) => !m.me);
     const yes = R.find((m) => ['Check now', 'Yes', 'More info', 'haan ji details bhejo'].includes(m.text)), stop = R.find((m) => m.text === 'Stop');
-    assert.equal(okOut(l).length, sent.length, at(`${sent.length} marked sent, ${okOut(l).length} really went`));
-    const keys = okOut(l).map((o) => o.body.idempotency_key || (o.headers || {})['Idempotency-Key']).filter(Boolean); assert.equal(new Set(keys).size, keys.length, at('a message went twice'));
+    // the page is reloaded at random, also in the middle of a send: an email then goes again with the same key (Resend delivers it once), a WhatsApp or call says "not known if this went out"
+    const idOf = (o) => (o.headers || {})['Idempotency-Key'], went = okOut(l).filter((o, i, a) => !idOf(o) || a.findIndex((x) => idOf(x) === idOf(o)) === i), unsure = l.steps.filter((x) => x.status === 'failed' && /not known if this went out/.test(x.note)).length;
+    assert.ok(went.length >= sent.length && went.length <= sent.length + unsure, at(`${sent.length} marked sent, ${unsure} not known, ${went.length} really went`));
+    const keys = went.map((o) => o.body.idempotency_key || (o.headers || {})['Idempotency-Key']).filter(Boolean); assert.equal(new Set(keys).size, keys.length, at('a message went twice'));
     if (yes) assert.deepEqual(l.steps.filter((x) => x.stage === 'awareness' && (['waiting', 'held', 'sending'].includes(x.status) || (x.status === 'sent' && x.sentAt > yes.at + 1000))), [], at('Awareness went on after a Yes'));
     if (stop) assert.ok(!sent.some((x) => x.sentAt > stop.at + 1000) && l.stage === 'closed' && l.consent === 'out', at('sent after Stop'));
     assert.ok(!l.steps.some((x) => x.status === 'sending'), at('a step hangs in sending'));

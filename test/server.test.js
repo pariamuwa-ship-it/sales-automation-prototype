@@ -110,7 +110,8 @@ const lead = { id: "L1", name: "Asha Rao", phone: "98765 43210", business: "Rao 
   const { classifyReply } = require("../api/_classify");
   for (const b of ["Check now", "Know more", "Explore offer", "Yes"]) assert.equal(classifyReply(b, true), "yes", b + " (button)");
   assert.equal(classifyReply("No", true), "no"); assert.equal(classifyReply("Not interested", true), "no"); assert.equal(classifyReply("STOP", true), "stop");
-  assert.equal(classifyReply("check now", false), "unclear", "typed words are not a button");
+  for (const w of ["More", "check", "Check now", "I want website", "i want a new website please", "need AIQR"]) assert.equal(classifyReply(w, false), "yes", w + " (typed)");
+  for (const w of ["I want to complain", "I don't want website", "no more", "check your spelling", "more later", "I want my money back"]) assert.notEqual(classifyReply(w, false), "yes", w + " (typed)");
   assert.ok(got.every((x) => x.phone === "9876543210"), "phone kept as 10 digits");
   assert.equal((await run(status)).body.replies, true);
   // Pictures: the AI draws an SVG, the app makes a PNG and keeps it; the picture is public by its random code and is used in WhatsApp and email.

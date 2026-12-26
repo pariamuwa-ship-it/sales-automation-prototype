@@ -11,6 +11,7 @@ A separate copy of the Amuwa sales flow for testing. It is **not** connected to 
 - **Data is stored in the browser** you use, not on the server. Reset demo data (left bar) starts over.
 - **Replies** come back only when the reply store and `REPLY_SECRET` are set up and the WhatsApp panel calls `/api/reply`. Without that, press the reply buttons in the lead's panel to move a lead on.
 - **Cost and limits are real.** The same WhatsApp template (booking_service) and the same Resend free plan (100 emails a day, shared with the main app). Bolify's phone line takes one call at a time, so a call can come a few minutes late.
+- **Never all at once.** Steps that had to wait (an unclear reply you decide about later, a card approved late, the computer slept with the page open) go on one by one with the normal gap. Check: `test/no-burst.js`.
 
 ## Setup (about 10 minutes)
 1. Put this folder in its own GitHub repository.
@@ -40,7 +41,7 @@ In **Content plan**, open a card and press **Write with AI** (pick language and 
 
 ## Replies from WhatsApp (Yes / No / Stop)
 The first message after a Yes or More Info (Engagement Day 1) sends people to the company website, https://amuwa.com.
-When someone gives a positive reply (**Yes**, or any button such as **Check now** or **More info**), the old stage's waiting messages stop and the next stage's messages start: from Awareness to **Engagement**, whose Day 1 goes at once, then its own days. The same button tapped twice within 20 seconds counts once. **No** lets the messages continue (a second No closes the lead), **Stop** opts out. Check: `test/yes-to-engagement.js`. The panel sends replies to `/api/reply?key=<REPLY_SECRET>`; the page asks `/api/replies` every 10 seconds and applies them with the same rules as the buttons in the lead panel. Setup, once:
+When someone gives a positive reply (**Yes**, or any button such as **Check now** or **More info**), the old stage's waiting messages stop and the next stage's messages start: from Awareness to **Engagement**, whose Day 1 goes at once, then its own days. The same button tapped twice within 20 seconds counts once. In the first 2 minutes after the first Engagement message another Yes changes nothing (they are only chatting); a later one moves the lead to Qualification. Typed **More**, **Check** and **I want website** (or AIQR, CRM, ads...) are a Yes too. **No** lets the messages continue (a second No closes the lead), **Stop** opts out. Check: `test/yes-to-engagement.js`. The panel sends replies to `/api/reply?key=<REPLY_SECRET>`; the page asks `/api/replies` every 10 seconds and applies them with the same rules as the buttons in the lead panel. Setup, once:
 1. Vercel project of this app > Storage > add **Upstash Redis** (free; it sets its own variables).
 2. Add `REPLY_SECRET` (a long random value you make up) and redeploy.
 3. In the WhatsApp panel add `https://<this app>/api/reply?key=<REPLY_SECRET>` as an **extra** place replies are sent. Keep the main app's address as it is.
